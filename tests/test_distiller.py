@@ -1,7 +1,9 @@
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from server.engine.distiller import Distiller, _MACOS_HELPER_NAME, _MACOS_TEMPLATE_DIR, _safe_fs_name
+from server.htmlmeta import parse_html_metadata
 
 
 class DistillerIconCandidateTests(unittest.TestCase):
@@ -376,9 +378,14 @@ class DownloadPageHardeningTests(unittest.TestCase):
 
     def test_download_page_loads_shared_appearance_assets(self):
         page = self._page(color="#345678")
-        self.assertTrue(page.startswith(Distiller.DOWNLOAD_PAGE_MARKER))
-        self.assertIn('/css/theme.css?v=20261129-download-theme', page)
-        self.assertIn('/js/theme.js?v=20261127-theme1', page)
+        home = parse_html_metadata((Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8"))
+        download = parse_html_metadata(page)
+        theme_script = next(url for url in home.script_srcs if url.startswith("/js/theme.js?v="))
+        theme_stylesheet = next(link["href"] for link in home.link_attrs_by_rel("stylesheet")
+                                if link["href"].startswith("/css/theme.css?v="))
+        self.assertTrue(page.startswith(Distiller.download_page_marker()))
+        self.assertIn(theme_script, download.script_srcs)
+        self.assertIn(theme_stylesheet, [link["href"] for link in download.link_attrs_by_rel("stylesheet")])
         self.assertIn('<meta name="theme-color" content="#345678">', page)
         for choice in ("system", "light", "dark"):
             self.assertIn(f'data-theme-choice="{choice}"', page)
