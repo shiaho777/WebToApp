@@ -12,6 +12,7 @@ import uuid
 import secrets
 import zipfile
 import tarfile
+import tempfile
 import struct
 import base64
 import io
@@ -192,8 +193,22 @@ def _bundle_id_part(value, default="app") -> str:
     return v or default
 
 
+def android_download_filename(downloads: Path, recipe: dict) -> Optional[str]:
+    if "android" in (recipe.get("platform_errors") or {}):
+        return None
+    android = recipe.get("android") or {}
+    cdn = recipe.get("downloads_cdn") or {}
+    if android.get("apk") is True:
+        candidates = ("android.apk",)
+    elif android.get("fallback") is True:
+        candidates = ("android.zip",)
+    else:
+        candidates = ("android.apk", "android.zip")
+    return next((name for name in candidates if cdn.get(name) or (downloads / name).is_file()), None)
+
+
 class Distiller:
-    DOWNLOAD_PAGE_MARKER = "<!-- WebToAppDownloadPage:v13-dark-logo -->"
+    DOWNLOAD_PAGE_MARKER = "<!-- WebToAppDownloadPage:v14-android-download -->"
 
     _ANDROID_PACKAGE_PART_RE = re.compile(r"[^a-z0-9_]")
     _ANDROID_VERSION_NAME_RE = re.compile(r"[^0-9A-Za-z._-]")
@@ -1051,10 +1066,11 @@ class Distiller:
         platform_errors = r.get("platform_errors") or {}
 
         def has_download(filename):
-            return bool(cdn_downloads.get(filename)) or (app_dir / "downloads" / filename).is_file()
+            return bool(filename and (cdn_downloads.get(filename) or (app_dir / "downloads" / filename).is_file()))
 
-        android_apk = has_download("android.apk")
-        android_zip = has_download("android.zip")
+        android_filename = android_download_filename(app_dir / "downloads", r)
+        android_apk = android_filename == "android.apk"
+        android_zip = android_filename == "android.zip"
         if android_apk:
             android_detail_key = "platAndroidApkDetail"
             android_badge = '<span class="android-badge android-badge-ok" data-i18n="androidBadgeApk">Signed APK</span>'
@@ -1066,7 +1082,7 @@ class Distiller:
             android_badge = ""
         platform_rows = [
             ("ios", "iPhone / iPad", "apple", "ios.mobileconfig", "platIosDetail", "downloadIosProfile", ""),
-            ("android", "Android", "android", "android.apk" if android_apk else "android.zip",
+            ("android", "Android", "android", android_filename,
              android_detail_key, "actionDownloadPwa" if android_zip and not android_apk else "actionDownload", android_badge),
             ("macos", "macOS", "apple", "macos.zip", "platMacDetail", "actionDownload", ""),
             ("windows", "Windows", "windows", "windows.zip", "platWinDetail", "actionDownload", ""),
@@ -2354,24 +2370,29 @@ echo "✓ {n_fs} 已安装到应用菜单"
         pkg = f"{prefix}.a{r['id']}"
         apk_path = dl / "android.apk"
         zip_path = dl / "android.zip"
+        with tempfile.TemporaryDirectory(dir=dl) as tmp_dir:
+            temporary = Path(tmp_dir)
+            apk = temporary / apk_path.name
+            if builder.build_apk(
+                str(apk),
+                shell_url,
+                r["name"],
+                pkg,
+                icon_png,
+                version_code=r.get("android_version_code", 1),
+                version_name=r.get("android_version_name", "1.0"),
+                feature_options=r.get("options") or {},
+                app_id=r["id"],
+            ):
+                apk.replace(apk_path)
+                zip_path.unlink(missing_ok=True)
+                return {"apk": True, "fallback": False}
 
-        if builder.build_apk(
-            str(apk_path),
-            shell_url,
-            r['name'],
-            pkg,
-            icon_png,
-            version_code=r.get("android_version_code", 1),
-            version_name=r.get("android_version_name", "1.0"),
-            feature_options=r.get("options") or {},
-            app_id=r['id'],
-        ):
-            if zip_path.exists():
-                zip_path.unlink()
-            return {"apk": True, "fallback": False}
-
-        builder.build_fallback(str(zip_path), shell_url, r['name'], icon_png, r['color'])
-        return {"apk": False, "fallback": True}
+            fallback = temporary / zip_path.name
+            builder.build_fallback(str(fallback), shell_url, r["name"], icon_png, r["color"])
+            fallback.replace(zip_path)
+            apk_path.unlink(missing_ok=True)
+            return {"apk": False, "fallback": True}
 
     def _normalized_display_mode(self, display):
         raw = str(display or "").strip().lower()

@@ -492,6 +492,25 @@ class MarketAndVisibilityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.headers["location"], url)
 
+    def test_android_download_does_not_use_old_apk_after_current_fallback(self):
+        app_id = "ab12abcd"
+        self._build(app_id, "private", [], {
+            "android": {"apk": False, "fallback": True},
+            "downloads_cdn": {"android.apk": "https://cdn.example.com/old.apk"},
+        })
+        downloads = self.apps_dir / app_id / "downloads"
+        downloads.mkdir()
+        (downloads / "android.apk").write_bytes(b"previous apk")
+        (downloads / "android.zip").write_bytes(b"latest pwa")
+        response = self.client.get(f"/a/{app_id}/download/android", follow_redirects=False)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["content-type"], "application/zip")
+        self.assertEqual(response.content, b"latest pwa")
+
+        (downloads / "android.zip").unlink()
+        response = self.client.get(f"/a/{app_id}/download/android", follow_redirects=False)
+        self.assertEqual(response.status_code, 404)
+
     def test_public_requires_a_usable_icon(self):
         # No icon at all -> 409 icon_required, even with a valid token/tags
         # and no open review (the old gate only fired after a deadline).

@@ -37,7 +37,7 @@ from server import config
 from server import html_site
 from server import pow as pow_gate
 from server.engine.analyzer import SiteAnalyzer
-from server.engine.distiller import Distiller
+from server.engine.distiller import Distiller, android_download_filename
 from server.engine.recipe import RecipeStore
 from server.engine import mobileconfig_signer
 from server.engine.cache import analysis_cache, html_cache, icon_cache
@@ -2535,9 +2535,6 @@ async def serve_download(app_id: str, platform: str):
     if platform not in DOWNLOAD_TYPES:
         raise HTTPException(400, f"Unsupported platform: {platform}")
 
-    filename, media_type = DOWNLOAD_TYPES[platform]
-    filepath = APPS_DIR / app_id / "downloads" / filename
-
     recipe = {}
     if (APPS_DIR / app_id / "recipe.json").exists():
         try:
@@ -2547,12 +2544,17 @@ async def serve_download(app_id: str, platform: str):
         except Exception:
             recipe = {}
 
-    cdn_downloads = recipe.get("downloads_cdn") or {}
-    if platform == "android" and not filepath.is_file() and filename not in cdn_downloads:
-        filename, media_type = DOWNLOAD_TYPES["android_fallback"]
-        filepath = APPS_DIR / app_id / "downloads" / filename
-
-    cdn_url = cdn_downloads.get(filename)
+    downloads = APPS_DIR / app_id / "downloads"
+    download_type = platform
+    if platform == "android":
+        artifact = android_download_filename(downloads, recipe)
+        if not artifact:
+            raise HTTPException(404, "Download not found")
+        if artifact == "android.zip":
+            download_type = "android_fallback"
+    filename, media_type = DOWNLOAD_TYPES[download_type]
+    filepath = downloads / filename
+    cdn_url = (recipe.get("downloads_cdn") or {}).get(filename)
     if cdn_url:
         history_store.record_visit(app_id, f"download:{platform}")
         # 302 keeps the URL hot-swappable if we later re-upload under the same key.

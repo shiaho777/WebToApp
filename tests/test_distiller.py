@@ -375,7 +375,7 @@ class DownloadPageHardeningTests(unittest.TestCase):
         self.assertEqual(recipe["languages"], ["zh", "en"])
 
     def test_download_page_marker_invalidates_old_ads_cache(self):
-        self.assertEqual(Distiller.DOWNLOAD_PAGE_MARKER, "<!-- WebToAppDownloadPage:v13-dark-logo -->")
+        self.assertEqual(Distiller.DOWNLOAD_PAGE_MARKER, "<!-- WebToAppDownloadPage:v14-android-download -->")
 
     def test_download_page_loads_shared_appearance_assets(self):
         page = self._page(color="#345678")
@@ -514,6 +514,25 @@ class ArtifactSanitizationTests(unittest.TestCase):
         self.assertNotIn(b"/launch", cfg)
         self.assertFalse(meta["dynamic_url"])
 
+    def test_android_build_publishes_only_the_successful_fallback(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from server.engine.apk_builder import ApkBuilder
+
+        recipe = {"id": "abcd1234", "name": "App", "color": "#000000"}
+
+        def failed_apk(path, *args, **kwargs):
+            Path(path).write_bytes(b"partial apk")
+            return False
+
+        with TemporaryDirectory() as tmp:
+            downloads = Path(tmp)
+            (downloads / "android.apk").write_bytes(b"previous apk")
+            with patch.object(ApkBuilder, "build_apk", side_effect=failed_apk):
+                status = Distiller()._build_android(downloads, recipe, None, "https://example.com")
+            self.assertEqual(status, {"apk": False, "fallback": True})
+            self.assertEqual([file.name for file in downloads.iterdir()], ["android.zip"])
+
     def test_android_fallback_escapes_and_sanitizes(self):
         import tempfile
         import zipfile
@@ -609,6 +628,16 @@ class DownloadPageLayoutTests(unittest.TestCase):
         self.assertEqual(body.count('/download/ios'), 1)
         self.assertLess(body.find('class="hero-panel"'), body.find('id="community-sec"'))
 
+
+    def test_landing_prefers_current_android_fallback_to_old_apk(self):
+        page = DownloadPageHardeningTests()._page(
+            files=("android.zip", "android.apk"),
+            android={"apk": False, "fallback": True},
+            downloads_cdn={"android.apk": "https://cdn.example.com/old.apk"},
+        )
+        card = page.split('data-device="android"', 1)[1].split("</article>", 1)[0]
+        self.assertIn('data-i18n="actionDownloadPwa"', card)
+        self.assertNotIn('data-i18n="androidBadgeApk"', card)
 
     def test_android_fallback_and_failed_platforms_are_labeled(self):
         page = DownloadPageHardeningTests()._page(
