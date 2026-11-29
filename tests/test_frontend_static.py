@@ -730,8 +730,8 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("promise.catch(function () {})", self.html)
 
     def test_streaming_assets_are_cache_busted(self):
-        self.assertIn("css/style.css?v=20261127-theme1", self.html)
-        self.assertIn("js/app.v5.js?v=20261127-create1", self.html)
+        self.assertIn("css/style.css?v=20261129-update1", self.html)
+        self.assertIn("js/app.v5.js?v=20261129-update1", self.html)
 
     def test_home_initializes_shared_appearance_before_styles(self):
         theme = _read("js/theme.js")

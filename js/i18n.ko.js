@@ -414,4 +414,14 @@ R('ko', {
     'build.reconnecting': "빌드에 다시 연결하는 중…",
     'build.dismiss': "닫기"
 });
+R('ko', {
+    'update.action': "이 앱 업데이트",
+    'update.hint': "이 앱의 다운로드 링크와 Android 패키지가 유지됩니다.",
+    'update.html': "HTML 또는 ZIP 교체(선택 사항)",
+    'update.htmlHint': "비워두면 현재 호스팅 중인 파일을 사용합니다.",
+    'update.notOwner': "이 앱을 업데이트하려면 편집 권한이 필요합니다.",
+    'update.htmlMissing': "호스팅 파일이 없습니다. 새 HTML 또는 ZIP을 선택하세요.",
+    'update.invalidUrl': "올바른 웹사이트 URL을 입력하세요.",
+    'update.done': "앱이 업데이트되었습니다"
+});
 })();

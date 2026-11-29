@@ -431,4 +431,14 @@ R('zh', {
     'build.reconnecting': "正在重新连接构建任务…",
     'build.dismiss': "关闭"
 });
+R('zh', {
+    'update.action': "更新此应用",
+    'update.hint': "保留此应用的下载链接和 Android 包名。",
+    'update.html': "替换 HTML 或 ZIP（可选）",
+    'update.htmlHint': "留空即可继续使用已托管的文件。",
+    'update.notOwner': "更新此应用需要编辑权限。",
+    'update.htmlMissing': "已托管的文件缺失，请选择新的 HTML 或 ZIP。",
+    'update.invalidUrl': "请输入有效的网站链接。",
+    'update.done': "应用已更新"
+});
 })();

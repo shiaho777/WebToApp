@@ -407,4 +407,14 @@ R('ar', {
     'build.reconnecting': "جارٍ إعادة الاتصال بعملية الإنشاء…",
     'build.dismiss': "إغلاق"
 });
+R('ar', {
+    'update.action': "تحديث هذا التطبيق",
+    'update.hint': "يحتفظ التطبيق برابط التنزيل وحزمة Android الحالية.",
+    'update.html': "استبدال HTML أو ZIP (اختياري)",
+    'update.htmlHint': "اتركه فارغًا لاستخدام الملفات المستضافة.",
+    'update.notOwner': "يلزم إذن التعديل لتحديث هذا التطبيق.",
+    'update.htmlMissing': "الملفات المستضافة مفقودة. اختر ملف HTML أو ZIP بديلًا.",
+    'update.invalidUrl': "أدخل رابط موقع صالحًا.",
+    'update.done': "تم تحديث التطبيق"
+});
 })();

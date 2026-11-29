@@ -431,4 +431,14 @@ R('en', {
     'build.reconnecting': "Reconnecting to the build…",
     'build.dismiss': "Dismiss"
 });
+R('en', {
+    'update.action': "Update this app",
+    'update.hint': "Keep this app’s download link and Android package.",
+    'update.html': "Replace HTML or ZIP (optional)",
+    'update.htmlHint': "Leave this empty to reuse the hosted files.",
+    'update.notOwner': "Editing access is required to update this app.",
+    'update.htmlMissing': "The hosted files are missing. Choose a replacement HTML file or ZIP.",
+    'update.invalidUrl': "Enter a valid website URL.",
+    'update.done': "App updated"
+});
 })();

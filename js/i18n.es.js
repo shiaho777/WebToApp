@@ -407,4 +407,14 @@ R('es', {
     'build.reconnecting': "Reconectando con la compilación…",
     'build.dismiss': "Cerrar"
 });
+R('es', {
+    'update.action': "Actualizar esta aplicación",
+    'update.hint': "Se conservan el enlace de descarga y el paquete de Android.",
+    'update.html': "Reemplazar HTML o ZIP (opcional)",
+    'update.htmlHint': "Deja el campo vacío para conservar los archivos alojados.",
+    'update.notOwner': "Se necesita permiso de edición para actualizar esta aplicación.",
+    'update.htmlMissing': "Faltan los archivos alojados. Selecciona un nuevo HTML o ZIP.",
+    'update.invalidUrl': "Introduce una URL de sitio web válida.",
+    'update.done': "Aplicación actualizada"
+});
 })();

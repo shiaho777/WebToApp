@@ -582,14 +582,16 @@ class AnalyzeRequest(BaseModel):
     url: str
 
 class DistillRequest(BaseModel):
-    url: str
-    name: str = ""
-    color: str = "#7c3aed"
-    display: str = "fullscreen"
-    orientation: str = "any"
+    url: str = ""
+    name: Optional[str] = None
+    color: Optional[str] = None
+    display: Optional[str] = None
+    orientation: Optional[str] = None
     options: dict = {}
     pow_challenge: str = ""
     pow_solution: str = ""
+    app_id: str = ""
+    edit_token: str = ""
 
 
 class HistoryImportPayload(BaseModel):
@@ -741,53 +743,138 @@ def _import_recipe_from_payload(item: dict, base_url: str = "") -> dict:
     return normalized
 
 
+def _update_proof(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest() if token else ""
+
+
+def _owned_update_recipe(app_id: str, proof: str, source_type: str) -> dict:
+    if not _APP_ID_PATTERN.fullmatch(app_id):
+        raise HTTPException(404, "App not found")
+    recipe = _load_recipe(app_id)
+    expected = _update_proof(str(recipe.get("edit_token") or ""))
+    if not expected or not proof or not secrets.compare_digest(expected, proof):
+        raise HTTPException(403, detail={"code": "update.notOwner", "message": "An owner edit token is required"})
+    if (recipe.get("source_type") or "url") != source_type:
+        raise HTTPException(409, "Update must use the original source type")
+    return recipe
+
+
+def _update_upload_dir(name: str) -> Path:
+    if not re.fullmatch(r"[a-f0-9]{32}", name):
+        raise ValueError("Invalid staged upload")
+    return APPS_DIR / ".updates" / name
+
+
+def _stage_update_upload(data: bytes, filename: str) -> dict:
+    upload_dir = _update_upload_dir(uuid.uuid4().hex)
+    try:
+        info = html_site.validate_and_extract(data, filename, upload_dir)
+    except Exception:
+        shutil.rmtree(upload_dir, ignore_errors=True)
+        raise
+    return {"update_upload": upload_dir.name, "content_hash": info["content_hash"]}
+
+
+def _record_app_build(payload: dict, recipe: dict, build_meta: dict) -> None:
+    history_store.record_build(
+        payload.get("device_fingerprint"),
+        recipe,
+        f"/a/{recipe['id']}",
+        build_meta.get("runtime_url"),
+    )
+
+
+def _write_updated_app(app_dir: Path, recipe: dict, payload: dict, progress_cb) -> dict:
+    with tempfile.TemporaryDirectory(prefix=".update-build-", dir=APPS_DIR) as work_dir:
+        workspace = Path(work_dir)
+        candidate = workspace / "candidate"
+        candidate.mkdir()
+        about_images = [
+            path.name for path in app_dir.glob("about-*.webp")
+            if re.fullmatch(r"about-\d\.webp", path.name)
+        ]
+        for name in ("recipe.json", "icon.png", *about_images):
+            source = app_dir / name
+            if source.is_file():
+                shutil.copy2(source, candidate / name)
+        if recipe["source_type"] == "html":
+            upload = payload.get("update_upload")
+            site = _update_upload_dir(upload) if upload else app_dir / "site"
+            if not site.is_dir():
+                raise RuntimeError("The hosted HTML is missing. Choose a replacement file and retry.")
+            shutil.copytree(site, candidate / "site", symlinks=True)
+        build_meta = distiller.write_app_files(
+            candidate, recipe, base_url=payload.get("base_url") or "",
+            progress_cb=progress_cb, updating=True,
+        )
+        _owned_update_recipe(recipe["id"], payload["update_proof"], recipe["source_type"])
+        previous = workspace / "previous"
+        app_dir.replace(previous)
+        try:
+            candidate.replace(app_dir)
+            _record_app_build(payload, recipe, build_meta)
+        except Exception:
+            if app_dir.exists():
+                app_dir.replace(candidate)
+            previous.replace(app_dir)
+            raise
+        return build_meta
+
+
 def _build_distill_response(payload: dict, progress_cb=None) -> dict:
     source_type = payload.get("source_type") or "url"
     app_id = _distill_app_id(payload)
     app_dir = APPS_DIR / app_id
+    proof = payload.get("update_proof")
+    previous = _owned_update_recipe(app_id, proof, source_type) if proof else {}
     if source_type == "html":
-        # The "site" is hosted by this server; the recipe URL points at the
-        # staged content so every platform artifact reuses the URL pipeline.
         base_url = _html_site_public_base(payload.get("base_url"))
         site_index = payload.get("site_index") or html_site.INDEX_NAME
-        target_url = f"{base_url}/a/{app_id}/site/{site_index}"
+        target_url = previous.get("url") or f"{base_url}/a/{app_id}/site/{site_index}"
     else:
-        target_url = str(payload["url"])
+        target_url = str(payload.get("url") or previous.get("url") or "")
     options = payload.get("options") or {}
-    if options.get("preserve-listing") is True:
+    if previous:
+        options = {**(previous.get("options") or {}), **options}
+        if not options.get("android-version-name") and not options.get("android_version_name"):
+            options["android-version-name"] = previous.get("android_version_name")
+    if previous or options.get("preserve-listing") is True:
         options = dict(options)
-        try:
-            existing = _load_recipe(app_id)
-        except HTTPException as exc:
-            if exc.status_code != 404:
-                raise
-            existing = {}
+        existing = previous
+        if not existing:
+            try:
+                existing = _load_recipe(app_id)
+            except HTTPException as exc:
+                if exc.status_code != 404:
+                    raise
         for key in ("visibility", "tags", "languages", "description"):
             options[key] = existing.get(key)
     recipe = distiller.create_recipe(
         app_id=app_id,
         url=target_url,
-        name=payload.get("name") or "",
-        color=payload.get("color") or "#7c3aed",
-        display=payload.get("display") or "fullscreen",
-        orientation=payload.get("orientation") or "any",
+        name=payload.get("name") or previous.get("name") or "",
+        color=payload.get("color") or previous.get("color") or "#7c3aed",
+        display=payload.get("display") or previous.get("display") or "fullscreen",
+        orientation=payload.get("orientation") or previous.get("orientation") or "any",
         options=options,
         source_type=source_type,
-        content_hash=payload.get("content_hash"),
+        content_hash=payload.get("content_hash") or previous.get("content_hash"),
     )
-    base_url = payload.get("base_url") or ""
-    build_meta = distiller.write_app_files(
-        app_dir,
-        recipe,
-        base_url=base_url,
-        progress_cb=progress_cb,
-    )
-    history_store.record_build(
-        payload.get("device_fingerprint"),
-        recipe,
-        f"/a/{app_id}",
-        build_meta.get("runtime_url"),
-    )
+    if previous:
+        recipe["edit_token"] = previous["edit_token"]
+        recipe["android_package_prefix"] = previous.get("android_package_prefix") or config.android_package_prefix()
+        next_version = int(previous.get("android_version_code") or 0) + 1
+        recipe["android_version_code"] = max(recipe["android_version_code"], next_version)
+        if recipe["android_version_code"] > 2_147_483_647:
+            raise ValueError("Android version code exceeds the supported limit.")
+        if not recipe.get("_custom_icon_data_url"):
+            recipe["custom_icon_uploaded"] = previous.get("custom_icon_uploaded", False)
+        build_meta = _write_updated_app(app_dir, recipe, payload, progress_cb)
+    else:
+        build_meta = distiller.write_app_files(
+            app_dir, recipe, base_url=payload.get("base_url") or "", progress_cb=progress_cb,
+        )
+        _record_app_build(payload, recipe, build_meta)
     _creator_fp = payload.get("device_fingerprint")
     # Quota fallback may have stored "ip:<addr>" as the identity — that is a
     # bucket key, not a person; only real fingerprints get creator credit.
@@ -796,7 +883,8 @@ def _build_distill_response(payload: dict, progress_cb=None) -> dict:
         community_store.ensure_user(_creator_fp)
         community_store.set_creator(app_id, _creator_fp)
         if recipe.get("visibility") == "public":
-            retired = dedupe_creator(history_store, community_store, APPS_DIR, _creator_fp)
+            creator = community_store.creator_of(app_id) if previous else _creator_fp
+            retired = dedupe_creator(history_store, community_store, APPS_DIR, creator)
     public_recipe = _public_recipe(recipe)
     if app_id in retired:
         public_recipe["visibility"] = "private"
@@ -844,8 +932,12 @@ def _run_distill_job(payload: dict, queue: Optional["DistillTaskQueue"] = None, 
         except Exception:
             pass
 
-    with _app_write_lock(_distill_app_id(payload)):
-        result = _build_distill_response(payload, progress_cb=progress_cb)
+    try:
+        with _app_write_lock(_distill_app_id(payload)):
+            result = _build_distill_response(payload, progress_cb=progress_cb)
+    finally:
+        if payload.get("update_upload"):
+            shutil.rmtree(_update_upload_dir(payload["update_upload"]), ignore_errors=True)
     duration_ms = int((time.perf_counter() - started) * 1000)
     result["duration_ms"] = duration_ms
     android_meta = result.get("android") or {}
@@ -1269,24 +1361,28 @@ async def distill_app(req: DistillRequest, request: Request):
     device_fingerprint = _device_fingerprint(request)
     identity = _quota_identity(request, device_fingerprint)
     _enforce_daily_quota(identity)
-    parsed_target = urlparse(str(req.url or "").strip())
+    proof = _update_proof(req.edit_token)
+    previous = await asyncio.to_thread(_owned_update_recipe, req.app_id, proof, "url") if req.app_id else {}
+    url = str(req.url or previous.get("url") or "").strip()
+    parsed_target = urlparse(url)
     if parsed_target.scheme.lower() not in ("http", "https") or not parsed_target.netloc:
         raise HTTPException(status_code=422, detail="URL must be an absolute http(s) URL")
-    await _enforce_build_budgets(request, str(req.url))
+    await _enforce_build_budgets(request, url)
     _require_pow(req.pow_challenge, req.pow_solution)
+    payload = {
+        "url": url if req.url or not previous else "",
+        "name": req.name or "",
+        "color": req.color,
+        "display": req.display,
+        "orientation": req.orientation,
+        "options": req.options or {},
+        "base_url": _resolve_base_url(request),
+        "device_fingerprint": identity,
+    }
+    if previous:
+        payload.update(app_id=req.app_id, update_proof=proof)
     try:
-        task = await distill_queue.submit(
-            {
-                "url": str(req.url),
-                "name": req.name,
-                "color": req.color,
-                "display": req.display,
-                "orientation": req.orientation,
-                "options": req.options or {},
-                "base_url": _resolve_base_url(request),
-                "device_fingerprint": identity,
-            }
-        )
+        task = await distill_queue.submit(payload)
     except QueueFullError:
         raise HTTPException(status_code=429, detail="生成队列繁忙，请稍后再试。")
     log_event(
@@ -1408,14 +1504,16 @@ async def analyze_html_upload(request: Request, file: UploadFile = File(...)):
 @app.post("/api/distill/html")
 async def distill_html_app(
     request: Request,
-    file: UploadFile = File(...),
+    file: Optional[UploadFile] = File(None),
     name: str = Form(""),
-    color: str = Form("#7c3aed"),
-    display: str = Form("fullscreen"),
-    orientation: str = Form("any"),
+    color: Optional[str] = Form(None),
+    display: Optional[str] = Form(None),
+    orientation: Optional[str] = Form(None),
     options: str = Form(""),
     pow_challenge: str = Form(""),
     pow_solution: str = Form(""),
+    app_id: str = Form(""),
+    edit_token: str = Form(""),
 ):
     """Build an app from uploaded HTML content (single .html or .zip bundle).
 
@@ -1427,7 +1525,14 @@ async def distill_html_app(
     device_fingerprint = _device_fingerprint(request)
     identity = _quota_identity(request, device_fingerprint)
     _enforce_daily_quota(identity)
-    await _enforce_build_budgets(request, f"html:{name or file.filename or ''}")
+    proof = _update_proof(edit_token)
+    previous = await asyncio.to_thread(_owned_update_recipe, app_id, proof, "html") if app_id else {}
+    if file is None and not previous:
+        raise HTTPException(422, "An HTML file is required")
+    if file is None and not (APPS_DIR / app_id / "site").is_dir():
+        raise HTTPException(409, detail={"code": "update.htmlMissing", "message": "Choose a replacement HTML file"})
+    target = app_id or name or (file.filename if file else "")
+    await _enforce_build_budgets(request, f"html:{target}")
     _require_pow(pow_challenge, pow_solution)
     if _disk_budget_exceeded():
         raise HTTPException(
@@ -1441,38 +1546,46 @@ async def distill_html_app(
             raise ValueError("options must be a JSON object")
     except ValueError as exc:
         raise HTTPException(422, "options must be a JSON object") from exc
-    data = await _read_upload_capped(file)
+    payload = {
+        "source_type": "html",
+        "name": name,
+        "color": color,
+        "display": display,
+        "orientation": orientation,
+        "options": parsed_options,
+        "base_url": _resolve_base_url(request),
+        "device_fingerprint": identity,
+    }
+    if previous:
+        payload.update(app_id=app_id, update_proof=proof)
+    if file is not None:
+        data = await _read_upload_capped(file)
+        try:
+            async with _upload_slots:
+                if previous:
+                    payload.update(await asyncio.to_thread(_stage_update_upload, data, file.filename))
+                else:
+                    staged = await asyncio.to_thread(html_site.stage_html_app, data, file.filename, name, APPS_DIR)
+                    payload.update(app_id=staged["app_id"], name=staged["name"],
+                                   content_hash=staged["content_hash"], site_index=staged["index_name"])
+        except html_site.HtmlUploadError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail={"code": "htmlUpload.invalid", "message": str(exc)},
+            ) from exc
+    task = None
     try:
-        async with _upload_slots:
-            staged = await asyncio.to_thread(html_site.stage_html_app, data, file.filename, name, APPS_DIR)
-    except html_site.HtmlUploadError as exc:
-        raise HTTPException(
-            status_code=400,
-            detail={"code": "htmlUpload.invalid", "message": str(exc)},
-        )
-    try:
-        task = await distill_queue.submit(
-            {
-                "source_type": "html",
-                "app_id": staged["app_id"],
-                "content_hash": staged["content_hash"],
-                "site_index": staged["index_name"],
-                "name": staged["name"],
-                "color": color,
-                "display": display,
-                "orientation": orientation,
-                "options": parsed_options,
-                "base_url": _resolve_base_url(request),
-                "device_fingerprint": identity,
-            }
-        )
+        task = await distill_queue.submit(payload)
     except QueueFullError:
         raise HTTPException(status_code=429, detail="生成队列繁忙，请稍后再试。")
+    finally:
+        if task is None and payload.get("update_upload"):
+            await asyncio.to_thread(shutil.rmtree, _update_upload_dir(payload["update_upload"]), ignore_errors=True)
     log_event(
         "distill_html_submitted",
         task_id=task.get("task_id"),
         app_id=task.get("app_id"),
-        filename=str(file.filename or ""),
+        filename=str(file.filename or "") if file is not None else "",
         client_ip=_client_ip(request),
     )
     return JSONResponse(task, status_code=202)

@@ -407,4 +407,14 @@ R('fr', {
     'build.reconnecting': "Reconnexion à la tâche de génération…",
     'build.dismiss': "Fermer"
 });
+R('fr', {
+    'update.action': "Mettre à jour cette application",
+    'update.hint': "Le lien de téléchargement et le paquet Android sont conservés.",
+    'update.html': "Remplacer le fichier HTML ou ZIP (facultatif)",
+    'update.htmlHint': "Laissez ce champ vide pour réutiliser les fichiers hébergés.",
+    'update.notOwner': "Vous devez disposer des droits de modification pour mettre à jour cette application.",
+    'update.htmlMissing': "Les fichiers hébergés sont manquants. Sélectionnez un nouveau fichier HTML ou ZIP.",
+    'update.invalidUrl': "Saisissez une adresse de site valide.",
+    'update.done': "Application mise à jour"
+});
 })();

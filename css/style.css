@@ -566,6 +566,7 @@ section {
 }
 
 .field input[type="text"],
+.field input[type="url"],
 .field input[type="number"],
 .field select,
 .field textarea {
@@ -4743,6 +4744,35 @@ section {
 
 #analysis-panel[open] > summary::after {
   content: '−';
+}
+
+.app-update-fields {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper-deep);
+}
+
+.app-update-fields [hidden] {
+  display: none;
+}
+
+.app-update-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.app-update-heading .btn-secondary {
+  flex-shrink: 0;
+}
+
+.app-update-fields input[type="file"] {
+  max-width: 100%;
 }
 
 .build-settings {

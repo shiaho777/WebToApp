@@ -196,7 +196,9 @@ def _bundle_id_part(value, default="app") -> str:
 def android_download_filename(downloads: Path, recipe: dict) -> Optional[str]:
     if "android" in (recipe.get("platform_errors") or {}):
         return None
-    android = recipe.get("android") or {}
+    android = recipe.get("android")
+    if not isinstance(android, dict):
+        android = {}
     cdn = recipe.get("downloads_cdn") or {}
     if android.get("apk") is True:
         candidates = ("android.apk",)
@@ -534,6 +536,8 @@ class Distiller:
         recipe: dict,
         base_url: Optional[str] = None,
         progress_cb: Optional[Callable[[str, Optional[dict]], None]] = None,
+        *,
+        updating: bool = False,
     ) -> dict:
         def report(stage: str, extra: Optional[dict] = None):
             if progress_cb:
@@ -555,8 +559,13 @@ class Distiller:
         recipe["about"] = stored_recipe["about"]  # the render below reads the caller's dict
 
         report("fetching_icon")
-        icon_png = self._fetch_icon(recipe)
         icon_path = app_dir / "icon.png"
+        if updating:
+            icon_png = self._fetch_icon(recipe, site_dir=app_dir / "site")
+            if not icon_png and icon_path.is_file():
+                icon_png = self._usable_icon(icon_path.read_bytes())
+        else:
+            icon_png = self._fetch_icon(recipe)
         if icon_png:
             icon_path.write_bytes(icon_png)
         elif icon_path.exists():
@@ -641,8 +650,13 @@ class Distiller:
                         "total": len(builders),
                     })
 
+        if updating and platform_errors:
+            raise RuntimeError(f"Update failed for {', '.join(sorted(platform_errors))}.")
         report("uploading_cdn")
-        cdn_downloads = self._upload_downloads_to_cdn(recipe.get("id") or app_dir.name, dl)
+        cdn_prefix = recipe.get("id") or app_dir.name
+        if updating:
+            cdn_prefix = f"{cdn_prefix}/releases/{recipe['android_version_code']}"
+        cdn_downloads = self._upload_downloads_to_cdn(cdn_prefix, dl)
         if cdn_downloads:
             stored_recipe["downloads_cdn"] = cdn_downloads
             recipe["downloads_cdn"] = cdn_downloads
@@ -681,7 +695,7 @@ class Distiller:
         "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
     )
 
-    def _fetch_icon(self, recipe):
+    def _fetch_icon(self, recipe, site_dir=None):
         custom_icon, rejected = self._custom_icon_png(recipe.get("_custom_icon_data_url"))
         if rejected:
             recipe["_icon_rejected"] = rejected
@@ -689,7 +703,7 @@ class Distiller:
             return custom_icon
         if recipe.get("source_type") == "html":
             # Content is local. A flat-color favicon is not an icon.
-            local, rejected = self._local_site_icon(recipe)
+            local, rejected = self._local_site_icon(recipe, site_dir)
             if rejected:
                 recipe["_icon_rejected"] = rejected
             return local
@@ -723,9 +737,9 @@ class Distiller:
             return None
         return png
 
-    def _local_site_icon(self, recipe):
+    def _local_site_icon(self, recipe, site_dir=None):
         """Favicon extracted from the staged HTML bundle (PNG or ICO → PNG)."""
-        site_dir = self._generated_root() / recipe["id"] / "site"
+        site_dir = site_dir if site_dir is not None else self._generated_root() / recipe["id"] / "site"
         if not site_dir.is_dir():
             return None, None
         meta = html_site.extract_site_meta(site_dir)
