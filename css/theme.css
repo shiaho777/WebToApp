@@ -1,36 +1,36 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ink-rgb: 228, 233, 240;
-  --glass-rgb: 43, 53, 65;
-  --surface-rgb: 32, 40, 51;
-  --paper-strong-rgb: 34, 43, 54;
-  --paper-deep-rgb: 26, 33, 43;
-  --accent-rgb: 145, 176, 215;
-  --success-rgb: 137, 186, 157;
-  --danger-rgb: 238, 145, 150;
+  --ink-rgb: 237, 228, 216;
+  --glass-rgb: 52, 45, 38;
+  --surface-rgb: 36, 31, 26;
+  --paper-strong-rgb: 34, 29, 24;
+  --paper-deep-rgb: 28, 24, 20;
+  --accent-rgb: 214, 139, 103;
+  --success-rgb: 132, 176, 144;
+  --danger-rgb: 222, 128, 104;
   --shadow-rgb: 0, 0, 0;
 
-  --paper: #14181e;
-  --paper-deep: #1a212b;
-  --paper-strong: #222b36;
-  --paper-sunk: #293441;
-  --surface: #202833;
-  --surface-strong: #222b36;
+  --paper: #17130f;
+  --paper-deep: #1d1915;
+  --paper-strong: rgb(var(--paper-strong-rgb));
+  --paper-sunk: #2c261f;
+  --surface: #211d17;
+  --surface-strong: var(--paper-strong);
   --ink: rgb(var(--ink-rgb));
-  --ink-hover: #f0f4fa;
-  --ink-soft: #c0cad7;
-  --ink-faint: #a0adbd;
-  --ink-muted: #929fb0;
-  --line: rgba(var(--ink-rgb), 0.13);
-  --line-strong: rgba(var(--ink-rgb), 0.22);
+  --ink-hover: #fffaf2;
+  --ink-soft: #b0aaa0;
+  --ink-faint: #979088;
+  --ink-muted: #a8977f;
+  --line: rgba(var(--ink-rgb), 0.1);
+  --line-strong: rgba(var(--ink-rgb), 0.16);
   --accent: rgb(var(--accent-rgb));
-  --accent-warm: #a5bfdc;
-  --accent-text: #b1cae9;
-  --on-ink: #14181e;
-  --on-accent: #121a25;
-  --primary: #a6bdd9;
-  --primary-hover: #b9cde4;
-  --danger-text: #f0a3a7;
+  --accent-warm: #e09a74;
+  --accent-text: #e8a684;
+  --on-ink: var(--paper);
+  --on-accent: #1b140f;
+  --primary: var(--ink);
+  --primary-hover: var(--ink-hover);
+  --danger-text: #e88d79;
   --scrim: rgba(0, 0, 0, 0.55);
   --shadow-pop: 0 12px 30px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--line);
   --success-bg: rgba(var(--success-rgb), 0.16);
@@ -39,23 +39,23 @@
   --warn-fg: #e6c589;
   --avatar-bg: var(--paper-sunk);
   --avatar-fg: var(--ink-faint);
-  --star-off: #465260;
+  --star-off: #62574c;
   --star-on: #e6bf76;
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a0adbd' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239b8d7d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 
 :root[data-theme="dark"] :is(.logo, .brand) > img {
-  filter: grayscale(1) invert(1) brightness(2.65) contrast(0.73) sepia(0.65) hue-rotate(175deg);
+  filter: grayscale(1) invert(1) brightness(2.65) contrast(0.73) sepia(0.65) saturate(1.4);
 }
 
 :root[data-theme="dark"] :is(#distill-btn, .btn-primary, .plat-dl, #comment-form button[type="submit"]) {
   background: var(--primary);
-  color: var(--on-accent);
+  color: var(--on-ink);
 }
 
 :root[data-theme="dark"] :is(#distill-btn, .btn-primary, .plat-dl, #comment-form button[type="submit"]):hover {
   background: var(--primary-hover);
-  color: var(--on-accent);
+  color: var(--on-ink);
 }
 
 :root[data-theme="dark"] :is(#lang-select, #dl-lang) {

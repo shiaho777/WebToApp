@@ -39,7 +39,7 @@
   function applyTheme() {
     const dark = preference === 'dark' || (preference === 'system' && systemTheme.matches);
     root.dataset.theme = dark ? 'dark' : 'light';
-    if (themeColor) themeColor.content = dark ? '#14181e' : lightColor;
+    if (themeColor) themeColor.content = dark ? '#17130f' : lightColor;
     syncPicker();
   }
 

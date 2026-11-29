@@ -377,8 +377,8 @@ class DownloadPageHardeningTests(unittest.TestCase):
     def test_download_page_loads_shared_appearance_assets(self):
         page = self._page(color="#345678")
         self.assertTrue(page.startswith(Distiller.DOWNLOAD_PAGE_MARKER))
-        self.assertIn('/css/theme.css?v=20261129-download-theme', page)
-        self.assertIn('/js/theme.js?v=20261127-theme1', page)
+        self.assertIn('/css/theme.css?v=20261129-warm-theme', page)
+        self.assertIn('/js/theme.js?v=20261129-warm-theme', page)
         self.assertIn('<meta name="theme-color" content="#345678">', page)
         for choice in ("system", "light", "dark"):
             self.assertIn(f'data-theme-choice="{choice}"', page)

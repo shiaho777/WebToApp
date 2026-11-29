@@ -313,11 +313,12 @@ class FrontendPerformanceTests(unittest.TestCase):
         self.assertRegex(css, r':root\[data-theme="dark"\] :is\(\.logo, \.brand\) > img\s*\{\s*filter:')
 
     def test_home_and_download_pages_load_the_same_versioned_theme(self):
-        href = r'href="(/css/theme\.css\?v=[\w-]+)"'
-        main_links = re.findall(href, _read("index.html"))
-        download_links = re.findall(href, _read("server/engine/distiller.py"))
-        self.assertEqual(len(main_links), 1)
-        self.assertEqual(main_links, download_links)
+        for asset in ("/css/theme.css", "/js/theme.js"):
+            pattern = rf'="({re.escape(asset)}\?v=[\w-]+)"'
+            main_links = re.findall(pattern, _read("index.html"))
+            download_links = re.findall(pattern, _read("server/engine/distiller.py"))
+            self.assertEqual(len(main_links), 1, asset)
+            self.assertEqual(main_links, download_links, asset)
 
     def test_dynamic_images_are_lazy(self):
         src = _read("js/app.v5.js")
@@ -351,6 +352,13 @@ class FrontendDesignSystemTests(unittest.TestCase):
         self.assertRegex(theme_css, r"color-scheme:\s*dark")
         for token in ("paper", "surface", "ink", "primary"):
             self.assertRegex(theme_css, rf"--{token}:\s*[^;]+;")
+
+    def test_dark_palette_matches_the_warm_homepage(self):
+        theme_css = _read("css/theme.css")
+        for declaration in ("--paper: #17130f;", "--surface: #211d17;", "--ink-rgb: 237, 228, 216;",
+                            "--primary: var(--ink);", "--on-ink: var(--paper);"):
+            self.assertIn(declaration, theme_css)
+        self.assertIn("dark ? '#17130f' : lightColor", _read("js/theme.js"))
 
     def test_no_hard_coded_ink_channels(self):
         # Ink-tinted colors must go through --ink-rgb so dark mode can flip them.

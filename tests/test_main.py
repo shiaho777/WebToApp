@@ -499,14 +499,14 @@ class MarketAndVisibilityTests(unittest.TestCase):
         recipe_path = app_dir / "recipe.json"
         recipe = recipe_path.read_bytes()
         page_path = app_dir / "page.html"
-        page_path.write_text('<!-- WebToAppDownloadPage:v14-android-download -->\n<link href="/css/theme.css?v=20261127-theme2">')
+        page_path.write_text('<!-- WebToAppDownloadPage:v15-shared-dark-theme -->\n<link href="/css/theme.css?v=20261129-download-theme">')
         self.assertGreaterEqual(page_path.stat().st_mtime_ns, recipe_path.stat().st_mtime_ns)
 
         response = self.client.get(f"/a/{app_id}")
 
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.text.startswith(main.Distiller.DOWNLOAD_PAGE_MARKER))
-        self.assertIn('/css/theme.css?v=20261129-download-theme', response.text)
+        self.assertIn('/css/theme.css?v=20261129-warm-theme', response.text)
         self.assertEqual(page_path.read_text(), response.text)
         self.assertEqual(recipe_path.read_bytes(), recipe)
 
