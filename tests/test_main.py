@@ -499,16 +499,38 @@ class MarketAndVisibilityTests(unittest.TestCase):
         recipe_path = app_dir / "recipe.json"
         recipe = recipe_path.read_bytes()
         page_path = app_dir / "page.html"
-        page_path.write_text('<!-- WebToAppDownloadPage:v14-android-download -->\n<link href="/css/theme.css?v=20261127-theme2">')
+        page_path.write_text('<!-- WebToAppDownloadPage:v15-shared-dark-theme -->\n<link href="/css/theme.css?v=legacy">')
         self.assertGreaterEqual(page_path.stat().st_mtime_ns, recipe_path.stat().st_mtime_ns)
 
         response = self.client.get(f"/a/{app_id}")
 
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.text.startswith(main.Distiller.DOWNLOAD_PAGE_MARKER))
-        self.assertIn('/css/theme.css?v=20261129-download-theme', response.text)
+        self.assertTrue(response.text.startswith(main.distiller.download_page_marker()))
+        self.assertNotIn('/css/theme.css?v=legacy', response.text)
         self.assertEqual(page_path.read_text(), response.text)
         self.assertEqual(recipe_path.read_bytes(), recipe)
+
+    def test_homepage_theme_versions_invalidate_cached_download_pages(self):
+        app_id = "a123abcd"
+        self._build(app_id, "private", [])
+        page_path = self.apps_dir / app_id / "page.html"
+        route = f"/a/{app_id}"
+        with tempfile.TemporaryDirectory() as tmp:
+            homepage = Path(tmp) / "index.html"
+            with mock.patch("server.engine.distiller._HOMEPAGE_PATH", homepage):
+                versions = (("styles1", "script1"), ("styles-next", "script1"), ("styles-next", "script-next"))
+                for css_version, js_version in versions:
+                    theme_css = f"/css/theme.css?v={css_version}"
+                    theme_js = f"/js/theme.js?v={js_version}"
+                    homepage.write_text(f'<script src="{theme_js}"></script><link href="{theme_css}" rel="stylesheet">')
+                    response = self.client.get(route)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIn(theme_css, response.text)
+                    self.assertIn(theme_js, response.text)
+                    self.assertEqual(page_path.read_text(), response.text)
+                with mock.patch.object(main.distiller, "_write_download_page") as render:
+                    self.assertEqual(self.client.get(route).text, page_path.read_text())
+                    render.assert_not_called()
 
     def test_android_download_does_not_use_old_apk_after_current_fallback(self):
         app_id = "ab12abcd"

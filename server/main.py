@@ -2624,7 +2624,7 @@ async def serve_download_page(app_id: str, request: Request):
                 head = handle.read(256)
             page_ok = (
                 page_path.stat().st_mtime_ns >= recipe_path.stat().st_mtime_ns
-                and Distiller.DOWNLOAD_PAGE_MARKER.encode("utf-8") in head
+                and distiller.download_page_marker().encode("utf-8") in head
             )
         except Exception:
             page_ok = False

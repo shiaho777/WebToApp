@@ -18,6 +18,7 @@ import base64
 import io
 import zlib
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Optional
 from urllib.parse import urlparse, urljoin
@@ -209,8 +210,37 @@ def android_download_filename(downloads: Path, recipe: dict) -> Optional[str]:
     return next((name for name in candidates if cdn.get(name) or (downloads / name).is_file()), None)
 
 
+_HOMEPAGE_PATH = Path(__file__).resolve().parents[2] / "index.html"
+_THEME_SCRIPT = "/js/theme.js"
+_THEME_STYLESHEET = "/css/theme.css"
+
+
+@lru_cache(maxsize=2)
+def _read_homepage_theme(path: Path, _revision: tuple[int, int, int]) -> tuple[str, str]:
+    page = parse_html_metadata(path.read_text(encoding="utf-8"))
+    script = next((url for url in page.script_srcs if url.partition("?")[0] == _THEME_SCRIPT), _THEME_SCRIPT)
+    stylesheets = (link["href"] for link in page.link_attrs_by_rel("stylesheet"))
+    stylesheet = next((url for url in stylesheets if url.partition("?")[0] == _THEME_STYLESHEET),
+                      _THEME_STYLESHEET)
+    return script, stylesheet
+
+
+def _homepage_theme_assets() -> tuple[str, str]:
+    try:
+        stat = _HOMEPAGE_PATH.stat()
+        return _read_homepage_theme(_HOMEPAGE_PATH, (stat.st_ino, stat.st_mtime_ns, stat.st_size))
+    except OSError:
+        return _THEME_SCRIPT, _THEME_STYLESHEET
+
+
 class Distiller:
-    DOWNLOAD_PAGE_MARKER = "<!-- WebToAppDownloadPage:v15-shared-dark-theme -->"
+    DOWNLOAD_PAGE_VERSION = "v16-homepage-theme"
+
+    @classmethod
+    def download_page_marker(cls, theme_assets: Optional[tuple[str, str]] = None) -> str:
+        assets = theme_assets if theme_assets is not None else _homepage_theme_assets()
+        revision = hashlib.sha256("\n".join(assets).encode()).hexdigest()[:12]
+        return f"<!-- WebToAppDownloadPage:{cls.DOWNLOAD_PAGE_VERSION}:{revision} -->"
 
     _ANDROID_PACKAGE_PART_RE = re.compile(r"[^a-z0-9_]")
     _ANDROID_VERSION_NAME_RE = re.compile(r"[^0-9A-Za-z._-]")
@@ -1262,7 +1292,9 @@ class Distiller:
 }})();"""
         script_body = f"\n{inline_js}\n"
         csp_meta = _csp_meta(script_body, self_scripts=True, self_styles=True)
-        html = f"""{self.DOWNLOAD_PAGE_MARKER}
+        theme_assets = _homepage_theme_assets()
+        theme_script, theme_stylesheet = map(_esc, theme_assets)
+        html = f"""{self.download_page_marker(theme_assets)}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1272,8 +1304,8 @@ class Distiller:
 <title>{name_esc} — Download | WebToApp</title>
 <meta name="description" content="Download the installer or config profile of {name_esc} for your device. Works on iPhone, Android, Windows, macOS and Linux.">
 <meta name="theme-color" content="{color_safe}">
-<script src="/js/theme.js?v=20261127-theme1"></script>
-<link rel="stylesheet" href="/css/theme.css?v=20261129-download-theme">
+<script src="{theme_script}"></script>
+<link rel="stylesheet" href="{theme_stylesheet}">
 <link rel="icon" href="/assets/site-logo-96.jpg?v=20261104-brand2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
