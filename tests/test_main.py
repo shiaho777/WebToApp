@@ -492,6 +492,24 @@ class MarketAndVisibilityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.headers["location"], url)
 
+    def test_download_page_refreshes_theme_on_existing_apps(self):
+        app_id = "ab12cafe"
+        self._build(app_id, "public", ["tools"])
+        app_dir = self.apps_dir / app_id
+        recipe_path = app_dir / "recipe.json"
+        recipe = recipe_path.read_bytes()
+        page_path = app_dir / "page.html"
+        page_path.write_text('<!-- WebToAppDownloadPage:v14-android-download -->\n<link href="/css/theme.css?v=20261127-theme2">')
+        self.assertGreaterEqual(page_path.stat().st_mtime_ns, recipe_path.stat().st_mtime_ns)
+
+        response = self.client.get(f"/a/{app_id}")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.text.startswith(main.Distiller.DOWNLOAD_PAGE_MARKER))
+        self.assertIn('/css/theme.css?v=20261129-download-theme', response.text)
+        self.assertEqual(page_path.read_text(), response.text)
+        self.assertEqual(recipe_path.read_bytes(), recipe)
+
     def test_android_download_does_not_use_old_apk_after_current_fallback(self):
         app_id = "ab12abcd"
         self._build(app_id, "private", [], {
