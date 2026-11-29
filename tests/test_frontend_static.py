@@ -311,8 +311,13 @@ class FrontendPerformanceTests(unittest.TestCase):
     def test_header_logo_recolors_in_dark_appearance(self):
         css = _read("css/theme.css")
         self.assertRegex(css, r':root\[data-theme="dark"\] :is\(\.logo, \.brand\) > img\s*\{\s*filter:')
-        for rel in ("index.html", "server/engine/distiller.py"):
-            self.assertIn('/css/theme.css?v=20261127-theme2', _read(rel))
+
+    def test_home_and_download_pages_load_the_same_versioned_theme(self):
+        href = r'href="(/css/theme\.css\?v=[\w-]+)"'
+        main_links = re.findall(href, _read("index.html"))
+        download_links = re.findall(href, _read("server/engine/distiller.py"))
+        self.assertEqual(len(main_links), 1)
+        self.assertEqual(main_links, download_links)
 
     def test_dynamic_images_are_lazy(self):
         src = _read("js/app.v5.js")
