@@ -407,4 +407,14 @@ R('pt', {
     'build.reconnecting': "Reconectando à compilação…",
     'build.dismiss': "Fechar"
 });
+R('pt', {
+    'update.action': "Atualizar este aplicativo",
+    'update.hint': "O link de download e o pacote Android são mantidos.",
+    'update.html': "Substituir HTML ou ZIP (opcional)",
+    'update.htmlHint': "Deixe em branco para reutilizar os arquivos hospedados.",
+    'update.notOwner': "É preciso ter permissão de edição para atualizar este aplicativo.",
+    'update.htmlMissing': "Os arquivos hospedados estão ausentes. Escolha um novo HTML ou ZIP.",
+    'update.invalidUrl': "Insira um endereço de site válido.",
+    'update.done': "Aplicativo atualizado"
+});
 })();

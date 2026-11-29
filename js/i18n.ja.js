@@ -407,4 +407,14 @@ R('ja', {
     'build.reconnecting': "ビルドに再接続しています…",
     'build.dismiss': "閉じる"
 });
+R('ja', {
+    'update.action': "このアプリを更新",
+    'update.hint': "このアプリのダウンロードリンクと Android パッケージは引き継がれます。",
+    'update.html': "HTML または ZIP を差し替え（任意）",
+    'update.htmlHint': "空欄のままにすると、現在のファイルを使います。",
+    'update.notOwner': "更新するには編集権限が必要です。",
+    'update.htmlMissing': "保存済みのファイルが見つかりません。新しい HTML または ZIP を選んでください。",
+    'update.invalidUrl': "有効なウェブサイトの URL を入力してください。",
+    'update.done': "アプリを更新しました"
+});
 })();

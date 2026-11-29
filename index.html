@@ -48,10 +48,10 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="/css/style.css?v=20261127-theme1">
+  <link rel="stylesheet" href="/css/style.css?v=20261129-update1">
   <link rel="stylesheet" href="/css/theme.css?v=20261127-theme2">
-  <script src="/js/i18n.js?v=20261127-create1"></script>
-  <script src="/js/i18n.en.js?v=20261127-create1"></script>
+  <script src="/js/i18n.js?v=20261129-update1"></script>
+  <script src="/js/i18n.en.js?v=20261129-update1"></script>
 </head>
 <body>
   <header id="nav">
@@ -209,6 +209,24 @@
         <div class="panel" id="config-panel">
           <div class="panel-head"><h2 data-i18n="config.title">App configuration</h2></div>
           <div class="panel-body">
+            <div id="app-update-fields" class="app-update-fields hidden">
+              <div class="app-update-heading">
+                <div>
+                  <strong data-i18n="update.action">Update this app</strong>
+                  <p class="field-note" data-i18n="update.hint">Keep this app's download link and Android package.</p>
+                </div>
+                <button id="app-update-cancel" class="btn-secondary" type="button" data-i18n="ui.cancel">Cancel</button>
+              </div>
+              <label id="app-update-url-field" class="field" hidden>
+                <span data-i18n="mode.url">Website URL</span>
+                <input id="app-update-url" type="url" autocomplete="off" spellcheck="false">
+              </label>
+              <label id="app-update-html-field" class="field" hidden>
+                <span data-i18n="update.html">Replace HTML or ZIP (optional)</span>
+                <input id="app-update-html" type="file" accept=".html,.htm,.zip">
+                <small class="field-note" data-i18n="update.htmlHint">Leave this empty to reuse the hosted files.</small>
+              </label>
+            </div>
             <div class="config-grid">
               <label class="field field-full">
                 <span data-i18n="config.appName">App name</span>
@@ -486,7 +504,7 @@
 
       <!-- Result -->
       <div id="result-panel" class="panel result-panel hidden">
-        <h2 data-i18n="result.title">Generated</h2>
+        <h2 id="result-title" data-i18n="result.title">Generated</h2>
         <div class="result-actions">
           <a id="result-download" class="btn-primary" data-i18n="result.downloadPage">Open download page</a>
           <button id="copy-btn" class="btn-secondary" type="button" data-i18n="result.copyLink">Copy link</button>
@@ -807,7 +825,7 @@
   <script src="/js/announcements.js?v=20261120-reten2"></script>
   <script src="/js/mdmini.js?v=20261013-ads1"></script>
   <script src="/js/pow.js?v=20261118-pow1"></script>
-  <script src="/js/app.v5.js?v=20261127-create1"></script>
+  <script src="/js/app.v5.js?v=20261129-update1"></script>
   <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {

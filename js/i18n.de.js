@@ -407,4 +407,14 @@ R('de', {
     'build.reconnecting': "Verbindung zum Build wird wiederhergestellt…",
     'build.dismiss': "Schließen"
 });
+R('de', {
+    'update.action': "Diese App aktualisieren",
+    'update.hint': "Der Downloadlink und das Android-Paket bleiben erhalten.",
+    'update.html': "HTML- oder ZIP-Datei ersetzen (optional)",
+    'update.htmlHint': "Ohne Auswahl werden die vorhandenen Dateien weiterverwendet.",
+    'update.notOwner': "Zum Aktualisieren ist die Bearbeitungsberechtigung erforderlich.",
+    'update.htmlMissing': "Die vorhandenen Dateien fehlen. Wähle eine neue HTML- oder ZIP-Datei aus.",
+    'update.invalidUrl': "Gib eine gültige Website-URL ein.",
+    'update.done': "App aktualisiert"
+});
 })();

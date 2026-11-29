@@ -141,6 +141,12 @@
   const linuxMaximizedInput = document.getElementById('linux-window-maximized');
   const colorHex = document.getElementById('color-hex');
   const generateBtn = document.getElementById('generate-btn');
+  const updateFields = document.getElementById('app-update-fields');
+  const updateUrlField = document.getElementById('app-update-url-field');
+  const updateUrl = document.getElementById('app-update-url');
+  const updateHtmlField = document.getElementById('app-update-html-field');
+  const updateHtml = document.getElementById('app-update-html');
+  const resultTitle = document.getElementById('result-title');
   const resultPanel = document.getElementById('result-panel');
   const appLink = document.getElementById('app-link');
   const copyBtn = document.getElementById('copy-btn');
@@ -219,6 +225,7 @@
   let currentUrl = '';
   let inputMode = 'url'; // 'url' | 'html'
   let htmlFile = null;
+  let editingApp = null;
   let pendingAutoScrollTimer = null;
   let customIconDataUrl = '';
   // About-fold images: null = untouched (rebuilds keep stored images),
@@ -556,6 +563,7 @@
   }
 
   function setInputMode(mode) {
+    clearAppUpdate();
     const nextMode = mode === 'html' ? 'html' : 'url';
     if (nextMode !== inputMode) {
       analysisSequence += 1;
@@ -847,8 +855,8 @@
           </button>
           <div class="row-menu hidden" role="menu">
             <button type="button" role="menuitem" data-copy="${escapeHtml(publicPath)}">${escapeHtml(t('history.copyLink'))}</button>
-            <button type="button" role="menuitem" data-edit="${escapeHtml(appId)}">${escapeHtml(t('history.editForm'))}</button>
-            <button type="button" role="menuitem" data-regenerate="${escapeHtml(appId)}">${escapeHtml(t('history.regenerate'))}</button>
+            ${editTokens[appId] ? `<button type="button" role="menuitem" data-edit="${escapeHtml(appId)}">${escapeHtml(t('update.action'))}</button>
+            <button type="button" role="menuitem" data-regenerate="${escapeHtml(appId)}">${escapeHtml(t('history.regenerate'))}</button>` : ''}
             ${editTokens[appId] ? `<button type="button" role="menuitem" data-publish="${escapeHtml(appId)}">${escapeHtml(t(isPublic ? 'publish.edit' : 'publish.action'))}</button>` : ''}
             ${isPublic && editTokens[appId] ? `<button type="button" role="menuitem" data-visibility-toggle="${escapeHtml(appId)}">${escapeHtml(t('publish.unlist'))}</button>` : ''}
             <button type="button" role="menuitem" data-report="${escapeHtml(appId)}">${escapeHtml(t('history.report'))}</button>
@@ -1574,11 +1582,41 @@
   // initialized before initProfile touches them (TDZ otherwise).
   initProfile();
 
+  function renderAppUpdateFields() {
+    updateFields.classList.toggle('hidden', !editingApp);
+    updateUrlField.hidden = editingApp?.sourceType !== 'url';
+    updateHtmlField.hidden = editingApp?.sourceType !== 'html';
+    androidPackagePrefixInput.disabled = Boolean(editingApp);
+    generateBtn.dataset.i18n = editingApp ? 'update.action' : 'config.generateBtn';
+    generateBtn.textContent = t(generateBtn.dataset.i18n);
+  }
+
+  function clearAppUpdate() {
+    if (!editingApp || buildInFlight) return;
+    editingApp = null;
+    updateHtml.value = '';
+    analysisSequence += 1;
+    analysisPending = false;
+    generateBtn.disabled = false;
+    workspace.classList.add('hidden');
+    renderAppUpdateFields();
+  }
+
+  document.getElementById('app-update-cancel').addEventListener('click', clearAppUpdate);
+
   async function applyHistoryItemToForm(item) {
+    if (buildInFlight || !editTokens[item.app_id]) return false;
+    const sequence = ++analysisSequence;
+    analysisPending = true;
+    generateBtn.disabled = true;
     const recipe = item.recipe || {};
     const featureOptions = recipe.options || item.options || {};
-    currentUrl = item.target_url || recipe.url || '';
-    syncInputValue(urlInput, currentUrl);
+    const sourceType = (recipe.source_type || item.source_type) === 'html' ? 'html' : 'url';
+    editingApp = { id: item.app_id, sourceType };
+    updateUrl.value = item.target_url || recipe.url || '';
+    updateHtml.value = '';
+    resultPanel.classList.add('hidden');
+    renderAppUpdateFields();
     syncInputValue(appNameInput, item.name || recipe.name || '');
     const storedAbout = recipe.about || {};
     syncInputValue(aboutTextInput, storedAbout.text || '');
@@ -1620,6 +1658,7 @@
         if (!iconRes.ok) throw new Error('icon fetch failed');
         const iconBlob = await iconRes.blob();
         const iconDataUrl = await readFileAsDataUrl(iconBlob);
+        if (sequence !== analysisSequence) return false;
         detectedIconDataUrl = '';
         setRestoreIconState(iconDataUrl, {
           label: t('icon.recovered'),
@@ -1629,6 +1668,7 @@
         fillIconPreview(iconDataUrl, t('icon.recovered'));
         if (customIconFileName) customIconFileName.textContent = t('icon.recoveredFile');
       } catch (_err) {
+        if (sequence !== analysisSequence) return false;
         detectedIconDataUrl = '';
         setRestoreIconState('', {});
         fillIconPreview('', '');
@@ -1640,6 +1680,9 @@
     }
     showRecoveredAnalysisResults(item);
     workspace.classList.remove('hidden');
+    analysisPending = false;
+    generateBtn.disabled = false;
+    return true;
   }
 
   // --- Build progress ---
@@ -1691,12 +1734,13 @@
       configGrid.setAttribute('aria-busy', locked ? 'true' : 'false');
     }
     buildSettings.inert = locked;
+    updateFields.inert = locked;
     distillBtn.disabled = locked;
     modeUrlBtn.disabled = locked;
     modeHtmlBtn.disabled = locked;
     htmlFileInput.disabled = locked;
     generateBtn.disabled = locked || analysisPending;
-    generateBtn.textContent = locked ? t('build.buttonBusy') : t('config.generateBtn');
+    generateBtn.textContent = t(locked ? 'build.buttonBusy' : generateBtn.dataset.i18n);
   }
 
   function setBuildStep(stepKey, failed) {
@@ -1943,11 +1987,16 @@
     options['preserve-listing'] = true;
     options['about-text'] = aboutTextInput.value || '';
     if (aboutImageDataUrls !== null) options['about-images'] = aboutImageDataUrls;
+    const update = editingApp;
+    const sourceType = update?.sourceType || inputMode;
     const formName = appNameInput.value;
     const formColor = appColorInput.value;
-    const formFile = inputMode === 'html' ? htmlFile : null;
-    const formUrl = inputMode === 'url' ? currentUrl : '';
-    if (inputMode === 'html' && !formFile) throw new Error(t('err.htmlNoFile'));
+    const formFile = sourceType === 'html' ? (update ? updateHtml.files[0] : htmlFile) : null;
+    const formUrl = update && sourceType === 'url' ? normalizedUpdateUrl() : currentUrl;
+    if (update && sourceType === 'url' && !formUrl) throw new Error(t('update.invalidUrl'));
+    if (sourceType === 'html' && !formFile && !update) throw new Error(t('err.htmlNoFile'));
+    const updateCredentials = update ? { app_id: update.id, edit_token: editTokens[update.id] || '' } : {};
+    const buildDefaults = update ? {} : { display: 'fullscreen', orientation: 'any' };
 
     // Invisible proof-of-work (#244): mirrors build cost back to the
     // submitter. Solved in a Worker before the request; null only when the
@@ -1960,18 +2009,11 @@
     const powFields = pow ? { pow_challenge: pow.challenge, pow_solution: pow.solution } : {};
 
     let submitRes;
-    if (formFile) {
+    if (sourceType === 'html') {
       const form = new FormData();
-      form.append('file', formFile, formFile.name);
-      form.append('name', formName);
-      form.append('color', formColor);
-      form.append('display', 'fullscreen');
-      form.append('orientation', 'any');
-      form.append('options', JSON.stringify(options));
-      if (pow) {
-        form.append('pow_challenge', pow.challenge);
-        form.append('pow_solution', pow.solution);
-      }
+      if (formFile) form.append('file', formFile, formFile.name);
+      const fields = { name: formName, color: formColor, options: JSON.stringify(options), ...buildDefaults, ...updateCredentials, ...powFields };
+      for (const [name, value] of Object.entries(fields)) form.append(name, value);
       submitRes = await fetch('/api/distill/html', {
         method: 'POST',
         headers: apiUploadHeaders(),
@@ -1985,9 +2027,9 @@
           url: formUrl,
           name: formName,
           color: formColor,
-          display: 'fullscreen',
-          orientation: 'any',
-          options: options,
+          options,
+          ...buildDefaults,
+          ...updateCredentials,
         }, powFields)),
       });
     }
@@ -2005,6 +2047,10 @@
     };
     try { localStorage.setItem(pendingBuildPrefix + record.id, JSON.stringify(record)); } catch (_err) {}
     const data = await trackBuild(record, updateBuildProgress);
+    const resultLabel = update ? 'update.done' : 'result.title';
+    resultTitle.dataset.i18n = resultLabel;
+    resultTitle.textContent = t(resultLabel);
+    if (update) updateHtml.value = '';
     const installLink = getAbsoluteUrl(data.url);
     appLink.value = installLink;
     resultDownload.href = installLink;
@@ -2171,6 +2217,17 @@
     return str.startsWith('http') ? str : 'https://' + str;
   }
 
+  function normalizedUpdateUrl() {
+    const entered = updateUrl.value.trim();
+    const candidate = entered.includes('://') ? entered : `https://${entered}`;
+    try {
+      const url = new URL(candidate);
+      return ['http:', 'https:'].includes(url.protocol) ? candidate : '';
+    } catch (_error) {
+      return '';
+    }
+  }
+
   // --- Distill Flow ---
   distillBtn.addEventListener('click', () => {
     if (inputMode === 'html') {
@@ -2242,6 +2299,7 @@
 
   async function selectHtmlFile(file) {
     if (buildInFlight) return;
+    clearAppUpdate();
     htmlFile = file;
     htmlFileLabel.textContent = file.name;
     htmlFileHint.textContent = `${formatBytes(file.size)} · ${t('mode.htmlHint')}`;
@@ -2350,19 +2408,22 @@
   }
   urlInput.addEventListener('input', clearUrlInvalid);
 
-  async function startDistill() {
+  async function startDistill(reanalyzingUpdate = false) {
     const raw = urlInput.value.trim();
-    if (!raw || !isValidUrl(raw)) {
-      markUrlInvalid();
+    const url = reanalyzingUpdate ? normalizedUpdateUrl() : normalizeUrl(raw);
+    if (reanalyzingUpdate ? !url : !raw || !isValidUrl(raw)) {
+      if (reanalyzingUpdate) notify(t('update.invalidUrl'), 'error');
+      else markUrlInvalid();
       return;
     }
-
     if (buildInFlight) return;
+    if (!reanalyzingUpdate) {
+      clearAppUpdate();
+      currentUrl = url;
+    }
     const sequence = ++analysisSequence;
     analysisPending = true;
     generateBtn.disabled = true;
-    const url = normalizeUrl(raw);
-    currentUrl = url;
     workspace.classList.remove('hidden');
     resultPanel.classList.add('hidden');
     analysisStatus.textContent = t('analysis.statusAnalyzing');
@@ -2479,16 +2540,16 @@
         <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.iconStatus'))}</span><span class="value ${data.hasIcon ? 'good' : 'info'}">${escapeHtml(data.hasIcon ? t('analysis.iconRecovered') : t('analysis.iconNotSaved'))}</span></div>
         <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.targetUrl'))}</span><span class="value info">${escapeHtml(data.targetUrl || data.host || t('analysis.notSaved'))}</span></div>
       </div>
-      <div class="analysis-actions">
+      ${editingApp?.sourceType === 'url' ? `<div class="analysis-actions">
         <button id="reanalyze-btn" class="btn-secondary" type="button">${escapeHtml(t('analysis.reanalyze'))}</button>
-      </div>`;
+      </div>` : ''}`;
     const reanalyzeBtn = document.getElementById('reanalyze-btn');
     if (reanalyzeBtn) {
       reanalyzeBtn.addEventListener('click', async () => {
         reanalyzeBtn.disabled = true;
         reanalyzeBtn.textContent = t('analysis.reanalyzing');
         try {
-          await startDistill();
+          await startDistill(true);
         } finally {
           reanalyzeBtn.disabled = false;
           reanalyzeBtn.textContent = t('analysis.reanalyze');
@@ -2867,7 +2928,7 @@
     }
     if (target.dataset.edit) {
       if (!item) return;
-      await applyHistoryItemToForm(item);
+      if (!(await applyHistoryItemToForm(item))) return;
       scheduleGentleScroll(workspace, { block: 'start', threshold: 0.55, delay: 80 });
       return;
     }
@@ -2880,7 +2941,7 @@
       try {
         target.disabled = true;
         target.textContent = t('history.regenerating');
-        await applyHistoryItemToForm(item);
+        if (!(await applyHistoryItemToForm(item))) return;
         if (buildProgress) scheduleGentleScroll(buildProgress, { block: 'center', threshold: 0.55, delay: 80 });
         await generateAppFromCurrentForm();
       } catch (_err) {
