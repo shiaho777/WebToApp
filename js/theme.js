@@ -36,9 +36,15 @@
     });
   }
 
-  function applyTheme() {
+  function applyTheme(animate = false) {
     const dark = preference === 'dark' || (preference === 'system' && systemTheme.matches);
-    root.dataset.theme = dark ? 'dark' : 'light';
+    const theme = dark ? 'dark' : 'light';
+    if (animate === true && root.dataset.theme !== theme && typeof document.startViewTransition === 'function' &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.startViewTransition(() => applyTheme()).ready.catch(() => {});
+      return;
+    }
+    root.dataset.theme = theme;
     if (themeColor) themeColor.content = dark ? '#14181e' : lightColor;
     syncPicker();
   }
@@ -72,8 +78,8 @@
       if (!choice) return;
       preference = choice.dataset.themeChoice;
       try { localStorage.setItem(key, preference); } catch (_error) {}
-      applyTheme();
       picker.open = false;
+      applyTheme(true);
       trigger.focus();
     });
     document.addEventListener('click', (event) => {

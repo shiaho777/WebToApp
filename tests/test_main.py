@@ -499,7 +499,7 @@ class MarketAndVisibilityTests(unittest.TestCase):
         recipe_path = app_dir / "recipe.json"
         recipe = recipe_path.read_bytes()
         page_path = app_dir / "page.html"
-        page_path.write_text('<!-- WebToAppDownloadPage:v15-shared-dark-theme -->\n<link href="/css/theme.css?v=legacy">')
+        page_path.write_text('<!-- WebToAppDownloadPage:v16-homepage-theme:old -->\n<link href="/css/theme.css?v=legacy">')
         self.assertGreaterEqual(page_path.stat().st_mtime_ns, recipe_path.stat().st_mtime_ns)
 
         response = self.client.get(f"/a/{app_id}")
@@ -510,7 +510,7 @@ class MarketAndVisibilityTests(unittest.TestCase):
         self.assertEqual(page_path.read_text(), response.text)
         self.assertEqual(recipe_path.read_bytes(), recipe)
 
-    def test_homepage_theme_versions_invalidate_cached_download_pages(self):
+    def test_homepage_ui_versions_invalidate_cached_download_pages(self):
         app_id = "a123abcd"
         self._build(app_id, "private", [])
         page_path = self.apps_dir / app_id / "page.html"
@@ -518,15 +518,19 @@ class MarketAndVisibilityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             homepage = Path(tmp) / "index.html"
             with mock.patch("server.engine.distiller._HOMEPAGE_PATH", homepage):
-                versions = (("styles1", "script1"), ("styles-next", "script1"), ("styles-next", "script-next"))
-                for css_version, js_version in versions:
+                versions = (("styles1", "script1", "motion1"), ("styles-next", "script1", "motion1"),
+                            ("styles-next", "script-next", "motion1"), ("styles-next", "script-next", "motion-next"))
+                for css_version, js_version, motion_version in versions:
                     theme_css = f"/css/theme.css?v={css_version}"
                     theme_js = f"/js/theme.js?v={js_version}"
-                    homepage.write_text(f'<script src="{theme_js}"></script><link href="{theme_css}" rel="stylesheet">')
+                    motion_js = f"/js/motion.js?v={motion_version}"
+                    homepage.write_text(f'<script src="{theme_js}"></script><link href="{theme_css}" rel="stylesheet">'
+                                        f'<script src="{motion_js}"></script>')
                     response = self.client.get(route)
                     self.assertEqual(response.status_code, 200)
                     self.assertIn(theme_css, response.text)
                     self.assertIn(theme_js, response.text)
+                    self.assertIn(motion_js, response.text)
                     self.assertEqual(page_path.read_text(), response.text)
                 with mock.patch.object(main.distiller, "_write_download_page") as render:
                     self.assertEqual(self.client.get(route).text, page_path.read_text())

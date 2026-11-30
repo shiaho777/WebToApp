@@ -1224,19 +1224,6 @@ section {
   display: none;
 }
 
-/* Tab switches re-trigger this (display none -> block), giving a subtle
-   fade-rise instead of a hard cut. Gated on no-preference so reduced-motion
-   users get the instant switch. */
-@media (prefers-reduced-motion: no-preference) {
-  .platform-panel {
-    animation: panel-in 160ms ease;
-  }
-  @keyframes panel-in {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: none; }
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

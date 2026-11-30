@@ -211,34 +211,31 @@ def android_download_filename(downloads: Path, recipe: dict) -> Optional[str]:
 
 
 _HOMEPAGE_PATH = Path(__file__).resolve().parents[2] / "index.html"
-_THEME_SCRIPT = "/js/theme.js"
-_THEME_STYLESHEET = "/css/theme.css"
+_SHARED_UI_ASSETS = ("/js/theme.js", "/css/theme.css", "/js/motion.js", "/css/motion.css", "/js/ui.js")
 
 
 @lru_cache(maxsize=2)
-def _read_homepage_theme(path: Path, _revision: tuple[int, int, int]) -> tuple[str, str]:
+def _read_homepage_assets(path: Path, _revision: tuple[int, int, int]) -> tuple[str, ...]:
     page = parse_html_metadata(path.read_text(encoding="utf-8"))
-    script = next((url for url in page.script_srcs if url.partition("?")[0] == _THEME_SCRIPT), _THEME_SCRIPT)
-    stylesheets = (link["href"] for link in page.link_attrs_by_rel("stylesheet"))
-    stylesheet = next((url for url in stylesheets if url.partition("?")[0] == _THEME_STYLESHEET),
-                      _THEME_STYLESHEET)
-    return script, stylesheet
+    urls = (*page.script_srcs, *(link["href"] for link in page.link_attrs_by_rel("stylesheet")))
+    references = {url.partition("?")[0]: url for url in urls}
+    return tuple(references.get(asset, asset) for asset in _SHARED_UI_ASSETS)
 
 
-def _homepage_theme_assets() -> tuple[str, str]:
+def _homepage_ui_assets() -> tuple[str, ...]:
     try:
         stat = _HOMEPAGE_PATH.stat()
-        return _read_homepage_theme(_HOMEPAGE_PATH, (stat.st_ino, stat.st_mtime_ns, stat.st_size))
+        return _read_homepage_assets(_HOMEPAGE_PATH, (stat.st_ino, stat.st_mtime_ns, stat.st_size))
     except OSError:
-        return _THEME_SCRIPT, _THEME_STYLESHEET
+        return _SHARED_UI_ASSETS
 
 
 class Distiller:
-    DOWNLOAD_PAGE_VERSION = "v16-homepage-theme"
+    DOWNLOAD_PAGE_VERSION = "v17-shared-motion"
 
     @classmethod
-    def download_page_marker(cls, theme_assets: Optional[tuple[str, str]] = None) -> str:
-        assets = theme_assets if theme_assets is not None else _homepage_theme_assets()
+    def download_page_marker(cls, assets: Optional[tuple[str, ...]] = None) -> str:
+        assets = assets if assets is not None else _homepage_ui_assets()
         revision = hashlib.sha256("\n".join(assets).encode()).hexdigest()[:12]
         return f"<!-- WebToAppDownloadPage:{cls.DOWNLOAD_PAGE_VERSION}:{revision} -->"
 
@@ -1155,7 +1152,7 @@ class Distiller:
             ),
         }
         ios_guide = f"""
-          <details class="fold ios-fold">
+          <details class="fold ios-fold" data-motion-fold>
             <summary><span data-i18n="iosTitle">iPhone install guide</span>{ios_badge}</summary>
             <div class="fold-body">
               <ol class="ios-steps">
@@ -1292,9 +1289,9 @@ class Distiller:
 }})();"""
         script_body = f"\n{inline_js}\n"
         csp_meta = _csp_meta(script_body, self_scripts=True, self_styles=True)
-        theme_assets = _homepage_theme_assets()
-        theme_script, theme_stylesheet = map(_esc, theme_assets)
-        html = f"""{self.download_page_marker(theme_assets)}
+        assets = _homepage_ui_assets()
+        theme_script, theme_stylesheet, motion_script, motion_stylesheet, ui_script = map(_esc, assets)
+        html = f"""{self.download_page_marker(assets)}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1469,6 +1466,7 @@ a{{color:inherit;text-decoration:none}}
 .report-link{{background:none;border:none;color:var(--ink-soft);font-size:.8rem;cursor:pointer;text-decoration:underline;padding:4px}}
 .report-link:hover{{color:var(--danger)}}
 </style>
+<link rel="stylesheet" href="{motion_stylesheet}">
 </head>
 <body>
 <div class="page">
@@ -1513,7 +1511,7 @@ a{{color:inherit;text-decoration:none}}
       <div id="device-list" class="platforms">
 {platform_links}
       </div>
-      <details id="other-devices" class="fold" hidden>
+      <details id="other-devices" class="fold" data-motion-fold hidden>
         <summary data-i18n="otherDevices">Other devices</summary>
       </details>
       <div class="app-actions">
@@ -1521,7 +1519,7 @@ a{{color:inherit;text-decoration:none}}
       </div>
     </section>
 
-    <details class="fold about-fold">
+    <details class="fold about-fold" data-motion-fold>
       <summary data-i18n="aboutTitle">About this page</summary>
       <div class="fold-body">
         {about_fold_body}
@@ -1545,7 +1543,8 @@ a{{color:inherit;text-decoration:none}}
   </main>
 </div>
 <script>{script_body}</script>
-<script src="/js/ui.js?v=20261104-ui3"></script>
+<script src="{motion_script}"></script>
+<script src="{ui_script}"></script>
 <script src="/js/mdmini.js"></script>
 <script src="/js/community.js?v=20261125-project-path"></script>
 </body>

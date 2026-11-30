@@ -10,7 +10,7 @@
   <meta property="og:description" content="Enter a link. Seconds later it can be installed, shared and used like an app.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#efe4d4">
-  <script src="/js/theme.js?v=20261127-theme1"></script>
+  <script src="/js/theme.js?v=20261130-motion1"></script>
   <link rel="icon" href="/assets/site-logo-96.jpg?v=20261104-brand2">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=20261104-brand2">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -48,8 +48,9 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="/css/style.css?v=20261129-update1">
+  <link rel="stylesheet" href="/css/style.css?v=20261130-motion1">
   <link rel="stylesheet" href="/css/theme.css?v=20261129-download-theme">
+  <link rel="stylesheet" href="/css/motion.css?v=20261130-motion1">
   <script src="/js/i18n.js?v=20261129-update1"></script>
   <script src="/js/i18n.en.js?v=20261129-update1"></script>
 </head>
@@ -281,7 +282,7 @@
                 <button id="build-retry-btn" class="btn-secondary" type="button" data-i18n="build.retry">Try again</button>
               </div>
             </div>
-            <details class="build-settings">
+            <details class="build-settings" data-motion-fold>
               <summary data-i18n="config.moreSettings">Advanced settings</summary>
               <div class="config-grid">
                 <label class="field field-full">
@@ -365,7 +366,7 @@
                         </label>
                       </section>
                     </div>
-                    <details class="advanced-panel">
+                    <details class="advanced-panel" data-motion-fold>
                       <summary>
                         <span data-i18n="config.advancedTitle">Advanced settings</span>
                         <small data-i18n="config.advancedSub">Android version and package name</small>
@@ -462,7 +463,7 @@
             <small class="field-note create-note" data-i18n="config.retentionNote">A generated app link is cleaned up automatically after 30 days with no visits, to avoid holding system resources long-term.</small>
           </div>
         </div>
-        <details class="panel" id="analysis-panel">
+        <details class="panel" id="analysis-panel" data-motion-fold>
           <summary class="panel-head">
             <span data-i18n="analysis.title">Site analysis</span>
             <span id="analysis-status" class="status-badge" role="status" data-i18n="analysis.statusAnalyzing">Analyzing</span>
@@ -519,7 +520,7 @@
           <span class="platform-tag">macOS</span>
           <span class="platform-tag">Linux</span>
         </div>
-        <details id="result-preview" class="preview-shell">
+        <details id="result-preview" class="preview-shell" data-motion-fold>
           <summary data-i18n="result.previewTitle">App preview</summary>
           <div class="preview-frame-wrap">
             <iframe id="preview-frame" data-i18n-title="result.previewTitle" title="App preview" loading="lazy" referrerpolicy="no-referrer"></iframe>
@@ -821,11 +822,12 @@
     </form>
   </dialog>
 
-  <script src="/js/ui.js?v=20261104-ui3"></script>
-  <script src="/js/announcements.js?v=20261120-reten2"></script>
+  <script src="/js/motion.js?v=20261130-motion1"></script>
+  <script src="/js/ui.js?v=20261130-motion1"></script>
+  <script src="/js/announcements.js?v=20261130-motion1"></script>
   <script src="/js/mdmini.js?v=20261013-ads1"></script>
   <script src="/js/pow.js?v=20261118-pow1"></script>
-  <script src="/js/app.v5.js?v=20261129-update1"></script>
+  <script src="/js/app.v5.js?v=20261130-motion1"></script>
   <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {

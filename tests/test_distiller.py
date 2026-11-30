@@ -380,12 +380,14 @@ class DownloadPageHardeningTests(unittest.TestCase):
         page = self._page(color="#345678")
         home = parse_html_metadata((Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8"))
         download = parse_html_metadata(page)
-        theme_script = next(url for url in home.script_srcs if url.startswith("/js/theme.js?v="))
-        theme_stylesheet = next(link["href"] for link in home.link_attrs_by_rel("stylesheet")
-                                if link["href"].startswith("/css/theme.css?v="))
         self.assertTrue(page.startswith(Distiller.download_page_marker()))
-        self.assertIn(theme_script, download.script_srcs)
-        self.assertIn(theme_stylesheet, [link["href"] for link in download.link_attrs_by_rel("stylesheet")])
+        for asset in ("/js/theme.js", "/js/motion.js", "/js/ui.js"):
+            reference = next(url for url in home.script_srcs if url.startswith(f"{asset}?v="))
+            self.assertIn(reference, download.script_srcs)
+        for asset in ("/css/theme.css", "/css/motion.css"):
+            reference = next(link["href"] for link in home.link_attrs_by_rel("stylesheet")
+                             if link["href"].startswith(f"{asset}?v="))
+            self.assertIn(reference, [link["href"] for link in download.link_attrs_by_rel("stylesheet")])
         self.assertIn('<meta name="theme-color" content="#345678">', page)
         for choice in ("system", "light", "dark"):
             self.assertIn(f'data-theme-choice="{choice}"', page)
@@ -607,7 +609,7 @@ class DownloadPageLayoutTests(unittest.TestCase):
     def test_prose_is_collapsed_not_inline(self):
         page = self._page()
         body = page[page.find("<body>"):]
-        self.assertIn('<details class="fold about-fold">', body)
+        self.assertIn('<details class="fold about-fold" data-motion-fold>', body)
         self.assertIn('data-i18n="aboutTitle"', body)
         self.assertIn('ios-fold', body)
         self.assertNotIn('class="desc"', body)

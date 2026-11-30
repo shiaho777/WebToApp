@@ -6,6 +6,8 @@
 (function () {
   'use strict';
 
+  const setMotionVisible = window.WtaMotion?.setVisible || ((element, visible) => element.classList.toggle('hidden', !visible));
+  const resizeWithMotion = window.WtaMotion?.resize || ((_element, update) => update());
   // --- Short-lived render cache ---
   // The APIs are fast at the origin but can spend seconds behind the CDN.
   // Paint the last real response immediately, then replace it with fresh data.
@@ -566,6 +568,7 @@
     clearAppUpdate();
     const nextMode = mode === 'html' ? 'html' : 'url';
     if (nextMode !== inputMode) {
+      urlInputWrap.classList.add('is-mode-switched');
       analysisSequence += 1;
       analysisPending = false;
       generateBtn.disabled = buildInFlight;
@@ -594,8 +597,10 @@
       tab.tabIndex = active ? 0 : -1;
       if (active && focusTab) tab.focus();
     });
-    platformPanels.forEach((panel) => {
-      panel.hidden = panel.dataset.platformPanel !== target;
+    resizeWithMotion(platformPanels[0]?.parentElement, () => {
+      platformPanels.forEach((panel) => {
+        panel.hidden = panel.dataset.platformPanel !== target;
+      });
     });
   }
   platformTabs.forEach((tab) => {
@@ -776,7 +781,7 @@
     return list;
   }
 
-  function renderHistory(items) {
+  function renderHistory(items, animate = false) {
     lastHistoryItems = Array.isArray(items) ? items : [];
     const filtered = visibleHistoryItems();
     historyList.innerHTML = '';
@@ -816,6 +821,7 @@
       const isHtmlApp = !!(item.recipe && item.recipe.source_type === 'html');
       const isPublic = item.visibility === 'public';
       row.className = 'app-row';
+      row.classList.toggle('motion-reveal', animate);
       row.classList.toggle('selected', historySelected.has(appId));
       row.classList.toggle('is-public', isPublic);
       row.dataset.appId = appId;
@@ -929,7 +935,7 @@
     }
   }
 
-  function renderMarket(items, append) {
+  function renderMarket(items, append, animate = false) {
     const list = Array.isArray(items) ? items : [];
     lastMarketItems = append ? lastMarketItems.concat(list) : list;
     if (!append) marketList.innerHTML = '';
@@ -971,6 +977,7 @@
       const downloads = Number(item.download_count || 0).toLocaleString(locale());
       const card = document.createElement('article');
       card.className = 'market-card';
+      card.classList.toggle('motion-reveal', animate);
       card.innerHTML = `
         <div class="market-card-head">
           <div class="market-card-icon">${iconHtml}</div>
@@ -1099,7 +1106,7 @@
       marketHasMore = data.has_more === true;
       marketCount.textContent = t('market.count', { n: data.total != null ? data.total : items.length });
       marketError.classList.add('hidden');
-      renderMarket(items, append);
+      renderMarket(items, append, options.animate === true);
       if (defaultQuery) {
         writeRenderCache('market', { items, total: data.total, has_more: marketHasMore });
       }
@@ -1151,19 +1158,19 @@
     tab.addEventListener('click', () => {
       if (tab.classList.contains('active')) return;
       selectMarketTab(tab);
-      loadMarket();
+      loadMarket({ animate: true });
     });
   });
 
   marketSearchInput.addEventListener('input', () => {
     if (marketSearchTimer) clearTimeout(marketSearchTimer);
-    marketSearchTimer = setTimeout(() => loadMarket(), 250);
+    marketSearchTimer = setTimeout(() => loadMarket({ animate: true }), 250);
   });
 
-  marketSortSelect.addEventListener('change', () => loadMarket());
-  if (marketLanguageSelect) marketLanguageSelect.addEventListener('change', () => loadMarket());
+  marketSortSelect.addEventListener('change', () => loadMarket({ animate: true }));
+  if (marketLanguageSelect) marketLanguageSelect.addEventListener('change', () => loadMarket({ animate: true }));
   if (marketRetryBtn) marketRetryBtn.addEventListener('click', () => loadMarket());
-  if (marketLoadMoreBtn) marketLoadMoreBtn.addEventListener('click', () => loadMarket({ append: true }));
+  if (marketLoadMoreBtn) marketLoadMoreBtn.addEventListener('click', () => loadMarket({ append: true, animate: true }));
   if (marketLoadMoreBtn && 'IntersectionObserver' in window) {
     const marketMoreObserver = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
@@ -1300,7 +1307,7 @@
 
   function hideProfileModal() {
     if (profileModal.classList.contains('hidden')) return;
-    profileModal.classList.add('hidden');
+    setMotionVisible(profileModal, false);
     profileLoadSeq += 1;
     const back = profileReturnFocus;
     profileReturnFocus = null;
@@ -1317,7 +1324,7 @@
   async function openProfile(num) {
     if (profileModal.classList.contains('hidden')) {
       profileReturnFocus = document.activeElement;
-      profileModal.classList.remove('hidden');
+      setMotionVisible(profileModal, true);
       profileClose.focus();
     }
     profileShowMessage('');
@@ -1416,7 +1423,7 @@
     }
 
     function openPanel() {
-      panel.classList.remove('hidden');
+      setMotionVisible(panel, true);
       btn.setAttribute('aria-expanded', 'true');
       const join = panel.querySelector('.community-link');
       if (join) join.focus();
@@ -1424,7 +1431,7 @@
 
     function closePanel(restoreFocus) {
       if (!isOpen()) return;
-      panel.classList.add('hidden');
+      setMotionVisible(panel, false);
       btn.setAttribute('aria-expanded', 'false');
       clearStatus();
       if (restoreFocus) btn.focus();
@@ -2782,12 +2789,16 @@
 
   const navMore = document.getElementById('nav-more-btn');
   const navSecondary = document.getElementById('nav-secondary');
+  const compactNavigation = window.matchMedia('(max-width: 720px)');
 
   function setNavMore(open) {
+    navSecondary.inert = compactNavigation.matches && !open;
     navSecondary.classList.toggle('is-open', open);
     navMore.setAttribute('aria-expanded', String(open));
   }
 
+  setNavMore(false);
+  compactNavigation.addEventListener?.('change', () => setNavMore(false));
   navMore.addEventListener('click', () => setNavMore(!navSecondary.classList.contains('is-open')));
   document.addEventListener('click', (event) => {
     if (!navMore.contains(event.target) && !navSecondary.contains(event.target)) setNavMore(false);
@@ -2802,7 +2813,7 @@
   function closeRowMenus(except) {
     historyList.querySelectorAll('.row-menu').forEach((menu) => {
       if (menu === except) return;
-      menu.classList.add('hidden');
+      setMotionVisible(menu, false);
       const btn = menu.parentElement.querySelector('[data-row-menu]');
       if (btn) btn.setAttribute('aria-expanded', 'false');
     });
@@ -2837,7 +2848,7 @@
       const menu = row.querySelector('.row-menu');
       const willOpen = menu.classList.contains('hidden');
       closeRowMenus(willOpen ? menu : null);
-      menu.classList.toggle('hidden', !willOpen);
+      setMotionVisible(menu, willOpen);
       menu.classList.remove('is-up');
       if (willOpen && menu.getBoundingClientRect().bottom > window.innerHeight - 8) {
         menu.classList.add('is-up');
@@ -2850,8 +2861,10 @@
     if (expandEl && row) {
       const detail = row.querySelector('.app-row-detail');
       const willOpen = detail.hasAttribute('hidden');
-      detail.toggleAttribute('hidden', !willOpen);
-      row.classList.toggle('is-expanded', willOpen);
+      resizeWithMotion(row, () => {
+        detail.toggleAttribute('hidden', !willOpen);
+        row.classList.toggle('is-expanded', willOpen);
+      });
       expandEl.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
       return;
     }
@@ -2980,7 +2993,7 @@
     if (event.key !== 'Escape') return;
     closeRowMenus();
     if (historyMorePanel && !historyMorePanel.classList.contains('hidden')) {
-      historyMorePanel.classList.add('hidden');
+      setMotionVisible(historyMorePanel, false);
       historyMoreBtn.setAttribute('aria-expanded', 'false');
       historyMoreBtn.focus();
     }
@@ -2999,27 +3012,27 @@
       clearTimeout(historySearchTimer);
       historySearchTimer = setTimeout(() => {
         historyQuery = historySearchInput.value;
-        renderHistory(lastHistoryItems);
+        renderHistory(lastHistoryItems, true);
       }, 200);
     });
   }
   if (historySortSelect) {
     historySortSelect.addEventListener('change', () => {
       historySort = historySortSelect.value || 'newest';
-      renderHistory(lastHistoryItems);
+      renderHistory(lastHistoryItems, true);
     });
   }
   if (historyMoreBtn && historyMorePanel) {
     historyMoreBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       const willOpen = historyMorePanel.classList.contains('hidden');
-      historyMorePanel.classList.toggle('hidden', !willOpen);
+      setMotionVisible(historyMorePanel, willOpen);
       historyMoreBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
     });
     document.addEventListener('click', (event) => {
       if (historyMorePanel.classList.contains('hidden')) return;
       if (historyMorePanel.contains(event.target) || historyMoreBtn.contains(event.target)) return;
-      historyMorePanel.classList.add('hidden');
+      setMotionVisible(historyMorePanel, false);
       historyMoreBtn.setAttribute('aria-expanded', 'false');
     });
   }
@@ -3044,7 +3057,7 @@
 
   historyToggleBtn.addEventListener('click', () => {
     historyExpanded = !historyExpanded;
-    renderHistory(lastHistoryItems);
+    renderHistory(lastHistoryItems, true);
   });
 
   function setHistorySelectMode(on) {
@@ -3057,7 +3070,7 @@
     if (historyMoreBtn) {
       historyMoreBtn.classList.toggle('hidden', on);
       if (on && historyMorePanel) {
-        historyMorePanel.classList.add('hidden');
+        setMotionVisible(historyMorePanel, false);
         historyMoreBtn.setAttribute('aria-expanded', 'false');
       }
     }
@@ -3259,13 +3272,13 @@
 
     function openBoard() {
       returnFocus = document.activeElement;
-      modal.classList.remove('hidden');
+      setMotionVisible(modal, true);
       openBtn.setAttribute('aria-expanded', 'true');
       closeBtn.focus();
       loadBoard(false);
     }
     function closeBoard() {
-      modal.classList.add('hidden');
+      setMotionVisible(modal, false);
       openBtn.setAttribute('aria-expanded', 'false');
       if (returnFocus && returnFocus.focus) returnFocus.focus();
     }
