@@ -201,7 +201,7 @@ class AnnouncementTests(unittest.TestCase):
 
     def test_notice_script_is_cache_busted(self):
         html = _read("index.html")
-        self.assertIn("js/announcements.js?v=20261120-reten2", html)
+        self.assertIn("js/announcements.js?v=20261130-motion1", html)
 
     ANTI_ABUSE_TITLES = {
         "en": "Staying fast and free: new anti-abuse defenses",
@@ -728,8 +728,10 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("promise.catch(function () {})", self.html)
 
     def test_streaming_assets_are_cache_busted(self):
-        self.assertIn("css/style.css?v=20261129-update1", self.html)
-        self.assertIn("js/app.v5.js?v=20261129-update1", self.html)
+        self.assertIn("css/style.css?v=20261130-motion1", self.html)
+        self.assertIn("js/app.v5.js?v=20261130-motion1", self.html)
+        self.assertIn("css/motion.css?v=20261130-motion1", self.html)
+        self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
     def test_home_initializes_shared_appearance_before_styles(self):
         theme = _read("js/theme.js")

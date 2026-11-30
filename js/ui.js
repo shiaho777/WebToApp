@@ -11,8 +11,7 @@
   var STYLE_ID = 'wta-ui-style';
   var CSS = [
     '.wta-toast-stack{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1000;display:flex;flex-direction:column;align-items:center;gap:8px;width:min(92vw,420px);pointer-events:none}',
-    '.wta-toast{pointer-events:auto;display:flex;align-items:center;gap:10px;width:100%;padding:10px 10px 10px 14px;border-radius:12px;border:1px solid var(--line-strong,rgba(30,25,20,.12));background:var(--paper-strong,#fbf8f3);color:var(--ink,#1e1914);font:400 .92rem/1.45 var(--font-sans,-apple-system,BlinkMacSystemFont,sans-serif);box-shadow:var(--shadow-pop,0 8px 28px -12px rgba(30,25,20,.18));opacity:0;transform:translateY(6px);transition:opacity .16s ease,transform .16s ease}',
-    '.wta-toast.is-in{opacity:1;transform:none}',
+    '.wta-toast{pointer-events:auto;display:flex;align-items:center;gap:10px;width:100%;padding:10px 10px 10px 14px;border-radius:12px;border:1px solid var(--line-strong,rgba(30,25,20,.12));background:var(--paper-strong,#fbf8f3);color:var(--ink,#1e1914);font:400 .92rem/1.45 var(--font-sans,-apple-system,BlinkMacSystemFont,sans-serif);box-shadow:var(--shadow-pop,0 8px 28px -12px rgba(30,25,20,.18))}',
     '.wta-toast::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent,#c97953)}',
     '.wta-toast[data-type=success]::before{background:var(--success,#4f715a)}',
     '.wta-toast[data-type=error]{border-color:rgba(var(--danger-rgb,160,83,61),.35)}',
@@ -29,8 +28,7 @@
     '.wta-confirm-actions .wta-confirm-ok{border-color:var(--ink,#1e1914);background:var(--ink,#1e1914);color:var(--on-ink,#fbf8f3)}',
     '.wta-confirm-actions .wta-confirm-ok:hover{border-color:var(--ink-hover,#2e2620);background:var(--ink-hover,#2e2620)}',
     '.wta-confirm-actions .wta-confirm-ok.is-danger,.wta-confirm-actions .wta-confirm-ok.is-danger:hover{border-color:var(--danger,#a0533d);background:var(--danger,#a0533d)}',
-    '.wta-confirm-actions button:focus-visible,.wta-toast-close:focus-visible{outline:2px solid var(--accent,#c97953);outline-offset:2px}',
-    '@media (prefers-reduced-motion:reduce){.wta-toast{transition:none}}'
+    '.wta-confirm-actions button:focus-visible,.wta-toast-close:focus-visible{outline:2px solid var(--accent,#c97953);outline-offset:2px}'
   ].join('\n');
 
   function ensureStyle() {
@@ -50,6 +48,12 @@
   }
 
   var stack = null;
+
+  function dismissElement(element) {
+    if (window.WtaMotion) window.WtaMotion.dismiss(element);
+    else element.remove();
+  }
+
   function getStack() {
     if (stack && document.body.contains(stack)) return stack;
     ensureStyle();
@@ -83,13 +87,11 @@
     el.appendChild(msg);
     el.appendChild(close);
     host.appendChild(el);
-    requestAnimationFrame(function () { el.classList.add('is-in'); });
 
     var timer = null;
     function dismiss() {
       if (timer) clearTimeout(timer);
-      el.classList.remove('is-in');
-      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 200);
+      dismissElement(el);
     }
     function arm() { if (duration > 0) timer = setTimeout(dismiss, duration); }
     close.addEventListener('click', dismiss);
@@ -134,7 +136,7 @@
 
       function finish(result) {
         document.removeEventListener('keydown', onKey, true);
-        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        dismissElement(overlay);
         if (previous && typeof previous.focus === 'function') {
           try { previous.focus(); } catch (_e) { /* element gone */ }
         }

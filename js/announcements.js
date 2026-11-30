@@ -549,7 +549,8 @@
     }
 
     function setOpen(open) {
-      panel.classList.toggle('hidden', !open);
+      if (window.WtaMotion) window.WtaMotion.setVisible(panel, open);
+      else panel.classList.toggle('hidden', !open);
       panel.hidden = !open;
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
