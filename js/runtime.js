@@ -176,12 +176,19 @@
       return;
     }
     const messages = policy.messages || [];
+    const selected = messages.find(
+      (message) => message.id === Number(params.get("notice")),
+    );
+    if (selected && !selected.opened && !offline)
+      api("receipt", { notice: selected.id, state: "opened" }).catch(() => {});
     if (
       params.get("panel") ||
       messages.some((m) => !m.displayed && m.mode === "popup")
     ) {
       const visible = params.get("panel")
-        ? messages
+        ? selected
+          ? [selected, ...messages.filter((message) => message !== selected)]
+          : messages
         : messages
             .filter((m) => !m.displayed && m.mode === "popup")
             .slice(0, 1);

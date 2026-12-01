@@ -427,18 +427,32 @@ public class M extends Activity {
         try {
             String launchUrl = config.url != null && !config.url.isEmpty() ? config.url : "about:blank";
             if (config.managed) {
-                int notice = getIntent().getIntExtra("cloud_notice", 0);
-                launchUrl = Managed.entry(this, launchUrl, notice > 0);
-                if (notice > 0) new Thread(new Runnable() { public void run() {
-                    try { Managed.request(M.this,"receipt",new JSONObject().put("notice",notice).put("state","opened")); }
-                    catch (Exception ignored) {}
-                }}).start();
+                launchUrl = managedLaunch(getIntent());
                 Managed.broadcast(this,"REGISTER",null);
             }
             webView.loadUrl(launchUrl);
         } catch (Exception e) { webView.loadUrl("about:blank"); }
         setContentView(webView);
         applyImmersiveMode();
+    }
+
+    private String managedLaunch(Intent intent) {
+        int notice = intent.getIntExtra("cloud_notice", 0);
+        if (notice <= 0) return Managed.entry(this, config.url, false);
+        String url = Managed.entry(this, config.url + "&notice=" + notice, true);
+        new Thread(new Runnable() { public void run() {
+            try { Managed.request(M.this, "receipt", new JSONObject().put("notice", notice).put("state", "opened")); }
+            catch (Exception ignored) {}
+        }}).start();
+        return url;
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (config.managed && webView != null && intent.getIntExtra("cloud_notice", 0) > 0) {
+            webView.loadUrl(managedLaunch(intent));
+        }
     }
 
     private String sanitizeUserAgent(String ua) {
