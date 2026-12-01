@@ -362,16 +362,16 @@ class MarketAndVisibilityTests(unittest.TestCase):
         self.assertEqual(items["descapp"]["description"], "A tiny RSS reader")
         self.assertEqual(items["nodesc"]["description"], "")
 
-    def test_history_delete_purges_orphaned_public_app(self):
+    def test_history_removal_preserves_published_app(self):
         self._build("goneapp", "public", ["tools"])
         ids = [i["app_id"] for i in self.client.get("/api/market").json()["items"]]
         self.assertIn("goneapp", ids)
         resp = self.client.delete("/api/history/goneapp", cookies=self._cookies())
         self.assertEqual(resp.status_code, 200)
-        self.assertTrue(resp.json()["purged"])
-        self.assertFalse((self.apps_dir / "goneapp").exists())
+        self.assertFalse(resp.json()["purged"])
+        self.assertTrue((self.apps_dir / "goneapp").exists())
         ids = [i["app_id"] for i in self.client.get("/api/market").json()["items"]]
-        self.assertNotIn("goneapp", ids)
+        self.assertIn("goneapp", ids)
 
     def test_history_delete_keeps_app_owned_by_another_device(self):
         self._build("shared", "public", ["tools"])
@@ -383,7 +383,7 @@ class MarketAndVisibilityTests(unittest.TestCase):
         ids = [i["app_id"] for i in self.client.get("/api/market").json()["items"]]
         self.assertIn("shared", ids)
 
-    def test_history_bulk_delete_purges_and_reports(self):
+    def test_history_bulk_removal_preserves_published_apps(self):
         self._build("bulkapp1", "public", ["tools"])
         self._build("bulkapp2", "public", ["tools"])
         resp = self.client.post("/api/history/delete-bulk",
@@ -392,9 +392,9 @@ class MarketAndVisibilityTests(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         body = resp.json()
         self.assertEqual(sorted(body["removed"]), ["bulkapp1", "bulkapp2"])
-        self.assertEqual(sorted(body["purged"]), ["bulkapp1", "bulkapp2"])
-        self.assertFalse((self.apps_dir / "bulkapp1").exists())
-        self.assertEqual(self.client.get("/api/market").json()["items"], [])
+        self.assertEqual(body["purged"], [])
+        self.assertTrue((self.apps_dir / "bulkapp1").exists())
+        self.assertEqual(len(self.client.get("/api/market").json()["items"]), 2)
 
     def test_visibility_toggle_requires_edit_token(self):
         self._build("owned", "private", ["tools"])
