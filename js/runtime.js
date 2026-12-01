@@ -64,8 +64,25 @@
       button(label('Later', '稍后'), () => openUrl(policy.target));
       return;
     }
-    if (params.get('panel')) {
+    const messages = policy.messages || [];
+    if (params.get('panel') || messages.some(m => !m.displayed && m.mode === 'popup')) {
+      const visible = params.get('panel') ? messages : messages.filter(m => !m.displayed && m.mode === 'popup').slice(0,1);
+      for (const m of visible) {
+        element('h2', m.title);
+        element('p', m.body);
+        api('receipt', {notice:m.id, state:'displayed'}).catch(() => {});
+        if (!m.opened) button(label('Mark as read', '标为已读'), async event => {
+          await api('receipt', {notice:m.id, state:'opened'});
+          event.currentTarget?.remove();
+          refresh();
+        });
+      }
       element('p', label('Installation', '安装标识') + ' · ' + policy.device);
+      if (platform === 'android' && window.WebToApp) {
+        button(policy.subscribed ? label('Disable notifications','关闭系统通知') : label('Enable notifications','开启系统通知'), () => {
+          location.href = policy.subscribed ? 'wta-cloud:disable' : 'wta-cloud:enable';
+        });
+      }
       button(label('Open app', '打开应用'), () => openUrl(policy.target), true);
     } else openUrl(policy.target);
   }

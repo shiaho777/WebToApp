@@ -63,7 +63,10 @@ def overview(app_id: str, request: Request):
         builds = db.execute("SELECT * FROM builds WHERE app=? ORDER BY version DESC,platform", (app_id,))
         releases = db.execute("SELECT * FROM releases WHERE app=? ORDER BY id DESC LIMIT 100", (app_id,))
         devices = db.execute("SELECT device,platform,version,channel,tag,region,seen FROM installs WHERE app=? ORDER BY seen DESC LIMIT 500", (app_id,))
-        return {"app": app_id, "owner": owner, "builds": list(map(dict, builds)),
+        notices = db.execute("SELECT n.*,count(nullif(r.accepted,0)) AS accepted,count(nullif(r.displayed,0)) AS displayed,"
+                             "count(nullif(r.opened,0)) AS opened FROM notices n LEFT JOIN receipts r ON n.id=r.notice "
+                             "WHERE n.app=? GROUP BY n.id ORDER BY n.id DESC LIMIT 100", (app_id,))
+        return {"notices":list(map(dict,notices)), "app": app_id, "owner": owner, "builds": list(map(dict, builds)),
                 "releases": list(map(dict, releases)), "devices": list(map(dict, devices))}
 
 
@@ -96,6 +99,12 @@ def publish(app_id: str, policy: Release, request: Request, preview: bool = Fals
         db.execute("UPDATE builds SET published=1 WHERE app=? AND platform=? AND version=?",
                    (app_id, policy.platform, policy.version))
         main.cloud_store.log(db, app_id, owner, "published " + str(row.lastrowid))
+        from server.cloud_messages import Notice, new_notice
+        notify_target = policy.audience.model_copy(update={"platform":policy.platform,
+                                              "max_version":min(policy.audience.max_version,policy.version-1)})
+        if policy.version > 1:
+            new_notice(db, app_id, owner, Notice(title=build["label"], body=policy.notes[:1000], mode="system",
+                       audience=notify_target), release_id=row.lastrowid)
         return {**impact, "release": row.lastrowid}
 
 
@@ -106,6 +115,7 @@ def withdraw(app_id: str, release: int, request: Request):
         owner = authorize(db, app_id, request)
         if not db.execute("UPDATE releases SET active=0 WHERE app=? AND id=?", (app_id, release)).rowcount:
             raise HTTPException(404, "Unknown release")
+        db.execute("UPDATE notices SET active=0 WHERE app=? AND release_id=?", (app_id,release))
         main.cloud_store.log(db, app_id, owner, "withdrawn " + str(release))
         return {"active": False}
 
@@ -177,6 +187,8 @@ def check_in(app_id: str, state: CheckIn, request: Request):
         if current and current["version"] > state.version and file_path(app_id, state.platform, current["version"]).is_file():
             update = {"version": current["version"], "notes": current["notes"], "required": state.version < current["minimum"],
                       "url": f"/a/{app_id}/builds/{current['version']}/{state.platform}", "id": current["id"]}
-        return {"device": device, "target": recipe["url"], "name": recipe.get("name") or app_id,
+        from server.cloud_messages import inbox
+        subscription = db.execute("SELECT 1 FROM subscriptions WHERE app=? AND device=?", (app_id,device)).fetchone()
+        return {"messages": inbox(db,row), "subscribed": bool(subscription), "device": device, "target": recipe["url"], "name": recipe.get("name") or app_id,
                 "update": update, "valid_until": now + 86400}
 

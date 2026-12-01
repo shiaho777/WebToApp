@@ -2,6 +2,15 @@
 # Default image includes a JDK, the Android SDK and apktool, so generated
 # Android packages are real APKs. Build with --build-arg WITH_ANDROID=0 for
 # a smaller image; Android then falls back to an installable PWA zip.
+FROM golang:1.25-bookworm AS managed-clients
+WORKDIR /clients
+COPY server/engine/managed_desktop/ .
+RUN mkdir /out && for target in linux-amd64 linux-arm64 windows-amd64; do \
+    os=${target%-*}; arch=${target#*-}; flags="-s -w"; name=$target; \
+    if [ "$os" = windows ]; then name="$target.exe"; flags="$flags -H=windowsgui"; fi; \
+    CGO_ENABLED=0 GO111MODULE=off GOOS=$os GOARCH=$arch go build -trimpath -ldflags "$flags" -o "/out/$name" . || exit 1; \
+    done
+
 FROM python:3.12-slim-bookworm
 
 ARG WITH_ANDROID=1
@@ -25,6 +34,7 @@ COPY server/requirements.txt server/requirements.txt
 RUN pip install --no-cache-dir -r server/requirements.txt
 
 COPY . .
+COPY --from=managed-clients /out/ server/engine/_cloud_clients/
 
 RUN if [ "$WITH_ANDROID" = "1" ]; then bash server/scripts/install_android_sdk.sh; fi \
     && useradd --create-home --uid 1000 --shell /bin/sh webtoapp \

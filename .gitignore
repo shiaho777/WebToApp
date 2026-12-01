@@ -54,3 +54,5 @@ server/engine/_android_tools/
 /*.apk
 /*.APK
 /*.apk.*
+
+server/engine/_cloud_clients/

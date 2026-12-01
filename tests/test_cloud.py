@@ -92,3 +92,33 @@ def test_releases_keep_drafts_out_of_downloads(managed):
     assert client.post(where, json=state, headers={"Authorization":"Bearer "+"b"*64}).json()["update"] is None
     assert client.delete(url + f"/releases/{release}").is_success
     assert client.post(where, json=state, headers=headers).json()["update"] is None
+
+
+def test_scheduled_notification_permissions_and_receipts(managed, monkeypatch):
+    from server import cloud_messages
+    client, app = managed
+    manage = "/api/apps/testapp/cloud"
+    run = "/api/apps/testapp/runtime"
+    client.post(manage + "/claim").raise_for_status()
+    headers = {"Authorization":"Bearer " + "1"*64}
+    client.post(run + "/check-in", headers=headers, json={"platform":"linux","version":1}).raise_for_status()
+    item = {"title":"Maintenance","body":"Tomorrow","mode":"system","audience":{"platform":"linux"}}
+    assert client.post(manage + "/notices?preview=true",json=item).json()["reachable"] == 1
+    notice = client.post(manage + "/notices",json=item).json()["notice"]
+    assert client.post(run + "/pending",headers=headers).json()["enabled"] is False
+    client.post(run + "/subscription",headers=headers,json={"enabled":True}).raise_for_status()
+    assert client.post(run + "/pending",headers=headers).json()["messages"][0]["id"] == notice
+    assert not client.post(run + "/pending",headers=headers).json()["messages"]
+    client.post(run + "/receipt",headers=headers,json={"notice":notice,"state":"displayed"}).raise_for_status()
+    listing = client.get(manage).json()["notices"][0]
+    assert listing["displayed"] == 1 and listing["opened"] == 0
+    client.delete(manage + f"/notices/{notice}").raise_for_status()
+    check = client.post(run + "/check-in",headers=headers,json={"platform":"linux","version":1}).json()
+    assert check["messages"] == []
+    when = cloud_messages.now()+3600
+    client.post(manage + "/notices",json={**item,"starts":when}).raise_for_status()
+    assert not client.post(run + "/pending",headers=headers).json()["messages"]
+    monkeypatch.setattr(cloud_messages,"now",lambda:when+10)
+    assert client.post(run + "/pending",headers=headers).json()["messages"]
+    client.post(run + "/subscription",headers=headers,json={"enabled":False}).raise_for_status()
+    assert not client.post(run + "/pending",headers=headers).json()["enabled"]
