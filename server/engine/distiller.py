@@ -613,8 +613,14 @@ class Distiller:
         android_meta = {"apk": False, "fallback": False}
         platform_errors = {}
 
+        def entry(platform):
+            if not recipe.get("managed_origin"):
+                return direct_url
+            return (f"{recipe['managed_origin']}/a/{recipe['id']}/runtime"
+                    f"?platform={platform}&version={recipe['android_version_code']}")
+
         def build_windows():
-            self._build_windows(dl, recipe, icon_png, direct_url)
+            self._build_windows(dl, recipe, icon_png, entry("windows"))
             return "windows", None
 
         def build_macos():
@@ -622,7 +628,7 @@ class Distiller:
             return "macos", None
 
         def build_linux():
-            self._build_linux(dl, recipe, icon_png, direct_url)
+            self._build_linux(dl, recipe, icon_png, entry("linux"))
             return "linux", None
 
         def build_ios():
@@ -630,7 +636,7 @@ class Distiller:
             return "ios", meta
 
         def build_android():
-            meta = self._build_android(dl, recipe, icon_png, direct_url)
+            meta = self._build_android(dl, recipe, icon_png, entry("android"))
             return "android", meta
 
         builders = {
