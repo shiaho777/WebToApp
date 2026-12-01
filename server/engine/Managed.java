@@ -199,7 +199,9 @@ public final class Managed {
         if(Build.VERSION.SDK_INT>=24 && !mgr.areNotificationsEnabled())return;
         for(int n=0;n<messages.length();n++){
             JSONObject m=messages.getJSONObject(n);int id=m.getInt("id");
-            Intent open=new Intent(c,M.class).putExtra("cloud_notice",id);
+            Intent open = new Intent(c, M.class).setAction("w.OPEN_NOTICE")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra("cloud_notice", id);
             PendingIntent click=PendingIntent.getActivity(c,id,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             Notification.Builder b;
             if(Build.VERSION.SDK_INT>=26){
