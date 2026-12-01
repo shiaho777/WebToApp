@@ -4,6 +4,12 @@
   'use strict';
   var R = window.I18n.register;
 R('ru', {
+    'history.loadFailed': 'Не удалось загрузить ваши приложения.',
+    'board.compose': 'Новая запись',
+    'market.clearFilters': 'Сбросить фильтры',
+    'nav.create': 'Создать',
+    'nav.feedback': 'Обсуждения',
+    'profile.title': 'Профиль',
     'mode.url': 'Ссылка на сайт',
     'mode.html': 'HTML-файл',
     'mode.htmlPick': 'Выберите файл .html или .zip',

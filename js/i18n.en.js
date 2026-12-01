@@ -4,6 +4,12 @@
   'use strict';
   var R = window.I18n.register;
 R('en', {
+    'history.loadFailed': 'Couldn’t load your apps.',
+    'board.compose': 'New post',
+    'market.clearFilters': 'Clear filters',
+    'nav.create': 'Create',
+    'nav.feedback': 'Feedback',
+    'profile.title': 'Profile',
     'mode.url': 'Website URL',
     'mode.html': 'HTML file',
     'mode.htmlPick': 'Choose .html or .zip file',

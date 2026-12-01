@@ -24,13 +24,13 @@
   }
 
   #distill-btn:not(:disabled),
-  :is(.btn-primary, .btn-secondary, .plat-dl, .action, .mode-btn, .platform-tab, .market-tab, .market-card-open, .board-btn, .profile-btn):not(:disabled) {
+  :is(.btn-primary, .btn-secondary, .plat-dl, .action, .mode-btn, .platform-tab, .market-tab, .market-card-open, .workspace-nav a, .profile-btn):not(:disabled) {
     transition: scale var(--motion-duration) var(--motion-spring), background-color var(--motion-fade),
       border-color var(--motion-fade), color var(--motion-fade), box-shadow var(--motion-fade);
   }
 
   #distill-btn:not(:disabled):active,
-  :is(.btn-primary, .btn-secondary, .plat-dl, .action, .mode-btn, .platform-tab, .market-tab, .market-card-open, .board-btn, .profile-btn):not(:disabled):active {
+  :is(.btn-primary, .btn-secondary, .plat-dl, .action, .mode-btn, .platform-tab, .market-tab, .market-card-open, .workspace-nav a, .profile-btn):not(:disabled):active {
     scale: 0.97;
   }
 
@@ -63,27 +63,12 @@
     transition-behavior: allow-discrete;
   }
 
-  :is(.profile-modal, .board-modal) {
-    transition: opacity var(--motion-fade), display var(--motion-duration);
-    transition-behavior: allow-discrete;
-  }
-
-  :is(.profile-modal, .board-modal).hidden {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  :is(.profile-card, .board-card, .publish-dialog) {
-    transition: translate var(--motion-duration) var(--motion-spring), scale var(--motion-duration) var(--motion-spring);
-  }
-
   .publish-dialog {
     transition: opacity var(--motion-fade), translate var(--motion-duration) var(--motion-spring),
       scale var(--motion-duration) var(--motion-spring), display var(--motion-duration), overlay var(--motion-duration);
     transition-behavior: allow-discrete;
   }
 
-  :is(.profile-modal, .board-modal).hidden > :is(.profile-card, .board-card),
   .publish-dialog:not([open]) {
     translate: 0 12px;
     scale: 0.97;
@@ -115,13 +100,11 @@
       scale: 0.98;
     }
 
-    :is(.profile-modal, .board-modal),
     .publish-dialog[open],
     .publish-dialog[open]::backdrop {
       opacity: 0;
     }
 
-    :is(.profile-card, .board-card),
     .publish-dialog[open] {
       translate: 0 12px;
       scale: 0.97;

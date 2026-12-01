@@ -8,7 +8,7 @@ past a global cap and a per-device cap, which the endpoints map to 429.
 import asyncio
 import unittest
 
-from server.main import DistillTaskQueue, QueueFullError
+from server.build_queue import DistillTaskQueue, QueueFullError
 
 
 def _payload(url: str, identity: str) -> dict:
@@ -18,7 +18,7 @@ def _payload(url: str, identity: str) -> dict:
 class QueueBacklogCapTests(unittest.TestCase):
     def test_global_pending_cap_rejects_new_submissions(self):
         async def scenario():
-            queue = DistillTaskQueue(worker_count=1, max_pending=2, max_pending_per_device=10)
+            queue = DistillTaskQueue(self.fail, worker_count=1, max_pending=2, max_pending_per_device=10)
             await queue.submit(_payload("https://a.test", "fp-a"))
             await queue.submit(_payload("https://b.test", "fp-b"))
             with self.assertRaises(QueueFullError) as ctx:
@@ -31,7 +31,7 @@ class QueueBacklogCapTests(unittest.TestCase):
 
     def test_per_device_pending_cap_rejects_same_identity(self):
         async def scenario():
-            queue = DistillTaskQueue(worker_count=1, max_pending=10, max_pending_per_device=2)
+            queue = DistillTaskQueue(self.fail, worker_count=1, max_pending=10, max_pending_per_device=2)
             await queue.submit(_payload("https://a.test", "fp-a"))
             await queue.submit(_payload("https://b.test", "fp-a"))
             with self.assertRaises(QueueFullError) as ctx:
@@ -45,7 +45,7 @@ class QueueBacklogCapTests(unittest.TestCase):
 
     def test_running_tasks_do_not_count_toward_pending(self):
         async def scenario():
-            queue = DistillTaskQueue(worker_count=1, max_pending=1, max_pending_per_device=1)
+            queue = DistillTaskQueue(self.fail, worker_count=1, max_pending=1, max_pending_per_device=1)
             first = await queue.submit(_payload("https://a.test", "fp-a"))
             queue._tasks[first["task_id"]]["status"] = "running"
             second = await queue.submit(_payload("https://b.test", "fp-a"))

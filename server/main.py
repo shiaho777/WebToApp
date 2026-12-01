@@ -30,9 +30,10 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, FileResponse, JSONResponse, RedirectResponse, PlainTextResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
 from typing import Dict, List, Optional
 
+from server.build_queue import DistillTaskQueue, QueueFullError, distill_app_id
+from server.rate_limit import IPRateLimiter
 from server import config
 from server import html_site
 from server import pow as pow_gate
@@ -45,11 +46,15 @@ from server.engine.storage import r2_storage
 from server.community_store import CommunityStore, MAX_BIO_LEN, MAX_COMMENT_LEN
 from server.compression import TextCompressionMiddleware
 from server.history_store import HistoryStore
-from server.languages import MARKET_LANGUAGE_CODES
+from server.market import MARKET_PAGE_MAX, list_market
 from server.engine.icon_quality import is_unusable_icon
 from server.icon_review import run_icon_review_pass
 from server.market_dedupe import conflicts_with_newer, dedupe_creator, dedupe_public_market
 from server.logging_util import log_event, setup_logging
+from server.schemas import (
+    AnalyzeRequest, CommentPayload, DistillRequest, HistoryBulkDeletePayload, HistoryImportPayload,
+    ProfileUpdatePayload, ReportPayload, UpdateUrlRequest, VisibilityPayload,
+)
 from server.task_store import TaskStore
 
 app = FastAPI(title="WebToApp Distillation Engine", version="1.0.0")
@@ -272,8 +277,6 @@ http_client = httpx.AsyncClient(
 )
 DISTILL_WORKER_COUNT = config.distill_worker_count()
 RECIPE_CACHE_SIZE = config.recipe_cache_size()
-DISTILL_TASK_TTL_SECONDS = 6 * 60 * 60
-DISTILL_TASK_MAX_FINISHED = 256
 APP_RETENTION_DAYS = 30
 APP_RETENTION_SWEEP_INTERVAL_SECONDS = 60 * 60
 RATE_LIMIT_BUCKET_TTL = 5 * 60  # forget IPs idle for this long
@@ -291,334 +294,16 @@ def _trusted_proxy_networks():
 
 TRUSTED_PROXY_NETWORKS = _trusted_proxy_networks()
 
-def _utc_now_iso() -> str:
-    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-
-
 def _retention_cutoff_iso() -> str:
     cutoff = datetime.now(timezone.utc) - timedelta(days=APP_RETENTION_DAYS)
     return cutoff.isoformat().replace("+00:00", "Z")
 
 
-class IPRateLimiter:
-    """In-memory sliding-window rate limiter, keyed by client IP.
-
-    Cheap enough for a single-process FastAPI deploy. Buckets idle past
-    `idle_ttl` are evicted on the fly so memory stays bounded even if the
-    proxy is hammered by a botnet rotating IPs.
-    """
-
-    def __init__(self, max_requests: int, window_seconds: int, idle_ttl: int = 300):
-        self.max_requests = int(max_requests or 0)
-        self.window_seconds = int(window_seconds or 60)
-        self.idle_ttl = int(idle_ttl or 300)
-        self._buckets: Dict[str, list] = {}
-        self._lock = asyncio.Lock()
-        self._last_sweep = 0.0
-
-    async def allow(self, key: str) -> bool:
-        if self.max_requests <= 0:
-            return True
-        now = time.time()
-        cutoff = now - self.window_seconds
-        async with self._lock:
-            self._sweep_locked(now)
-            timestamps = [t for t in self._buckets.get(key, []) if t > cutoff]
-            if len(timestamps) >= self.max_requests:
-                self._buckets[key] = timestamps
-                return False
-            timestamps.append(now)
-            self._buckets[key] = timestamps
-            return True
-
-    def _sweep_locked(self, now: float) -> None:
-        if now - self._last_sweep < 30:
-            return
-        self._last_sweep = now
-        idle_cutoff = now - self.idle_ttl
-        expired = [key for key, ts in self._buckets.items() if not ts or ts[-1] < idle_cutoff]
-        for key in expired:
-            self._buckets.pop(key, None)
-
-
-class QueueFullError(RuntimeError):
-    """Raised when the build queue is saturated (global or per-device cap)."""
-
-    def __init__(self, scope: str):
-        self.scope = scope
-        super().__init__(f"build queue full ({scope})")
-
-
-# Backlog caps: workers drain at ~seconds-to-minutes per build, so a bounded
-# pending set keeps worst-case wait predictable and stops unbounded growth.
-DISTILL_QUEUE_MAX_PENDING = 64
-DISTILL_MAX_PENDING_PER_DEVICE = 2
-DISTILL_PRUNE_INTERVAL_SECONDS = 60
-
-
 _APP_WRITE_LOCKS = tuple(threading.Lock() for _ in range(64))
-
-
-def _distill_app_id(payload: dict) -> str:
-    return payload.get("app_id") or hashlib.md5(
-        f"{payload['url']}:{payload.get('name', '')}".encode()
-    ).hexdigest()[:8]
 
 
 def _app_write_lock(app_id: str):
     return _APP_WRITE_LOCKS[hash(app_id) % len(_APP_WRITE_LOCKS)]
-
-
-class DistillTaskQueue:
-    def __init__(self, worker_count: int = 1, store: Optional[TaskStore] = None,
-                 max_pending: int = DISTILL_QUEUE_MAX_PENDING,
-                 max_pending_per_device: int = DISTILL_MAX_PENDING_PER_DEVICE):
-        self.worker_count = max(1, int(worker_count or 1))
-        self.max_pending = max(1, int(max_pending))
-        self.max_pending_per_device = max(1, int(max_pending_per_device))
-        self._queue = asyncio.Queue()
-        self._tasks: Dict[str, dict] = {}
-        self._lock = asyncio.Lock()
-        self._workers = []
-        self._store = store
-        self._last_prune = 0.0
-        self.completed_total = 0
-        self.failed_total = 0
-
-    async def _persist(self, task: dict) -> None:
-        if not self._store:
-            return
-        try:
-            # SQLite fsync must not run on the event loop — every caller
-            # holds self._lock across the await, preserving write ordering.
-            await asyncio.to_thread(self._store.upsert, task)
-        except Exception as exc:
-            log_event("task_persist_failed", task_id=task.get("task_id"), error=str(exc))
-
-    async def start(self) -> None:
-        if self._workers:
-            return
-        if self._store:
-            for task in self._store.list_resumable():
-                task = deepcopy(task)
-                task["status"] = "pending"
-                task["stage"] = "queued"
-                task["updated_at"] = _utc_now_iso()
-                self._tasks[task["task_id"]] = task
-                await self._persist(task)
-                await self._queue.put(task["task_id"])
-                log_event("task_resumed", task_id=task["task_id"], app_id=task.get("app_id"))
-        self._workers = [
-            asyncio.create_task(self._worker_loop(index), name=f"distill-worker-{index}")
-            for index in range(self.worker_count)
-        ]
-
-    async def stop(self) -> None:
-        if not self._workers:
-            return
-        for _ in self._workers:
-            await self._queue.put(None)
-        await asyncio.gather(*self._workers, return_exceptions=True)
-        self._workers = []
-
-    async def submit(self, payload: dict) -> dict:
-        now = _utc_now_iso()
-        task_id = uuid.uuid4().hex
-        app_id = _distill_app_id(payload)
-        task = {
-            "task_id": task_id,
-            "app_id": app_id,
-            "status": "pending",
-            "stage": "queued",
-            "stage_detail": {},
-            "created_at": now,
-            "updated_at": now,
-            "payload": deepcopy(payload),
-            "result": None,
-            "error": None,
-            "finished_at": None,
-        }
-        async with self._lock:
-            self._prune_locked()
-            pending = [t for t in self._tasks.values() if t.get("status") == "pending"]
-            if len(pending) >= self.max_pending:
-                raise QueueFullError("global")
-            identity = str(payload.get("device_fingerprint") or "")
-            if identity:
-                device_pending = sum(
-                    1 for t in pending
-                    if str((t.get("payload") or {}).get("device_fingerprint") or "") == identity
-                )
-                if device_pending >= self.max_pending_per_device:
-                    raise QueueFullError("device")
-            self._tasks[task_id] = task
-            await self._persist(task)
-        await self._queue.put(task_id)
-        return {"task_id": task_id, "app_id": app_id, "status": "pending"}
-
-    async def get(self, task_id: str) -> Optional[dict]:
-        async with self._lock:
-            # Polling hits this every ~400ms per build; pruning SQLite on
-            # every poll bought nothing. Sweep at most once a minute.
-            now = time.time()
-            if now - self._last_prune >= DISTILL_PRUNE_INTERVAL_SECONDS:
-                self._prune_locked(now=now)
-            task = self._tasks.get(task_id)
-            if task:
-                return deepcopy(task)
-        if self._store:
-            stored = self._store.get(task_id)
-            if stored:
-                return stored
-        return None
-
-    async def set_progress(self, task_id: str, stage: str, detail: Optional[dict] = None) -> None:
-        async with self._lock:
-            task = self._tasks.get(task_id)
-            if not task or task.get("status") not in {"pending", "running"}:
-                return
-            task["status"] = "running"
-            task["stage"] = stage
-            task["stage_detail"] = detail or {}
-            task["updated_at"] = _utc_now_iso()
-            # Progress is transient UI state: the in-memory task (what the
-            # polling endpoint reads) is always updated, but SQLite only
-            # sees stage transitions. Persisting the per-platform "done"
-            # ticks too produced 5+ fsyncs per build that bought nothing —
-            # crash recovery only needs the task back in "pending".
-            if stage.startswith("platform_") and stage != "platform_error":
-                return
-            await self._persist(task)
-
-    async def _worker_loop(self, _index: int) -> None:
-        while True:
-            task_id = await self._queue.get()
-            try:
-                if task_id is None:
-                    return
-                payload = None
-                async with self._lock:
-                    task = self._tasks.get(task_id)
-                    if not task:
-                        continue
-                    task["status"] = "running"
-                    task["stage"] = "starting"
-                    task["updated_at"] = _utc_now_iso()
-                    await self._persist(task)
-                    payload = deepcopy(task["payload"])
-                payload = dict(payload or {})
-                payload["_task_id"] = task_id
-                loop = asyncio.get_running_loop()
-                try:
-                    result = await asyncio.to_thread(_run_distill_job, payload, self, loop)
-                except Exception as exc:
-                    log_event("distill_failed", task_id=task_id, error=str(exc))
-                    async with self._lock:
-                        task = self._tasks.get(task_id)
-                        if task:
-                            task["status"] = "error"
-                            task["stage"] = "error"
-                            task["error"] = str(exc)
-                            task["updated_at"] = _utc_now_iso()
-                            task["finished_at"] = time.time()
-                            self.failed_total += 1
-                            await self._persist(task)
-                else:
-                    async with self._lock:
-                        task = self._tasks.get(task_id)
-                        if task:
-                            task["status"] = "done"
-                            task["stage"] = "done"
-                            task["result"] = result
-                            task["updated_at"] = _utc_now_iso()
-                            task["finished_at"] = time.time()
-                            self.completed_total += 1
-                            await self._persist(task)
-                    log_event("distill_done", task_id=task_id, app_id=(result or {}).get("app_id"))
-            finally:
-                self._queue.task_done()
-
-    def _prune_locked(self, now: Optional[float] = None) -> None:
-        now = time.time() if now is None else now
-        self._last_prune = now
-        expired = []
-        finished = []
-        for task_id, task in self._tasks.items():
-            finished_at = task.get("finished_at")
-            if finished_at:
-                finished.append((finished_at, task_id))
-                if now - float(finished_at) > DISTILL_TASK_TTL_SECONDS:
-                    expired.append(task_id)
-        if len(finished) > DISTILL_TASK_MAX_FINISHED:
-            finished.sort()
-            expired.extend(
-                task_id for _finished_at, task_id in finished[:len(finished) - DISTILL_TASK_MAX_FINISHED]
-            )
-        for task_id in expired:
-            self._tasks.pop(task_id, None)
-        if self._store and expired:
-            self._schedule_store_prune(expired)
-
-    def _schedule_store_prune(self, expired_ids: List[str]) -> None:
-        """SQLite cleanup runs off the event loop; _prune_locked is called
-        from async contexts holding self._lock, so it must stay sync."""
-        def _work() -> None:
-            try:
-                self._store.prune(DISTILL_TASK_TTL_SECONDS, DISTILL_TASK_MAX_FINISHED)
-                for task_id in expired_ids:
-                    self._store.delete(task_id)
-            except Exception as exc:  # noqa: BLE001
-                log_event("task_prune_failed", error=str(exc))
-        try:
-            loop = asyncio.get_running_loop()
-        except RuntimeError:
-            _work()
-            return
-        loop.create_task(asyncio.to_thread(_work))
-
-
-# --- Models ---
-class AnalyzeRequest(BaseModel):
-    url: str
-
-class DistillRequest(BaseModel):
-    url: str = ""
-    name: Optional[str] = None
-    color: Optional[str] = None
-    display: Optional[str] = None
-    orientation: Optional[str] = None
-    options: dict = {}
-    pow_challenge: str = ""
-    pow_solution: str = ""
-    app_id: str = ""
-    edit_token: str = ""
-
-
-class HistoryImportPayload(BaseModel):
-    version: int = 1
-    items: List[dict] = []
-
-
-class HistoryBulkDeletePayload(BaseModel):
-    app_ids: List[str] = []
-
-
-class ProfileUpdatePayload(BaseModel):
-    name: str = ""
-    bio_md: str = ""
-
-
-class CommentPayload(BaseModel):
-    body: str = ""
-    rating: Optional[int] = None
-
-
-class VisibilityPayload(BaseModel):
-    visibility: str
-    edit_token: str = ""
-    tags: Optional[List[str]] = None
-    languages: Optional[List[str]] = None
-    description: Optional[str] = None
 
 
 # --- API Routes ---
@@ -823,7 +508,7 @@ def _write_updated_app(app_dir: Path, recipe: dict, payload: dict, progress_cb) 
 
 def _build_distill_response(payload: dict, progress_cb=None) -> dict:
     source_type = payload.get("source_type") or "url"
-    app_id = _distill_app_id(payload)
+    app_id = distill_app_id(payload)
     app_dir = APPS_DIR / app_id
     proof = payload.get("update_proof")
     previous = _owned_update_recipe(app_id, proof, source_type) if proof else {}
@@ -933,7 +618,7 @@ def _run_distill_job(payload: dict, queue: Optional["DistillTaskQueue"] = None, 
             pass
 
     try:
-        with _app_write_lock(_distill_app_id(payload)):
+        with _app_write_lock(distill_app_id(payload)):
             result = _build_distill_response(payload, progress_cb=progress_cb)
     finally:
         if payload.get("update_upload"):
@@ -958,7 +643,7 @@ def _run_distill_job(payload: dict, queue: Optional["DistillTaskQueue"] = None, 
     return result
 
 
-distill_queue = DistillTaskQueue(worker_count=DISTILL_WORKER_COUNT, store=task_store)
+distill_queue = DistillTaskQueue(_run_distill_job, worker_count=DISTILL_WORKER_COUNT, store=task_store)
 # Cheap anti-abuse safety net for the build endpoint: ~10 submissions / minute
 # per source IP. The real quota lives on device fingerprint (see config.daily_build_quota_per_device).
 distill_rate_limiter = IPRateLimiter(max_requests=10, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
@@ -1425,10 +1110,6 @@ async def distill_task_status(task_id: str):
         }
     return payload
 
-
-class UpdateUrlRequest(BaseModel):
-    url: str
-    edit_token: Optional[str] = None
 
 
 # --- HTML-to-App uploads ---
@@ -1978,9 +1659,6 @@ async def delete_history_item(app_id: str, request: Request):
 HISTORY_BULK_DELETE_MAX = 500
 
 
-MARKET_PAGE_MAX = 60
-
-
 @app.get("/api/market")
 def market_listing(
     tag: Optional[str] = None,
@@ -1990,72 +1668,10 @@ def market_listing(
     limit: int = MARKET_PAGE_MAX,
     offset: int = 0,
 ):
-    if sort not in ("downloads", "visits", "newest", "rating"):
-        sort = "newest"
-    try:
-        page_limit = max(1, min(int(limit), MARKET_PAGE_MAX))
-    except (TypeError, ValueError):
-        page_limit = MARKET_PAGE_MAX
-    try:
-        page_offset = max(0, int(offset))
-    except (TypeError, ValueError):
-        page_offset = 0
-    # Pull the FULL public set: creator/rating decoration and the search
-    # filter (which also matches creator name / numeric id) run in Python
-    # because ratings live in a separate SQLite file. The old limit=1000
-    # cap silently hid older apps from search and made the rating board
-    # local to the newest 1000 — a correctness bug, not just a perf issue.
-    items = history_store.list_public_apps(tag=tag, sort=sort, limit=None, apps_dir=APPS_DIR)
-    app_ids = [item["app_id"] for item in items]
-    creators = community_store.creator_nums_map(app_ids)
-    ratings = community_store.rating_stats_map(app_ids)
-    for item in items:
-        recipe = item.get("recipe") or {}
-        recipe.pop("edit_token", None)
-        item["recipe"] = recipe
-        creator = creators.get(item["app_id"])
-        item["creator_num"] = creator["user_num"] if creator else None
-        item["creator_name"] = (creator or {}).get("name") or ""
-        item["creator_avatar_url"] = (creator or {}).get("avatar_url")
-        stats = ratings.get(item["app_id"]) or {"avg": None, "count": 0}
-        item["rating_avg"] = stats["avg"]
-        item["rating_count"] = stats["count"]
-    needle = (search or "").strip().lower()
-    if needle:
-        num_needle = needle.lstrip("#")
-        def _market_hit(it: dict) -> bool:
-            if needle in (it.get("name") or "").lower() or needle in (it.get("target_url") or "").lower():
-                return True
-            if needle and needle in (it.get("creator_name") or "").lower():
-                return True
-            if num_needle.isdigit() and it.get("creator_num") == int(num_needle):
-                return True
-            return False
-        items = [it for it in items if _market_hit(it)]
-    if language and language in MARKET_LANGUAGE_CODES:
-        items = [it for it in items if it.get("language_category") == language]
-    if sort == "rating":
-        # Highest average first; ties break toward the app with more
-        # ratings (a 5.0 from 20 votes outranks a 5.0 from one). Unrated
-        # apps sink to the bottom, newest first among themselves.
-        items.sort(key=lambda it: (
-            it["rating_avg"] is not None,
-            it["rating_avg"] or 0,
-            it["rating_count"],
-            it.get("created_at") or "",
-        ), reverse=True)
-    total = len(items)
-    page = items[page_offset:page_offset + page_limit]
-    _decorate_icon_reviews(page)
-    return {
-        "items": page,
-        "sort": sort,
-        "language": language if language in MARKET_LANGUAGE_CODES else None,
-        "total": total,
-        "offset": page_offset,
-        "limit": page_limit,
-        "has_more": page_offset + len(page) < total,
-    }
+    result = list_market(history_store, community_store, APPS_DIR, tag=tag, search=search,
+                         sort=sort, language=language, limit=limit, offset=offset)
+    _decorate_icon_reviews(result["items"])
+    return result
 
 
 # --- Community: profiles, creator attribution, comments + ratings ---
@@ -2410,9 +2026,6 @@ def board_image(filename: str):
 
 
 # --- Abuse reports & admin takedown (#240) ---
-class ReportPayload(BaseModel):
-    reason: str = ""
-
 
 @app.post("/api/apps/{app_id}/report")
 async def report_app(app_id: str, payload: ReportPayload, request: Request):

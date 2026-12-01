@@ -4,6 +4,12 @@
   'use strict';
   var R = window.I18n.register;
 R('zh', {
+    'history.loadFailed': '你的应用加载失败。',
+    'board.compose': '发帖',
+    'market.clearFilters': '清除筛选',
+    'nav.create': '创建应用',
+    'nav.feedback': '反馈',
+    'profile.title': '个人主页',
     'mode.url': '网站链接',
     'mode.html': 'HTML 文件',
     'mode.htmlPick': '选择 .html 或 .zip 文件',
@@ -368,7 +374,7 @@ R('zh', {
   });
 
   R('zh', {
-    'board.title': '评论区',
+    'board.title': '反馈与讨论',
     'board.close': '关闭',
     'board.intro': '建议、问题与求助——无需账号。管理员会在这里阅读并回复。',
     'board.tagLabel': '选择标签',
