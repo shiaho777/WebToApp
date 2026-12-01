@@ -204,6 +204,8 @@ class _AxmlPatcher:
         return out
 
 
+MANAGED_JAVA = Path(__file__).with_name("Managed.java").read_text()
+
 ACTIVITY_JAVA = r"""
 package w;
 import android.Manifest;
@@ -424,6 +426,15 @@ public class M extends Activity {
         } catch (Throwable ignored) {}
         try {
             String launchUrl = config.url != null && !config.url.isEmpty() ? config.url : "about:blank";
+            if (config.managed) {
+                int notice = getIntent().getIntExtra("cloud_notice", 0);
+                launchUrl = Managed.entry(this, launchUrl, notice > 0);
+                if (notice > 0) new Thread(new Runnable() { public void run() {
+                    try { Managed.request(M.this,"receipt",new JSONObject().put("notice",notice).put("state","opened")); }
+                    catch (Exception ignored) {}
+                }}).start();
+                Managed.broadcast(this,"REGISTER",null);
+            }
             webView.loadUrl(launchUrl);
         } catch (Exception e) { webView.loadUrl("about:blank"); }
         setContentView(webView);
@@ -495,6 +506,7 @@ public class M extends Activity {
             byte[] data = input.readAllBytes();
             input.close();
             JSONObject json = new JSONObject(new String(data, StandardCharsets.UTF_8));
+            loaded.managed = json.optBoolean("managed", false);
             loaded.url = json.optString("url", "about:blank").trim();
             loaded.immersiveFullscreen = json.optBoolean("immersive_fullscreen", false);
             loaded.desktopMode = json.optBoolean("desktop_mode", false);
@@ -572,6 +584,16 @@ public class M extends Activity {
         String trimmed = url.trim();
         if (trimmed.isEmpty()) return false;
         String lower = trimmed.toLowerCase(Locale.US);
+        if (lower.startsWith("wta-cloud:")) {
+            if (config.managed && webView.getUrl() != null) {
+                Uri source = Uri.parse(webView.getUrl()), entry = Uri.parse(config.url);
+                if ("https".equals(source.getScheme()) && entry.getAuthority().equals(source.getAuthority()) && entry.getPath().equals(source.getPath())) {
+                    if (lower.equals("wta-cloud:enable")) Managed.link(this);
+                    if (lower.equals("wta-cloud:disable")) Managed.disable(this);
+                }
+            }
+            return true;
+        }
         if (
             lower.startsWith("http://") ||
             lower.startsWith("https://") ||
@@ -998,6 +1020,7 @@ public class M extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == Managed.LINK) { Managed.result(this,resultCode,data); return; }
         if (requestCode != REQ_FILE_CHOOSER) return;
         ValueCallback<Uri[]> callback = pendingFileChoiceCallback;
         pendingFileChoiceCallback = null;
@@ -1029,6 +1052,7 @@ public class M extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == Managed.LINK) { if (allGranted(grantResults)) Managed.link(this); return; }
         if (requestCode == REQ_WRITE_STORAGE) {
             PendingDownload download = pendingDownload;
             pendingDownload = null;
@@ -1070,6 +1094,7 @@ public class M extends Activity {
 
     @Override public void onBackPressed() {
         if (webView != null && webView.canGoBack()) webView.goBack();
+        else if (config.managed && webView != null && !String.valueOf(webView.getUrl()).startsWith(config.url.split("\\?")[0])) webView.loadUrl(Managed.entry(this,config.url,true));
         else super.onBackPressed();
     }
 
@@ -1097,6 +1122,7 @@ public class M extends Activity {
     private static final class AppConfig {
         String url = "about:blank";
         boolean immersiveFullscreen = false;
+        boolean managed = false;
         boolean desktopMode = false;
         // Extra ad hosts injected at build time via webtoapp_config.json.
         // Allows blocking site-specific ad domains without rebuilding the APK template.
@@ -1116,8 +1142,21 @@ MANIFEST_XML = """<?xml version="1.0" encoding="utf-8"?>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="unifiedpush"/></intent></queries>
     <application android:label="{name}" android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">
+        <service android:name="w.Managed$WakeService" android:exported="true">
+            <intent-filter><action android:name="org.unifiedpush.android.connector.RAISE_TO_FOREGROUND"/></intent-filter>
+        </service>
+        <receiver android:name="w.Managed$Receiver" android:exported="true">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.NEW_ENDPOINT"/>
+                <action android:name="org.unifiedpush.android.connector.UNREGISTERED"/>
+                <action android:name="org.unifiedpush.android.connector.MESSAGE"/>
+                <action android:name="org.unifiedpush.android.connector.REGISTRATION_FAILED"/>
+                <action android:name="org.unifiedpush.android.connector.TEMP_UNAVAILABLE"/>
+            </intent-filter>
+        </receiver>
         <activity android:name="w.M" android:exported="true"
             android:theme="@android:style/Theme.NoTitleBar">
             <intent-filter>
@@ -1145,7 +1184,7 @@ class ApkBuilder:
     @classmethod
     def _template_revision(cls) -> str:
         digest = hashlib.sha256(
-            (ACTIVITY_JAVA + "\n" + MANIFEST_XML).encode("utf-8")
+            (ACTIVITY_JAVA + "\n" + MANIFEST_XML + "\n" + MANAGED_JAVA).encode("utf-8")
         ).hexdigest()[:12]
         return f"{cls.TEMPLATE_REVISION}-{digest}"
     # Keystore used only to sign the throwaway base *template* APK. The template
@@ -1290,6 +1329,7 @@ class ApkBuilder:
             src = tmp / "src" / "w"
             src.mkdir(parents=True)
             (src / "M.java").write_text(ACTIVITY_JAVA)
+            (src / "Managed.java").write_text(MANAGED_JAVA)
 
             manifest = tmp / "AndroidManifest.xml"
             manifest.write_text(
@@ -1321,7 +1361,7 @@ class ApkBuilder:
             _run_tool(
                 # -proc:none skips the annotation-processor classpath scan,
                 # which is pure startup overhead for a processor-less build.
-                [javac, "-proc:none", "-source", "1.8", "-target", "1.8", "-bootclasspath", jar, "-d", str(classes), str(src / "M.java")],
+                [javac, "-proc:none", "-source", "1.8", "-target", "1.8", "-bootclasspath", jar, "-d", str(classes), str(src / "M.java"), str(src / "Managed.java")],
                 check=True,
                 capture_output=True,
             )
@@ -1801,6 +1841,7 @@ class ApkBuilder:
         raw = feature_options or {}
         payload = {
             "url": str(url or "").strip() or "about:blank",
+            "managed": raw.get("managed") is True,
             "immersive_fullscreen": bool(
                 raw.get("feature-immersive-fullscreen") or raw.get("feature_immersive_fullscreen")
             ),

@@ -30,6 +30,25 @@ class CloudStore:
                     PRIMARY KEY(app,device)
                 );
                 CREATE INDEX IF NOT EXISTS installs_seen ON installs(app,seen);
+                CREATE TABLE IF NOT EXISTS notices (
+                    id INTEGER PRIMARY KEY, app TEXT REFERENCES managers(app) ON DELETE CASCADE, title TEXT NOT NULL,
+                    body TEXT NOT NULL, mode TEXT NOT NULL, starts INTEGER NOT NULL, ends INTEGER NOT NULL,
+                    audience TEXT NOT NULL, rule TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, release_id INTEGER
+                );
+                CREATE INDEX IF NOT EXISTS notices_app ON notices(app, active, ends);
+                CREATE TABLE IF NOT EXISTS receipts (
+                    notice INTEGER REFERENCES notices(id) ON DELETE CASCADE, device TEXT NOT NULL,
+                    accepted INTEGER DEFAULT 0, displayed INTEGER DEFAULT 0, opened INTEGER DEFAULT 0,
+                    lease INTEGER DEFAULT 0, retry INTEGER DEFAULT 0, PRIMARY KEY(notice, device)
+                );
+                CREATE TABLE IF NOT EXISTS subscriptions (
+                    app TEXT, device TEXT, endpoint TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
+                    PRIMARY KEY(app,device), FOREIGN KEY(app,device) REFERENCES installs(app,device) ON DELETE CASCADE
+                );
+                CREATE TABLE IF NOT EXISTS grants (
+                    app TEXT, device TEXT, code TEXT NOT NULL, expires INTEGER NOT NULL,
+                    PRIMARY KEY(app,device), FOREIGN KEY(app,device) REFERENCES installs(app,device) ON DELETE CASCADE
+                );
                 CREATE TABLE IF NOT EXISTS budgets (
                     bucket TEXT NOT NULL, day INTEGER NOT NULL, uses INTEGER NOT NULL, PRIMARY KEY(bucket,day)
                 );

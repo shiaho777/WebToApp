@@ -732,6 +732,7 @@ async def _enforce_build_budgets(request: Request, target_url: str) -> None:
 
 
 retention_task = None
+push_task = None
 
 
 def _client_ip(request: Request) -> str:
@@ -976,7 +977,7 @@ async def _retention_loop() -> None:
 
 @app.on_event("startup")
 async def _startup_services():
-    global retention_task
+    global retention_task, push_task
     if not config.site_public_base_url():
         log_event(
             "site_isolation_disabled",
@@ -998,6 +999,8 @@ async def _startup_services():
         log_event("market_dedupe_failed", error=str(exc))
     await asyncio.to_thread(_run_icon_review_pass)
     await distill_queue.start()
+    if os.getenv("CLOUD_MANAGEMENT") == "1":
+        push_task = asyncio.create_task(cloud_messages.sender(), name="managed-notifications")
     retention_task = asyncio.create_task(_retention_loop(), name="app-retention-sweeper")
 
 
@@ -2184,7 +2187,11 @@ def delete_history_bulk(payload: HistoryBulkDeletePayload, request: Request):
 
 @app.on_event("shutdown")
 async def _shutdown_clients():
-    global retention_task
+    global retention_task, push_task
+    if push_task is not None:
+        push_task.cancel()
+        await asyncio.gather(push_task, return_exceptions=True)
+        push_task = None
     if retention_task is not None:
         retention_task.cancel()
         await asyncio.gather(retention_task, return_exceptions=True)
@@ -2514,4 +2521,6 @@ from server.cloud_runtime import router as runtime_router
 
 app.include_router(cloud_router)
 app.include_router(runtime_router)
+from server import cloud_messages
+app.include_router(cloud_messages.router)
 app.mount("/", static_frontend, name="static")

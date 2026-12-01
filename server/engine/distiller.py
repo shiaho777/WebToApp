@@ -27,7 +27,7 @@ from server.engine.page_strings import download_page_translations, pwa_translati
 from server import config
 from server.logging_util import log_event
 from server.engine.apk_builder import ApkBuilder
-from server.engine import mobileconfig_signer
+from server.engine import mobileconfig_signer, managed_desktop
 from server.engine.cache import html_cache, icon_cache, icon_miss_cache
 from server.engine.icon_quality import is_unusable_icon
 from server.engine.storage import r2_storage
@@ -620,6 +620,9 @@ class Distiller:
                     f"?platform={platform}&version={recipe['android_version_code']}")
 
         def build_windows():
+            if recipe.get("managed_origin"):
+                managed_desktop.package(dl, "windows", recipe, icon_png)
+                return "windows", None
             self._build_windows(dl, recipe, icon_png, entry("windows"))
             return "windows", None
 
@@ -628,6 +631,9 @@ class Distiller:
             return "macos", None
 
         def build_linux():
+            if recipe.get("managed_origin"):
+                managed_desktop.package(dl, "linux", recipe, icon_png)
+                return "linux", None
             self._build_linux(dl, recipe, icon_png, entry("linux"))
             return "linux", None
 
@@ -1802,7 +1808,7 @@ echo "✓ {n_fs} 已安装到应用菜单"
                 icon_png,
                 version_code=r.get("android_version_code", 1),
                 version_name=r.get("android_version_name", "1.0"),
-                feature_options=r.get("options") or {},
+                feature_options={**(r.get("options") or {}), "managed":bool(r.get("managed_origin"))},
                 app_id=r["id"],
             ):
                 apk.replace(apk_path)
