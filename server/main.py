@@ -500,16 +500,22 @@ def _write_updated_app(app_dir: Path, recipe: dict, payload: dict, progress_cb) 
             if not _load_recipe(recipe["id"]).get("managed_origin"):
                 cloud_releases.snapshot(cloud_store, APPS_DIR, recipe["id"], app_dir,
                                         _load_recipe(recipe["id"]), baseline=True)
-            cloud_releases.snapshot(cloud_store, APPS_DIR, recipe["id"], candidate, recipe)
         previous = workspace / "previous"
         app_dir.replace(previous)
         try:
             candidate.replace(app_dir)
+            if recipe.get("managed_origin"):
+                cloud_releases.snapshot(cloud_store, APPS_DIR, recipe["id"], app_dir, recipe)
             _record_app_build(payload, recipe, build_meta)
         except Exception:
             if app_dir.exists():
                 app_dir.replace(candidate)
             previous.replace(app_dir)
+            if recipe.get("managed_origin"):
+                with cloud_store.transaction() as db:
+                    db.execute("DELETE FROM builds WHERE app=? AND version=? AND published=0",
+                               (recipe["id"], recipe["android_version_code"]))
+                shutil.rmtree(APPS_DIR / "_releases" / recipe["id"] / str(recipe["android_version_code"]), ignore_errors=True)
             raise
         return build_meta
 
@@ -2523,4 +2529,6 @@ app.include_router(cloud_router)
 app.include_router(runtime_router)
 from server import cloud_messages
 app.include_router(cloud_messages.router)
+from server.cloud_operations import router as operations_router
+app.include_router(operations_router)
 app.mount("/", static_frontend, name="static")

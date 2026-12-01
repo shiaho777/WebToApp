@@ -8,6 +8,9 @@ A step-by-step guide to running WebToApp in production.
 
 </div>
 
+[Managed application deployment and rollback](CLOUD-DEPLOY.md)
+
+
 ---
 
 ## Contents

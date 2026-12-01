@@ -19,6 +19,9 @@ QQ group **947508787**
 
 </div>
 
+[Managed apps and creator API](docs/CLOUD-API.md)
+
+
 ---
 
 ## What you get

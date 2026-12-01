@@ -837,6 +837,7 @@
             <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
           </button>
           <div class="row-menu hidden" role="menu">
+            ${cloudAvailable && editTokens[appId] ? `<button type="button" role="menuitem" data-cloud="${escapeHtml(appId)}">${escapeHtml(t('cloud.manage'))}</button>` : ''}
             <button type="button" role="menuitem" data-copy="${escapeHtml(publicPath)}">${escapeHtml(t('history.copyLink'))}</button>
             ${editTokens[appId] ? `<button type="button" role="menuitem" data-edit="${escapeHtml(appId)}">${escapeHtml(t('update.action'))}</button>
             <button type="button" role="menuitem" data-regenerate="${escapeHtml(appId)}">${escapeHtml(t('history.regenerate'))}</button>` : ''}
@@ -2364,13 +2365,17 @@
       return;
     }
 
-    const target = event.target.closest('[data-open], [data-copy], [data-edit], [data-regenerate], [data-publish], [data-visibility-toggle], [data-report], [data-delete]');
+    const target = event.target.closest('[data-cloud], [data-open], [data-copy], [data-edit], [data-regenerate], [data-publish], [data-visibility-toggle], [data-report], [data-delete]');
     if (!target) {
       closeRowMenus();
       return;
     }
     closeRowMenus();
 
+    if (target.dataset.cloud) {
+      window.WtaPages.go('?view=cloud&app=' + encodeURIComponent(target.dataset.cloud));
+      return;
+    }
     if (target.dataset.report) {
       const appId = target.dataset.report;
       const name = (item && (item.name || item.app_id)) || appId;
@@ -2722,14 +2727,42 @@
   const loadProfile = window.WtaProfile(pageServices);
   const loadMarket = window.WtaMarket(pageServices);
   let statsLoaded = false;
+  let cloudAvailable = false;
+  const cloudCapabilities = fetch('/api/cloud/capabilities').then(r=>r.json()).then(r=>{cloudAvailable=r.enabled;}).catch(()=>{});
   window.WtaPages.start((page, user) => {
+    if (page === 'cloud') window.WtaCloud.start({
+      token:id=>editTokens[id] || '', save:saveBuildEditToken, confirm:text=>ask(text,{danger:true}),
+      build:async id=>{
+        let items=await loadHistory();
+        if(!items.some(row=>row.app_id===id)){await attachHistoryItem(id);items=await loadHistory();}
+        const item=items.find(row=>row.app_id===id);
+        if(item)await applyHistoryItemToForm(item);
+        else throw new Error(t('cloud.restoreHistory'));
+      }
+    });
     cancelPendingAutoScroll();
     setNavMore(false);
     if (page === 'create' && !statsLoaded) {
       statsLoaded = true;
       loadHomepageStats();
     }
-    if (page === 'history') loadHistory().then(items => {
+    if (page === 'history') cloudCapabilities.then(()=>loadHistory()).then(async items => {
+      const detached=document.getElementById('cloud-detached');
+      detached.hidden=true;
+      detached.replaceChildren();
+      if(cloudAvailable){
+        const list=await fetch('/api/cloud/mine').then(r=>r.json()).catch(()=>({apps:[]}));
+        for(const managed of (list.apps || [])){
+          if(items.some(row=>row.app_id===managed.id))continue;
+          const a=document.createElement('a');
+          a.className='btn-secondary';
+          a.textContent=t('cloud.manage')+' · '+managed.name;
+          a.href='?view=cloud&app='+encodeURIComponent(managed.id);
+          a.dataset.viewLink='';
+          detached.append(a);
+          detached.hidden=false;
+        }
+      }
       if (!items.length) recoverHistoryFromPageContext();
     });
     if (page === 'market') loadMarket();

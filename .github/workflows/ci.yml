@@ -10,6 +10,16 @@
 name: ci
 
 on:
+  workflow_dispatch:
+    inputs:
+      pilot_app:
+        description: "Operator-owned production smoke app ID"
+        required: true
+        type: string
+      pilot_version:
+        description: "Installed managed build version code"
+        required: true
+        type: string
   push:
     branches: [main]
   pull_request:
@@ -59,6 +69,8 @@ jobs:
     env:
       GO111MODULE: "off"
       WTA_NATIVE_TEST: "1"
+      WTA_PILOT_APP: ${{ inputs.pilot_app }}
+      WTA_PILOT_VERSION: ${{ inputs.pilot_version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -66,10 +78,10 @@ jobs:
           go-version: "1.25.x"
           cache: false
       - if: runner.os == 'Windows'
-        run: go test -v -timeout 90s .
+        run: go test -v -timeout 180s .
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y dunst libnotify-bin xvfb dbus-x11
           export XDG_RUNTIME_DIR="$(mktemp -d)"
-          xvfb-run -a dbus-run-session -- sh -ec 'dunst >/tmp/dunst.log 2>&1 & gdbus wait --session --timeout 15 org.freedesktop.Notifications && go test -v -timeout 90s . || { cat /tmp/dunst.log; exit 1; }'
+          xvfb-run -a dbus-run-session -- sh -ec 'dunst >/tmp/dunst.log 2>&1 & gdbus wait --session --timeout 15 org.freedesktop.Notifications && go test -v -timeout 180s . || { cat /tmp/dunst.log; exit 1; }'
