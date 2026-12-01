@@ -58,14 +58,19 @@ func notify(m Message) error {
 	if !strings.Contains(string(help), "--action") || !strings.Contains(string(caps), "'actions'") {
 		return exec.Command("notify-send", append(args, "--", m.Title, m.Body)...).Run()
 	}
-	cmd := exec.Command("notify-send", append(args, "--action=default=Open", "--", m.Title, m.Body)...)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("notify-send: %w: %s", err, strings.TrimSpace(string(out)))
+	cmd := exec.Command("notify-send", append(args, "--print-id", "--action=default=Open", "--", m.Title, m.Body)...)
+	out, err := cmd.Output()
+	fields := strings.Fields(string(out))
+	if len(fields) == 0 {
+		return fmt.Errorf("notification server returned no ID: %v", err)
 	}
-	if err == nil && strings.TrimSpace(string(out)) == "default" {
+	id, parseErr := strconv.Atoi(fields[0])
+	if parseErr != nil || id <= 0 {
+		return fmt.Errorf("notification server rejected message: %v", err)
+	}
+	if len(fields) > 1 && fields[1] == "default" {
 		call("receipt", map[string]any{"notice": m.ID, "state": "opened"}, nil)
 		openApp(true)
 	}
-	return err
+	return nil
 }
