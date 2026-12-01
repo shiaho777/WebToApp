@@ -35,12 +35,12 @@
         return promise;
       }
       var query = new URLSearchParams(location.search);
-      var view = query.has('u') ? 'profile' : query.get('view') || 'create';
+      var view = query.has('u') ? 'profile' : query.get('view') || (location.hash === '#history-section' ? 'history' : 'create');
       window.__wtaPrefetch = {
         stats: view === 'create' && optional(fetch('/api/stats')),
         history: view === 'history' && optional(fetch('/api/history', { headers: { 'X-Device-Fingerprint': fp } })),
         me: optional(fetch('/api/me')),
-        market: view === 'market' && !['tag', 'search', 'language', 'sort'].some(function (key) { return query.has(key); }) && optional(fetch('/api/market?sort=newest&limit=24&offset=0'))
+        market: (view === 'create' || view === 'market') && !['tag', 'search', 'language', 'sort'].some(function (key) { return query.has(key); }) && optional(fetch('/api/market?sort=newest&limit=24&offset=0'))
       };
     } catch (_err) { /* prefetch is optional */ }
   })();
@@ -52,7 +52,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="/css/style.css?v=20261201-workspace">
   <link rel="stylesheet" href="/css/library.css?v=20261201-workspace">
-  <link rel="stylesheet" href="/css/workspace.css?v=20261201-navigation">
+  <link rel="stylesheet" href="/css/workspace.css?v=20261201-home-market">
   <link rel="stylesheet" href="/css/board.css?v=20261201-workspace">
   <link rel="stylesheet" href="/css/theme.css?v=20261201-workspace">
   <link rel="stylesheet" href="/css/motion.css?v=20261201-workspace">
@@ -68,7 +68,6 @@
     <nav class="workspace-nav" aria-label="WebToApp">
       <a data-view-link data-page="create" href="/WebToApp/" data-i18n="nav.create">Create</a>
       <a data-view-link data-page="history" href="?view=history" data-i18n="history.title">Your apps</a>
-      <a data-view-link data-page="market" href="?view=market" data-i18n="market.title">App market</a>
       <a id="board-btn" data-view-link data-page="board" href="?view=board" data-i18n="nav.feedback">Feedback</a>
     </nav>
     <div class="nav-actions">
@@ -159,9 +158,46 @@
     <section id="hero">
       <div class="create-layout">
         <div class="create-intro">
-          <h1><span data-i18n="hero.titleLine1">Turn websites</span><br><span data-i18n="hero.titleLine2">into apps.</span></h1>
+          <h1><span data-i18n="hero.titleLine1">Turn websites</span> <span data-i18n="hero.titleLine2">into apps.</span></h1>
           <p class="subtitle" data-i18n="hero.subtitle">Paste a link. Get an installable app for iPhone, Android, Windows, macOS and Linux.</p>
 
+          <details class="platform-overview" aria-labelledby="platform-title" data-motion-fold>
+            <summary id="platform-title" data-i18n="platforms.title">One build, five apps</summary>
+            <ul class="platform-list">
+              <li>
+                <span class="p-icon p-icon-android" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></svg></span>
+                <div><strong>Android</strong><span data-i18n="platforms.androidDetail">Signed WebView APK · ~21 KB</span></div>
+              </li>
+              <li>
+                <span class="p-icon p-icon-apple" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span>
+                <div><strong>iOS / iPadOS</strong><span data-i18n="platforms.iosDetail">Web Clip profile · ~4 KB</span></div>
+              </li>
+              <li>
+                <span class="p-icon p-icon-apple" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span>
+                <div><strong>macOS</strong><span data-i18n="platforms.macosDetail">Standalone .app window · ~135 KB</span></div>
+              </li>
+              <li>
+                <span class="p-icon p-icon-windows" aria-hidden="true"><svg viewBox="0 0 88 88"><path d="M0 12.402 35.687 7.542l.016 34.423-35.67.203zm35.67 33.529.028 34.453L.028 75.48.026 45.7zm4.326-39.025L87.314 0v41.527l-47.318.376zm47.329 39.349-.011 41.34-47.318-6.678-.066-34.739z"/></svg></span>
+                <div><strong>Windows</strong><span data-i18n="platforms.windowsDetail">Launcher .zip · ~1.2 KB</span></div>
+              </li>
+              <li>
+                <span class="p-icon p-icon-linux p-icon-outline" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg></span>
+                <div><strong>Linux</strong><span data-i18n="platforms.linuxDetail">Desktop entry .tar.gz · ~0.7 KB</span></div>
+              </li>
+            </ul>
+            <ul class="hero-points">
+              <li>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                <span data-i18n="hero.pointFree">Free, open source, no sign-up</span>
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+                <span data-i18n="hero.pointSize">Kilobyte-sized packages</span>
+              </li>
+            </ul>
+          </details>
+        </div>
+        <div class="create-source">
           <div class="hero-form">
             <div class="source-mode" role="group" data-i18n-aria-label="nav.create" aria-label="Create">
               <button aria-pressed="true" id="mode-url-btn" class="mode-btn active" type="button" data-i18n="mode.url">Website URL</button>
@@ -185,48 +221,7 @@
               </label>
             </div>
           </div>
-
-          <ul class="hero-points">
-            <li>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-              <span data-i18n="hero.pointFree">Free, open source, no sign-up</span>
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1.5"/><path d="M6 20h8"/><path d="M10 14v6"/><rect x="17" y="9" width="5" height="10" rx="1"/></svg>
-              <span data-i18n="hero.pointPlatforms">Five installers from one build</span>
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
-              <span data-i18n="hero.pointSize">Kilobyte-sized packages</span>
-            </li>
-          </ul>
-      </div>
-
-        <aside class="platform-overview" aria-labelledby="platform-title">
-            <h2 id="platform-title" data-i18n="platforms.title">One build, five apps</h2>
-            <ul class="platform-list">
-              <li>
-                <span class="p-icon p-icon-android" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></svg></span>
-                <div><strong>Android</strong><span data-i18n="platforms.androidDetail">Signed WebView APK · ~21 KB</span></div>
-              </li>
-              <li>
-                <span class="p-icon p-icon-apple" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span>
-                <div><strong>iOS / iPadOS</strong><span data-i18n="platforms.iosDetail">Web Clip profile · ~4 KB</span></div>
-              </li>
-              <li>
-                <span class="p-icon p-icon-apple" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span>
-                <div><strong>macOS</strong><span data-i18n="platforms.macosDetail">Standalone .app window · ~135 KB</span></div>
-              </li>
-              <li>
-                <span class="p-icon p-icon-windows" aria-hidden="true"><svg viewBox="0 0 88 88"><path d="M0 12.402 35.687 7.542l.016 34.423-35.67.203zm35.67 33.529.028 34.453L.028 75.48.026 45.7zm4.326-39.025L87.314 0v41.527l-47.318.376zm47.329 39.349-.011 41.34-47.318-6.678-.066-34.739z"/></svg></span>
-                <div><strong>Windows</strong><span data-i18n="platforms.windowsDetail">Launcher .zip · ~1.2 KB</span></div>
-              </li>
-              <li>
-                <span class="p-icon p-icon-linux p-icon-outline" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg></span>
-                <div><strong>Linux</strong><span data-i18n="platforms.linuxDetail">Desktop entry .tar.gz · ~0.7 KB</span></div>
-              </li>
-            </ul>
-          </aside>
+        </div>
       </div>
 
       <div class="hero-stats">
@@ -536,6 +531,75 @@
       </div>
     </section>
 
+    <!-- ===== PUBLIC MARKET ===== -->
+    <section id="market-section" aria-labelledby="market-title">
+      <div class="panel section-panel">
+        <div class="section-head">
+          <div class="section-head-main">
+            <div class="market-heading">
+              <h2 id="market-title" class="page-heading" data-i18n="market.title">App market</h2>
+              <p id="market-count" class="market-count"></p>
+            </div>
+            <p class="section-sub" data-i18n="market.sub">Apps published by their creators. Open any of them.</p>
+          </div>
+          <div class="section-tools">
+            <label class="tool-search">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input id="market-search" data-i18n-aria-label="market.searchPlaceholder" type="search" data-i18n-placeholder="market.searchPlaceholder" placeholder="Search apps..." autocomplete="off">
+            </label>
+            <select id="market-language" class="tool-select" data-i18n-aria-label="market.languageFilter" aria-label="Filter by language">
+              <option value="" data-i18n="market.allLanguages" selected>All languages</option>
+              <option value="en">English</option>
+              <option value="zh">中文</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+              <option value="ar">العربية</option>
+              <option value="ru">Русский</option>
+              <option value="es">Español</option>
+              <option value="pt">Português</option>
+              <option value="fr">Français</option>
+              <option value="de">Deutsch</option>
+              <option value="mul" data-i18n="language.mul">Multilingual</option>
+              <option value="other" data-i18n="language.other">Other</option>
+              <option value="und" data-i18n="language.und">Unspecified</option>
+            </select>
+            <select id="market-sort" class="tool-select" data-i18n-aria-label="market.sortLabel" aria-label="Sort">
+              <option value="newest" data-i18n="market.sortNewest" selected>Newest</option>
+              <option value="rating" data-i18n="market.sortRating">Top rated</option>
+              <option value="downloads" data-i18n="market.sortDownloads">Most downloads</option>
+              <option value="visits" data-i18n="market.sortVisits">Most visits</option>
+            </select>
+          </div>
+        </div>
+        <div class="market-tabs" role="group" data-i18n-aria-label="config.tagsLabel" aria-label="Tags">
+          <button class="market-tab active" type="button" data-market-tag="" data-i18n="market.tabAll">All</button>
+          <button class="market-tab" type="button" data-market-tag="tools" data-i18n="tags.tools">Tools</button>
+          <button class="market-tab" type="button" data-market-tag="games" data-i18n="tags.games">Games</button>
+          <button class="market-tab" type="button" data-market-tag="social" data-i18n="tags.social">Social</button>
+          <button class="market-tab" type="button" data-market-tag="news" data-i18n="tags.news">News</button>
+          <button class="market-tab" type="button" data-market-tag="entertainment" data-i18n="tags.entertainment">Entertainment</button>
+        </div>
+        <div class="section-body">
+          <div id="market-empty" class="empty-state hidden">
+            <p data-i18n="market.empty">No public apps here yet. Publish one of yours from the build history.</p>
+            <a id="market-reset" class="btn-secondary" href="/WebToApp/#market-section" data-view-link data-i18n="market.clearFilters" hidden>Clear filters</a>
+          </div>
+          <div id="market-error" class="empty-state market-error hidden" role="alert">
+            <p data-i18n="market.loadFailed">Couldn't load the market. Check your connection and try again.</p>
+            <button id="market-retry" class="market-retry" type="button" data-i18n="market.retry">Retry</button>
+          </div>
+          <div id="market-list" class="market-grid" aria-busy="true">
+            <div class="skeleton-card" aria-hidden="true"><span class="skeleton skeleton-icon"></span><span class="skeleton skeleton-line w70"></span><span class="skeleton skeleton-line w45"></span><span class="skeleton skeleton-line w90"></span><span class="skeleton skeleton-button"></span></div>
+            <div class="skeleton-card" aria-hidden="true"><span class="skeleton skeleton-icon"></span><span class="skeleton skeleton-line w60"></span><span class="skeleton skeleton-line w35"></span><span class="skeleton skeleton-line w80"></span><span class="skeleton skeleton-button"></span></div>
+            <div class="skeleton-card" aria-hidden="true"><span class="skeleton skeleton-icon"></span><span class="skeleton skeleton-line w75"></span><span class="skeleton skeleton-line w40"></span><span class="skeleton skeleton-line w85"></span><span class="skeleton skeleton-button"></span></div>
+            <div class="skeleton-card" aria-hidden="true"><span class="skeleton skeleton-icon"></span><span class="skeleton skeleton-line w65"></span><span class="skeleton skeleton-line w30"></span><span class="skeleton skeleton-line w75"></span><span class="skeleton skeleton-button"></span></div>
+            <div class="skeleton-card" aria-hidden="true"><span class="skeleton skeleton-icon"></span><span class="skeleton skeleton-line w70"></span><span class="skeleton skeleton-line w45"></span><span class="skeleton skeleton-line w80"></span><span class="skeleton skeleton-button"></span></div>
+            <div class="skeleton-card" aria-hidden="true"><span class="skeleton skeleton-icon"></span><span class="skeleton skeleton-line w55"></span><span class="skeleton skeleton-line w35"></span><span class="skeleton skeleton-line w70"></span><span class="skeleton skeleton-button"></span></div>
+          </div>
+          <button id="market-load-more" class="btn-secondary section-more hidden" type="button" data-i18n="market.loadMore">Load more</button>
+        </div>
+      </div>
+    </section>
     </div>
     <section id="cloud-console" data-screen="cloud" hidden aria-live="polite"></section>
 
@@ -598,75 +662,6 @@
             <div class="skeleton-row" aria-hidden="true"><span class="skeleton skeleton-icon"></span><div class="skeleton-lines"><span class="skeleton skeleton-line w70"></span><span class="skeleton skeleton-line w35"></span></div></div>
           </div>
           <button id="history-toggle-btn" class="btn-secondary section-more hidden" type="button"></button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== PUBLIC MARKET ===== -->
-    <section id="market-section" data-screen="market" hidden>
-      <div class="panel section-panel">
-        <div class="section-head">
-          <div class="section-head-main">
-            <p class="section-kicker" data-i18n="market.kicker">Public links</p>
-            <h1 class="page-heading" data-i18n="market.title">App market</h1>
-            <p class="section-sub" data-i18n="market.sub">Apps published by their creators. Open any of them.</p>
-          </div>
-          <div class="section-tools">
-            <label class="tool-search">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <input id="market-search" data-i18n-aria-label="market.searchPlaceholder" type="search" data-i18n-placeholder="market.searchPlaceholder" placeholder="Search apps..." autocomplete="off">
-            </label>
-            <select id="market-language" class="tool-select" data-i18n-aria-label="market.languageFilter" aria-label="Filter by language">
-              <option value="" data-i18n="market.allLanguages" selected>All languages</option>
-              <option value="en">English</option>
-              <option value="zh">中文</option>
-              <option value="ja">日本語</option>
-              <option value="ko">한국어</option>
-              <option value="ar">العربية</option>
-              <option value="ru">Русский</option>
-              <option value="es">Español</option>
-              <option value="pt">Português</option>
-              <option value="fr">Français</option>
-              <option value="de">Deutsch</option>
-              <option value="mul" data-i18n="language.mul">Multilingual</option>
-              <option value="other" data-i18n="language.other">Other</option>
-              <option value="und" data-i18n="language.und">Unspecified</option>
-            </select>
-            <select id="market-sort" class="tool-select" data-i18n-aria-label="market.sortLabel" aria-label="Sort">
-              <option value="newest" data-i18n="market.sortNewest" selected>Newest</option>
-              <option value="rating" data-i18n="market.sortRating">Top rated</option>
-              <option value="downloads" data-i18n="market.sortDownloads">Most downloads</option>
-              <option value="visits" data-i18n="market.sortVisits">Most visits</option>
-            </select>
-          </div>
-        </div>
-        <div class="market-tabs" role="group" data-i18n-aria-label="config.tagsLabel" aria-label="Tags">
-          <button class="market-tab active" type="button" data-market-tag="" data-i18n="market.tabAll">All</button>
-          <button class="market-tab" type="button" data-market-tag="tools" data-i18n="tags.tools">Tools</button>
-          <button class="market-tab" type="button" data-market-tag="games" data-i18n="tags.games">Games</button>
-          <button class="market-tab" type="button" data-market-tag="social" data-i18n="tags.social">Social</button>
-          <button class="market-tab" type="button" data-market-tag="news" data-i18n="tags.news">News</button>
-          <button class="market-tab" type="button" data-market-tag="entertainment" data-i18n="tags.entertainment">Entertainment</button>
-        </div>
-        <div class="section-body">
-          <p id="market-count" class="market-count"></p>
-          <div id="market-empty" class="empty-state hidden">
-            <p data-i18n="market.empty">No public apps here yet. Publish one of yours from the build history.</p>
-            <a id="market-reset" class="btn-secondary" href="?view=market" data-view-link data-i18n="market.clearFilters" hidden>Clear filters</a>
-          </div>
-          <div id="market-error" class="empty-state market-error hidden" role="alert">
-            <p data-i18n="market.loadFailed">Couldn't load the market. Check your connection and try again.</p>
-            <button id="market-retry" class="market-retry" type="button" data-i18n="market.retry">Retry</button>
-          </div>
-          <div id="market-list" class="market-grid" aria-busy="true">
-            <div class="skeleton-card" aria-hidden="true"><span class="skeleton skeleton-icon"></span><span class="skeleton skeleton-line w70"></span><span class="skeleton skeleton-line w45"></span><span class="skeleton skeleton-line w90"></span><span class="skeleton skeleton-button"></span></div>
-            <div class="skeleton-card" aria-hidden="true"><span class="skeleton skeleton-icon"></span><span class="skeleton skeleton-line w60"></span><span class="skeleton skeleton-line w35"></span><span class="skeleton skeleton-line w80"></span><span class="skeleton skeleton-button"></span></div>
-            <div class="skeleton-card" aria-hidden="true"><span class="skeleton skeleton-icon"></span><span class="skeleton skeleton-line w75"></span><span class="skeleton skeleton-line w40"></span><span class="skeleton skeleton-line w85"></span><span class="skeleton skeleton-button"></span></div>
-            <div class="skeleton-card" aria-hidden="true"><span class="skeleton skeleton-icon"></span><span class="skeleton skeleton-line w65"></span><span class="skeleton skeleton-line w30"></span><span class="skeleton skeleton-line w75"></span><span class="skeleton skeleton-button"></span></div>
-            <div class="skeleton-card" aria-hidden="true"><span class="skeleton skeleton-icon"></span><span class="skeleton skeleton-line w70"></span><span class="skeleton skeleton-line w45"></span><span class="skeleton skeleton-line w80"></span><span class="skeleton skeleton-button"></span></div>
-            <div class="skeleton-card" aria-hidden="true"><span class="skeleton skeleton-icon"></span><span class="skeleton skeleton-line w55"></span><span class="skeleton skeleton-line w35"></span><span class="skeleton skeleton-line w70"></span><span class="skeleton skeleton-button"></span></div>
-          </div>
-          <button id="market-load-more" class="btn-secondary section-more hidden" type="button" data-i18n="market.loadMore">Load more</button>
         </div>
       </div>
     </section>
@@ -847,13 +842,13 @@
   <script src="/js/announcements.js?v=20261130-motion1"></script>
   <script src="/js/mdmini.js?v=20261013-ads1"></script>
   <script src="/js/pow.js?v=20261118-pow1"></script>
-  <script src="/js/pages.js?v=20261201-console"></script>
+  <script src="/js/pages.js?v=20261201-home-market"></script>
   <script src="/js/profile.js?v=20261201-workspace"></script>
-  <script src="/js/market.js?v=20261201-workspace"></script>
+  <script src="/js/market.js?v=20261201-home-market"></script>
   <script src="/js/board.js?v=20261201-workspace"></script>
   <link rel="stylesheet" href="/css/cloud.css?v=20261201-console">
   <script src="/js/cloud.js?v=20261201-console"></script>
-  <script src="/js/app.v5.js?v=20261201-console"></script>
+  <script src="/js/app.v5.js?v=20261201-home-market"></script>
   <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {

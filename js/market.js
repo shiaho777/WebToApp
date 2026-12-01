@@ -119,7 +119,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
   const MARKET_PAGE_SIZE = 24;
 
   async function loadMarket(options = {}) {
-    if (document.getElementById('market-section').hidden) return;
+    if (marketList.closest('[hidden]')) return;
     const append = options.append === true;
     const activeTab = document.querySelector('.market-tab.active');
     const tag = activeTab ? activeTab.dataset.marketTag : '';
@@ -240,7 +240,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
     if (lastMarketItems.length) renderMarket(lastMarketItems);
   });
   return function openMarket() {
-    if (document.getElementById('market-section').hidden) return;
+    if (marketList.closest('[hidden]')) return;
     const params = new URLSearchParams(location.search);
     marketSearchInput.value = params.get('search') || '';
     marketSortSelect.value = params.get('sort') || 'newest';
