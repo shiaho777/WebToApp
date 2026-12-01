@@ -280,62 +280,79 @@
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-.create-layout {
-  width: min(1120px, 100%);
+#hero {
+  max-width: 1232px;
   margin-inline: auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(290px, .8fr);
-  align-items: center;
-  gap: clamp(32px, 7vw, 104px);
+  padding-block: clamp(24px, 3.5vw, 48px) 0;
 }
 
-.create-intro {
-  min-width: 0;
+.create-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: start;
+  column-gap: clamp(28px, 6vw, 80px);
 }
 
 #hero h1 {
-  font-size: clamp(3.4rem, 6.7vw, 6.15rem);
-  line-height: 1.02;
-  letter-spacing: -.04em;
+  font-size: clamp(2.25rem, 4vw, 3.9rem);
+  line-height: 1.08;
+  letter-spacing: -.035em;
 }
 
 #hero h1 span:last-child {
   color: var(--accent-text);
 }
 
-#hero .platform-overview {
-  padding: clamp(22px, 3vw, 36px);
-  background: var(--paper-strong);
-  border: 1px solid var(--line-strong);
-  border-radius: 20px;
-  box-shadow: 0 12px 36px -24px rgba(var(--shadow-rgb), .28);
+.create-intro .subtitle {
+  margin-top: 8px;
+  line-height: 1.45;
 }
 
-.platform-overview h2 {
-  font: 500 clamp(1.4rem, 2.4vw, 2rem)/1.18 var(--font-serif);
+.platform-overview {
+  margin-top: 8px;
+}
+
+.platform-overview summary {
+  width: fit-content;
+  padding-block: 5px;
+  color: var(--accent-text);
+  font-size: .875rem;
+  cursor: pointer;
 }
 
 .platform-overview .platform-list {
-  gap: 0;
+  margin-top: 6px;
+  gap: 4px;
 }
 
 .platform-overview .platform-list li {
-  padding: 12px 0;
-  background: none;
-  border: 0;
-  border-block-end: 1px solid var(--line);
-  border-radius: 0;
+  padding: 6px 10px;
 }
 
-.platform-overview .platform-list li:last-child {
-  padding-bottom: 0;
-  border: 0;
+.create-source .hero-form {
+  margin-top: 0;
+  max-width: none;
+}
+
+.create-source .source-mode {
+  margin-bottom: 0;
+}
+
+.create-source :is(.url-input-wrap, .html-input-wrap) {
+  margin-top: 8px;
+}
+
+.platform-overview .hero-points {
+  margin-top: 10px;
 }
 
 .hero-stats {
-  width: min(1120px, 100%);
   justify-content: flex-start;
-  gap: clamp(16px, 4vw, 64px);
+  gap: 10px clamp(18px, 4vw, 48px);
+  width: 100%;
+  margin: clamp(16px, 2.5vw, 30px) 0 0;
+  padding-block: 10px;
+  border-block: 1px solid var(--line);
 }
 
 #hero:has(+ #workspace:not(.hidden)) {
@@ -354,12 +371,9 @@
   font-size: 2rem;
 }
 
-#hero:has(+ #workspace:not(.hidden)) h1 br {
-  display: none;
-}
-
 #hero:has(+ #workspace:not(.hidden)) .hero-form {
   margin-top: 16px;
+  max-width: 34rem;
 }
 
 #workspace, #history-section, #market-section {
@@ -406,6 +420,47 @@
   margin: 14px 0 0;
 }
 
+#market-section {
+  padding-block: clamp(20px, 3vw, 36px);
+  scroll-margin-top: 82px;
+}
+
+#market-section .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+#market-section .page-heading {
+  margin: 0;
+  font-size: clamp(1.75rem, 3vw, 2.65rem);
+}
+
+.market-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.market-heading .market-count {
+  margin: 0;
+}
+
+#market-section .section-body {
+  padding-top: 14px;
+}
+
+#market-section .section-tools {
+  padding: 0;
+  border: 0;
+}
+
+#market-section .market-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}
+
 .market-card-open {
   display: block;
   text-align: center;
@@ -447,6 +502,8 @@
     padding-block: 10px;
   }
 
+  #market-section { scroll-margin-top: 122px; }
+
   .workspace-nav {
     grid-column: 1 / -1;
     grid-row: 2;
@@ -455,17 +512,26 @@
 }
 
 @media (max-width: 760px) {
+  .create-source .url-input-wrap {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .create-source #distill-btn {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+
   .create-layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 26px;
+    gap: 14px;
   }
 
   #hero {
-    padding-block: 32px;
+    padding-top: 20px;
   }
 
   #hero h1 {
-    font-size: clamp(3.1rem, 11.5vw, 4.6rem);
+    font-size: clamp(2rem, 7.5vw, 2.8rem);
   }
 
   .workspace-nav {
@@ -482,14 +548,15 @@
   }
 
   .hero-stats {
-    gap: 16px;
-    justify-content: space-between;
-    margin-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
 
   .hero-stats .stat {
     flex-direction: column;
-    gap: 4px;
+    align-items: flex-start;
+    gap: 0;
   }
 
   #workspace {
@@ -513,6 +580,7 @@
 
 @media (max-width: 560px) {
   #market-section .section-tools {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

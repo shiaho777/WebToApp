@@ -2765,7 +2765,7 @@
       }
       if (!items.length) recoverHistoryFromPageContext();
     });
-    if (page === 'market') loadMarket();
+    if (page === 'create') loadMarket();
     if (page === 'board') loadBoard();
     if (page === 'profile') loadProfile(user);
   });

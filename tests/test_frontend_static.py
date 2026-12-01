@@ -267,9 +267,12 @@ class FrontendResilienceTests(unittest.TestCase):
     def test_workspace_navigation_has_shareable_pages_and_focus(self):
         html = _read("index.html")
         pages = _read("js/pages.js")
-        for view in ("history", "market", "board", "profile"):
+        for view in ("history", "board", "profile"):
             self.assertIn(f'href="?view={view}"', html)
             self.assertIn(f'data-screen="{view}" hidden', html)
+        nav = html.split('<nav class="workspace-nav"', 1)[1].split('</nav>', 1)[0]
+        self.assertEqual(re.findall(r'data-page="([^"]+)"', nav), ["create", "history", "board"])
+        self.assertIn('id="market-section"', html.split('data-screen="create"', 1)[1].split('data-screen="cloud"', 1)[0])
         self.assertIn("params.get('u')", pages)
         self.assertIn("addEventListener('popstate'", pages)
         self.assertIn("heading.focus(", pages)
@@ -736,7 +739,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261201-workspace", self.html)
-        self.assertIn("js/app.v5.js?v=20261201-console", self.html)
+        self.assertIn("js/app.v5.js?v=20261201-home-market", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

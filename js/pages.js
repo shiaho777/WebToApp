@@ -2,7 +2,7 @@ window.WtaPages = (() => {
   const screens = Array.from(document.querySelectorAll('[data-screen]'));
   const links = Array.from(document.querySelectorAll('[data-page]'));
   const names = new Set(screens.map(screen => screen.dataset.screen));
-  const titles = { cloud: 'cloud.manage', history: 'history.title', market: 'market.title', board: 'board.title', profile: 'profile.title' };
+  const titles = { cloud: 'cloud.manage', history: 'history.title', board: 'board.title', profile: 'profile.title' };
   let onChange;
   let page = 'create';
 
@@ -15,7 +15,7 @@ window.WtaPages = (() => {
     const params = new URLSearchParams(location.search);
     const num = params.get('u');
     const user = num && /^\d+$/.test(num) ? num : null;
-    const anchorPage = { '#history-section': 'history', '#market-section': 'market' }[location.hash];
+    const anchorPage = location.hash === '#history-section' ? 'history' : null;
     const requested = user ? 'profile' : params.get('view') || anchorPage;
     page = names.has(requested) ? requested : 'create';
     for (const screen of screens) screen.hidden = screen.dataset.screen !== page;
@@ -25,20 +25,25 @@ window.WtaPages = (() => {
     }
     syncTitle();
     onChange(page, user);
-    if (focus) {
-      const heading = document.querySelector('[data-screen]:not([hidden]) h1');
+    const marketAnchor = page === 'create' && (requested === 'market' || location.hash === '#market-section');
+    if (focus || marketAnchor) {
+      const heading = marketAnchor ? document.getElementById('market-title') : document.querySelector('[data-screen]:not([hidden]) h1');
       if (heading) {
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
       }
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      if (marketAnchor) document.getElementById('market-section').scrollIntoView({ behavior: 'instant' });
+      else window.scrollTo({ top: 0, behavior: 'instant' });
     }
   }
 
   function go(href) {
     const url = new URL(href, location.href);
-    if (url.href === location.href) return;
-    history.pushState(null, '', url);
+    if (url.href === location.href) {
+      if (page !== 'create') return;
+    } else {
+      history.pushState(null, '', url);
+    }
     render(true);
   }
 
