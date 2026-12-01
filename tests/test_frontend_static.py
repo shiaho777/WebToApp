@@ -51,7 +51,7 @@ class FrontendFeedbackTests(unittest.TestCase):
         # Native dialogs are allowed only on a line that also checks for
         # the WtaUI helper (the fallback path), or inside ui.js itself.
         pattern = re.compile(r"(?<![\w.])(?:window\.)?(alert|confirm)\(")
-        for rel in ("js/app.v5.js", "js/community.js"):
+        for rel in ("js/app.v5.js", "js/community.js", "js/market.js", "js/board.js", "js/profile.js"):
             lines = _read(rel).splitlines()
             for no, line in enumerate(lines, 1):
                 if not pattern.search(line):
@@ -197,7 +197,7 @@ class AnnouncementTests(unittest.TestCase):
         self.assertIn("'ko'", _read("js/i18n.js"))
         self.assertIn("ko: '한국어'", _read("js/i18n.js"))
         self.assertIn("'ko'", _read("js/community.js"))
-        self.assertIn('"ko": {', _read("server/engine/distiller.py"))
+        self.assertIn('"ko": {', _read("server/engine/page_strings.py"))
 
     def test_notice_script_is_cache_busted(self):
         html = _read("index.html")
@@ -260,14 +260,20 @@ class FrontendResilienceTests(unittest.TestCase):
         self.assertIn('id="market-empty"', html)
 
     def test_market_ignores_stale_responses(self):
-        src = _read("js/app.v5.js")
+        src = _read("js/market.js")
         self.assertIn("marketRequestSeq", src)
         self.assertIn("seq !== marketRequestSeq", src)
 
-    def test_profile_modal_closes_on_escape(self):
-        src = _read("js/app.v5.js")
-        self.assertIn("profileReturnFocus", src)
-        self.assertRegex(src, r"e\.key !== 'Escape'[\s\S]{0,200}closeProfileModal\(\)")
+    def test_workspace_navigation_has_shareable_pages_and_focus(self):
+        html = _read("index.html")
+        pages = _read("js/pages.js")
+        for view in ("history", "market", "board", "profile"):
+            self.assertIn(f'href="?view={view}"', html)
+            self.assertIn(f'data-screen="{view}" hidden', html)
+        self.assertIn("params.get('u')", pages)
+        self.assertIn("addEventListener('popstate'", pages)
+        self.assertIn("heading.focus(", pages)
+        self.assertIn("link.setAttribute('aria-current', 'page')", pages)
 
     def test_nav_scroll_uses_class_not_inline_style(self):
         src = _read("js/app.v5.js")
@@ -336,7 +342,7 @@ class FrontendDesignSystemTests(unittest.TestCase):
     """Guards for the token-based design system, dark mode and hero layout (#163)."""
 
     def setUp(self):
-        self.css = _read("css/style.css")
+        self.css = _read("css/style.css") + _read("css/library.css") + _read("css/workspace.css")
 
     def test_dark_palette_is_defined(self):
         theme_css = _read("css/theme.css")
@@ -402,8 +408,8 @@ class BrandAndComponentSystemTests(unittest.TestCase):
     )
 
     def setUp(self):
-        self.css = _read("css/style.css")
-        self.root = self.css[: self.css.index("}")]
+        self.css = _read("css/style.css") + _read("css/library.css") + _read("css/workspace.css")
+        self.root = _read("css/theme.css").split("}", 1)[0]
 
     def test_icon_files_exist(self):
         for rel in self.ICONS:
@@ -480,7 +486,7 @@ class FrontendBuildFlowTests(unittest.TestCase):
     def setUp(self):
         self.html = _read("index.html")
         self.js = _read("js/app.v5.js")
-        self.css = _read("css/style.css")
+        self.css = _read("css/style.css") + _read("css/library.css") + _read("css/workspace.css")
 
     def test_progress_panel_lists_every_step_and_platform(self):
         for step in ("queued", "fetching_icon", "writing_shell", "building_platforms", "uploading_cdn"):
@@ -555,18 +561,19 @@ class HomeHistoryMarketRedesignTests(unittest.TestCase):
 
     def setUp(self):
         self.html = _read("index.html")
-        self.js = _read("js/app.v5.js")
-        self.css = _read("css/style.css")
+        self.js = "\n".join(_read(path) for path in ("js/app.v5.js", "js/market.js", "js/profile.js"))
+        self.css = _read("css/style.css") + _read("css/library.css") + _read("css/workspace.css")
         self.strings = _strings_src()
-        self.server = _read("server/main.py")
+        self.server = _read("server/main.py") + _read("server/market.py")
 
-    def test_hero_is_centered_without_a_preview(self):
-        self.assertIn('class="hero-center"', self.html)
+    def test_create_page_shows_supported_outputs_next_to_the_input(self):
+        self.assertIn('class="create-layout"', self.html)
+        self.assertIn('aria-labelledby="platform-title"', self.html)
         self.assertNotIn('class="hero-grid"', self.html)
         self.assertNotIn('hero-preview', self.html)
         self.assertNotIn('hero-stage', self.html)
         self.assertNotIn('/api/live-preview', self.html + self.js)
-        self.assertIn(".hero-center", self.css)
+        self.assertIn(".create-layout", _read("css/workspace.css"))
 
     def test_home_drops_the_old_prose_and_platform_pills(self):
         for marker in ('class="badge"', 'class="hero-platforms"', "hero-platform-list"):
@@ -679,8 +686,8 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def setUp(self):
         self.html = _read("index.html")
-        self.js = _read("js/app.v5.js")
-        self.css = _read("css/style.css")
+        self.js = "\n".join(_read(path) for path in ("js/app.v5.js", "js/market.js", "js/profile.js"))
+        self.css = _read("css/style.css") + _read("css/library.css") + _read("css/workspace.css")
 
     def test_api_requests_start_in_head_before_app_js(self):
         self.assertIn("window.__wtaPrefetch", self.html)
@@ -728,9 +735,9 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("promise.catch(function () {})", self.html)
 
     def test_streaming_assets_are_cache_busted(self):
-        self.assertIn("css/style.css?v=20261130-motion1", self.html)
-        self.assertIn("js/app.v5.js?v=20261130-motion1", self.html)
-        self.assertIn("css/motion.css?v=20261130-motion1", self.html)
+        self.assertIn("css/style.css?v=20261201-workspace", self.html)
+        self.assertIn("js/app.v5.js?v=20261201-workspace", self.html)
+        self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
     def test_home_initializes_shared_appearance_before_styles(self):
@@ -743,16 +750,15 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("localStorage.setItem(key, preference)", theme)
 
     def test_feedback_board_is_wired(self):
-        # #248: nav entry + modal + the board module in app.v5.js.
         self.assertIn('id="board-btn"', self.html)
-        self.assertIn('id="board-modal"', self.html)
+        self.assertIn('id="board-page"', self.html)
         self.assertIn('id="board-form"', self.html)
         self.assertIn('data-board-filter="suggestion"', self.html)
         self.assertIn('data-board-filter="question"', self.html)
         self.assertIn('data-board-filter="help"', self.html)
-        self.assertIn("function initBoard()", self.js)
-        self.assertIn("/api/board/topics", self.js)
-        self.assertIn(".board-modal", self.css)
+        self.assertIn("window.WtaBoard(pageServices)", self.js)
+        self.assertIn("/api/board/topics", _read("js/board.js"))
+        self.assertIn(".board-form", _read("css/board.css"))
         # Every board key exists in all ten languages.
         board_keys = [
             "board.title", "board.tag.suggestion", "board.tag.question", "board.tag.help",

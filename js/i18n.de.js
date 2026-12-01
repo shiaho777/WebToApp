@@ -4,6 +4,12 @@
   'use strict';
   var R = window.I18n.register;
 R('de', {
+    'history.loadFailed': 'Deine Apps konnten nicht geladen werden.',
+    'board.compose': 'Beitrag erstellen',
+    'market.clearFilters': 'Filter zurücksetzen',
+    'nav.create': 'Erstellen',
+    'nav.feedback': 'Feedback',
+    'profile.title': 'Profil',
     'mode.url': 'Website-URL',
     'mode.html': 'HTML-Datei',
     'mode.htmlPick': '.html- oder .zip-Datei wählen',

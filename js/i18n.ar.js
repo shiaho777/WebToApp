@@ -4,6 +4,12 @@
   'use strict';
   var R = window.I18n.register;
 R('ar', {
+    'history.loadFailed': 'تعذّر تحميل تطبيقاتك.',
+    'board.compose': 'منشور جديد',
+    'market.clearFilters': 'مسح عوامل التصفية',
+    'nav.create': 'إنشاء',
+    'nav.feedback': 'الملاحظات',
+    'profile.title': 'الملف الشخصي',
     'mode.url': 'رابط موقع',
     'mode.html': 'ملف HTML',
     'mode.htmlPick': 'اختر ملف .html أو .zip',

@@ -305,6 +305,18 @@ class MarketAndVisibilityTests(unittest.TestCase):
         self.assertEqual(capped["offset"], 0)
         self.assertFalse(capped["has_more"])
 
+    def test_market_looks_up_only_visible_card_metadata_for_newest(self):
+        for i in range(5):
+            self._build(f"batch{i}", "public", ["tools"])
+        store = main.community_store
+        with mock.patch.object(store, "creator_nums_map", wraps=store.creator_nums_map) as creators, \
+             mock.patch.object(store, "rating_stats_map", wraps=store.rating_stats_map) as ratings:
+            page = self.client.get("/api/market", params={"limit": 2, "offset": 1}).json()
+        ids = [item["app_id"] for item in page["items"]]
+        self.assertEqual(len(ids), 2)
+        creators.assert_called_once_with(ids)
+        ratings.assert_called_once_with(ids)
+
     def test_market_filters_by_language_bucket(self):
         self._build("zhapp", "public", ["tools"], extra={"languages": ["zh"]})
         self._build("multiapp", "public", ["tools"], extra={"languages": ["en", "ja"]})

@@ -4,6 +4,12 @@
   'use strict';
   var R = window.I18n.register;
 R('ko', {
+    'history.loadFailed': '앱을 불러오지 못했습니다.',
+    'board.compose': '글쓰기',
+    'market.clearFilters': '필터 지우기',
+    'nav.create': '만들기',
+    'nav.feedback': '피드백',
+    'profile.title': '프로필',
     'mode.url': '웹사이트 URL',
     'mode.html': 'HTML 파일',
     'mode.htmlPick': '.html 또는 .zip 파일 선택',

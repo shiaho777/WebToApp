@@ -4,6 +4,12 @@
   'use strict';
   var R = window.I18n.register;
 R('ja', {
+    'history.loadFailed': 'アプリを読み込めませんでした。',
+    'board.compose': '投稿する',
+    'market.clearFilters': '絞り込みを解除',
+    'nav.create': '作成',
+    'nav.feedback': 'フィードバック',
+    'profile.title': 'プロフィール',
     'mode.url': 'ウェブサイトURL',
     'mode.html': 'HTML ファイル',
     'mode.htmlPick': '.html または .zip ファイルを選択',
