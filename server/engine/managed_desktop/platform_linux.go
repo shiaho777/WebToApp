@@ -54,7 +54,8 @@ func openBrowser(target string) error { return exec.Command("xdg-open", target).
 func notify(m Message) error {
 	args := []string{"--app-name", cfg.Name, "--icon", filepath.Join(root, "icon.png"), "--hint", "string:desktop-entry:wta-" + cfg.App, "--expire-time", "15000"}
 	help, _ := exec.Command("notify-send", "--help").Output()
-	if !strings.Contains(string(help), "--action") {
+	caps, _ := exec.Command("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications.GetCapabilities").Output()
+	if !strings.Contains(string(help), "--action") || !strings.Contains(string(caps), "'actions'") {
 		return exec.Command("notify-send", append(args, "--", m.Title, m.Body)...).Run()
 	}
 	cmd := exec.Command("notify-send", append(args, "--action=default=Open", "--", m.Title, m.Body)...)
