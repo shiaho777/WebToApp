@@ -56,6 +56,7 @@ from server.schemas import (
     ProfileUpdatePayload, ReportPayload, UpdateUrlRequest, VisibilityPayload,
 )
 from server.task_store import TaskStore
+from server.cloud_store import CloudStore
 
 app = FastAPI(title="WebToApp Distillation Engine", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -246,6 +247,7 @@ app.add_middleware(TextCompressionMiddleware)
 ROOT = Path(__file__).parent.parent
 APPS_DIR = ROOT / "generated"
 APPS_DIR.mkdir(exist_ok=True)
+cloud_store = CloudStore(APPS_DIR / "_cloud.sqlite3")
 history_store = HistoryStore(APPS_DIR / "_history.json")
 task_store = TaskStore(APPS_DIR / "_tasks.sqlite3")
 community_store = CommunityStore(APPS_DIR / "_community.sqlite3")
@@ -511,6 +513,8 @@ def _build_distill_response(payload: dict, progress_cb=None) -> dict:
     app_id = distill_app_id(payload)
     app_dir = APPS_DIR / app_id
     proof = payload.get("update_proof")
+    if not proof and cloud_store.managed(app_id):
+        raise HTTPException(409, "Managed builds require an owner update")
     previous = _owned_update_recipe(app_id, proof, source_type) if proof else {}
     if source_type == "html":
         base_url = _html_site_public_base(payload.get("base_url"))
@@ -789,7 +793,7 @@ def _purge_orphan_keystores() -> int:
     root = _keystore_dir()
     if not root.exists():
         return 0
-    live_ids = set()
+    live_ids = cloud_store.protected()
     for recipe_path in APPS_DIR.glob("*/recipe.json"):
         live_ids.add(recipe_path.parent.name)
     removed = 0
@@ -909,9 +913,12 @@ def _purge_expired_generated_apps() -> int:
         app_id = item["app_id"]
         app_dir = APPS_DIR / app_id
         try:
-            if app_dir.exists():
-                shutil.rmtree(app_dir)
-            removed_ids.append(app_id)
+            with _app_write_lock(app_id):
+                if cloud_store.managed(app_id):
+                    continue
+                if app_dir.exists():
+                    shutil.rmtree(app_dir)
+                removed_ids.append(app_id)
         except Exception:
             continue
     if removed_ids:
@@ -1604,16 +1611,10 @@ async def import_history(payload: HistoryImportPayload, request: Request):
 
 
 def _purge_app_fully(app_ids) -> List[str]:
-    """Hard-delete apps that no device references anymore: generated files,
-    history/community rows, recipe cache, keystores and R2 copies. Deleting
-    a history entry must also unlist the app from the market — otherwise a
-    public app stays visible forever (orphaned)."""
     purged = []
     for app_id in app_ids:
         app_id = str(app_id or "").strip()
         if not app_id or not _APP_ID_PATTERN.fullmatch(app_id):
-            continue
-        if not history_store.is_app_orphaned(app_id):
             continue
         app_dir = APPS_DIR / app_id
         try:
@@ -1649,10 +1650,8 @@ async def delete_history_item(app_id: str, request: Request):
     removed = await asyncio.to_thread(history_store.remove_from_device, device_fingerprint, app_id)
     if not removed:
         raise HTTPException(404, "History item not found")
-    # rmtree + keystore globs + synchronous R2 HTTP (60s timeout) off-loop.
-    purged = await asyncio.to_thread(_purge_app_fully, [app_id])
     history = await asyncio.to_thread(_history_payload, request)
-    return {"removed": True, "app_id": app_id, "purged": app_id in purged,
+    return {"removed": True, "app_id": app_id, "purged": False,
             "history": history}
 
 
@@ -2167,8 +2166,7 @@ def delete_history_bulk(payload: HistoryBulkDeletePayload, request: Request):
     if len(app_ids) > HISTORY_BULK_DELETE_MAX:
         raise HTTPException(400, "Too many app ids")
     removed = history_store.remove_many_from_device(device_fingerprint, app_ids)
-    purged = _purge_app_fully(removed)
-    return {"removed": removed, "purged": purged, "history": _history_payload(request)}
+    return {"removed": removed, "purged": [], "history": _history_payload(request)}
 
 
 @app.on_event("shutdown")
@@ -2491,4 +2489,7 @@ async def serve_webtoapp(request: Request):
     return await static_frontend.get_response("index.html", request.scope)
 
 
+from server.cloud import router as cloud_router
+
+app.include_router(cloud_router)
 app.mount("/", static_frontend, name="static")

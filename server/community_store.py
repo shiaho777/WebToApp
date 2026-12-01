@@ -213,6 +213,13 @@ class CommunityStore:
                 (app_id, fp, _utc_now()),
             )
 
+    def transfer_creator(self, app_id: str, fp: str) -> None:
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO app_creators(app_id,fp,created_at) VALUES(?,?,?) "
+                "ON CONFLICT(app_id) DO UPDATE SET fp=excluded.fp", (app_id, fp, _utc_now())
+            )
+
     def creator_of(self, app_id: str) -> Optional[str]:
         with self._lock:
             row = self._conn.execute("SELECT fp FROM app_creators WHERE app_id = ?", (app_id,)).fetchone()

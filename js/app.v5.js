@@ -2403,8 +2403,6 @@
         });
         if (!res.ok) throw new Error('delete failed');
         const data = await res.json();
-        delete editTokens[appId];
-        saveEditTokens();
         renderHistory((data.history && data.history.items) || []);
         loadMarket();
         notify(t('history.deleted'), 'success');
