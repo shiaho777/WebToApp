@@ -49,6 +49,37 @@ class CloudStore:
                     app TEXT, device TEXT, code TEXT NOT NULL, expires INTEGER NOT NULL,
                     PRIMARY KEY(app,device), FOREIGN KEY(app,device) REFERENCES installs(app,device) ON DELETE CASCADE
                 );
+                CREATE TABLE IF NOT EXISTS settings (
+                    app TEXT REFERENCES managers(app) ON DELETE CASCADE,key TEXT,value TEXT NOT NULL, PRIMARY KEY(app,key)
+                );
+                CREATE TABLE IF NOT EXISTS codes (
+                    app TEXT REFERENCES managers(app) ON DELETE CASCADE,id TEXT,proof TEXT NOT NULL,kind TEXT NOT NULL,
+                    slots INTEGER NOT NULL,expires INTEGER NOT NULL,paused INTEGER DEFAULT 0, PRIMARY KEY(app,id),UNIQUE(app,proof)
+                );
+                CREATE TABLE IF NOT EXISTS channels (
+                    app TEXT REFERENCES managers(app) ON DELETE CASCADE,code TEXT,name TEXT NOT NULL,expires INTEGER NOT NULL,
+                    active INTEGER DEFAULT 1,visits INTEGER DEFAULT 0,downloads INTEGER DEFAULT 0,PRIMARY KEY(app,code)
+                );
+                CREATE TABLE IF NOT EXISTS diagnostics (
+                    app TEXT REFERENCES managers(app) ON DELETE CASCADE,ref TEXT,device TEXT,platform TEXT,version INTEGER,
+                    stage TEXT,note TEXT,created INTEGER NOT NULL,PRIMARY KEY(app,ref)
+                );
+                CREATE TABLE IF NOT EXISTS domains (
+                    app TEXT REFERENCES managers(app) ON DELETE CASCADE,origin TEXT,proof TEXT NOT NULL,verified INTEGER DEFAULT 0,
+                    PRIMARY KEY(app,origin)
+                );
+                CREATE TABLE IF NOT EXISTS previews (
+                    app TEXT REFERENCES managers(app) ON DELETE CASCADE,proof TEXT,version INTEGER,platform TEXT,expires INTEGER,
+                    PRIMARY KEY(app,proof)
+                );
+                CREATE TABLE IF NOT EXISTS tickets (
+                    app TEXT REFERENCES managers(app) ON DELETE CASCADE,proof TEXT,device TEXT NOT NULL,expires INTEGER NOT NULL,
+                    PRIMARY KEY(app,proof)
+                );
+                CREATE TABLE IF NOT EXISTS first_versions (
+                    app TEXT,device TEXT,version INTEGER,PRIMARY KEY(app,device),
+                    FOREIGN KEY(app,device) REFERENCES installs(app,device) ON DELETE CASCADE
+                );
                 CREATE TABLE IF NOT EXISTS budgets (
                     bucket TEXT NOT NULL, day INTEGER NOT NULL, uses INTEGER NOT NULL, PRIMARY KEY(bucket,day)
                 );
@@ -76,7 +107,10 @@ class CloudStore:
 
     def managed(self, app):
         with closing(self.connect()) as db:
-            return db.execute("SELECT 1 FROM managers WHERE app=?", (app,)).fetchone() is not None
+            return (
+                db.execute("SELECT 1 FROM managers WHERE app=?", (app,)).fetchone()
+                is not None
+            )
 
     def protected(self):
         with closing(self.connect()) as db:
@@ -84,4 +118,6 @@ class CloudStore:
 
     @staticmethod
     def log(db, app, actor, action):
-        db.execute("INSERT INTO audit(app,actor,action) VALUES(?,?,?)", (app, actor, action))
+        db.execute(
+            "INSERT INTO audit(app,actor,action) VALUES(?,?,?)", (app, actor, action)
+        )

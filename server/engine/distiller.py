@@ -1122,6 +1122,9 @@ class Distiller:
         def has_download(filename):
             return bool(filename and (cdn_downloads.get(filename) or (app_dir / "downloads" / filename).is_file()))
 
+        managed_info = (f'<p class="source">Android · Windows · Linux — Cloud · 云管理</p>'
+                        f'<p id="managed-invite" hidden></p><script defer src="/js/cloud-invite.js?v=20261201-console"></script>'
+                        if r.get("managed_origin") else "")
         android_filename = android_download_filename(app_dir / "downloads", r)
         android_apk = android_filename == "android.apk"
         android_zip = android_filename == "android.zip"
@@ -1357,6 +1360,7 @@ class Distiller:
       {tags_row}
       <p class="source">{source_host}</p>
       <div id="app-rating" class="app-rating"></div>
+      {managed_info}
     </section>
 
     <section class="hero-panel">

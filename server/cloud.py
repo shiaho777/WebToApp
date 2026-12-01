@@ -55,13 +55,24 @@ def authorize(db, app_id, request):
 @router.post("/apps/{app_id}/cloud/claim")
 def claim(app_id: str, request: Request):
     with main._app_write_lock(app_id), main.cloud_store.transaction() as db:
+        pilot = os.getenv("CLOUD_PILOT_APP", "").strip()
+        if pilot and pilot != app_id:
+            raise HTTPException(404, "Cloud management in pilot")
         edit_proof(app_id, request)
         number = owner_number(request)
         row = db.execute("SELECT owner FROM managers WHERE app=?", (app_id,)).fetchone()
         if row and row[0] != number:
             raise HTTPException(409, "App already managed")
         if not row:
-            if db.execute("SELECT count(*) FROM managers WHERE owner=?", (number,)).fetchone()[0] >= 50:
+            from server.cloud_runtime import budget
+
+            budget(db, "claim:" + main._client_ip(request), 30)
+            if (
+                db.execute(
+                    "SELECT count(*) FROM managers WHERE owner=?", (number,)
+                ).fetchone()[0]
+                >= 50
+            ):
                 raise HTTPException(429, "Managed app limit reached")
             db.execute("INSERT INTO managers(app,owner) VALUES(?,?)", (app_id, number))
             main.cloud_store.log(db, app_id, number, "claim")
@@ -78,9 +89,18 @@ def start_recovery(app_id: str, action: Recovery, request: Request):
     with main.cloud_store.transaction() as db:
         if not db.execute("SELECT 1 FROM managers WHERE app=?", (app_id,)).fetchone():
             raise HTTPException(404, "Unknown managed app")
-        db.execute("INSERT OR REPLACE INTO recoveries VALUES(?,?,?,?)",
-                   (app_id, action.user_num, hashlib.sha256(code.encode()).hexdigest(), int(time.time()) + 900))
-        main.cloud_store.log(db, app_id, action.user_num, "recovery approved: " + action.reason)
+        db.execute(
+            "INSERT OR REPLACE INTO recoveries VALUES(?,?,?,?)",
+            (
+                app_id,
+                action.user_num,
+                hashlib.sha256(code.encode()).hexdigest(),
+                int(time.time()) + 900,
+            ),
+        )
+        main.cloud_store.log(
+            db, app_id, action.user_num, "recovery approved: " + action.reason
+        )
     return {"code": code, "expires_in": 900}
 
 
@@ -88,9 +108,13 @@ def start_recovery(app_id: str, action: Recovery, request: Request):
 def recover(app_id: str, action: Exchange, request: Request):
     number = owner_number(request)
     with main._app_write_lock(app_id), main.cloud_store.transaction() as db:
-        row = db.execute("SELECT * FROM recoveries WHERE app=? AND owner=? AND expires>?",
-                         (app_id, number, int(time.time()))).fetchone()
-        if not row or not secrets.compare_digest(row["proof"], hashlib.sha256(action.code.encode()).hexdigest()):
+        row = db.execute(
+            "SELECT * FROM recoveries WHERE app=? AND owner=? AND expires>?",
+            (app_id, number, int(time.time())),
+        ).fetchone()
+        if not row or not secrets.compare_digest(
+            row["proof"], hashlib.sha256(action.code.encode()).hexdigest()
+        ):
             raise HTTPException(403, "Invalid recovery code")
         recipe = main._load_recipe(app_id)
         recipe["edit_token"] = secrets.token_urlsafe(32)

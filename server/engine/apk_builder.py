@@ -1092,6 +1092,16 @@ public class M extends Activity {
         if (hasFocus) applyImmersiveMode();
     }
 
+    @Override protected void onRestart() {
+        super.onRestart();
+        if (!config.managed || webView == null || webView.getUrl() == null) return;
+        Uri current = Uri.parse(webView.getUrl());
+        Uri entry = Uri.parse(config.url);
+        if (!entry.getAuthority().equals(current.getAuthority()) && pendingFileChoiceCallback == null) {
+            webView.loadUrl(Managed.entry(this, config.url, false));
+        }
+    }
+
     @Override public void onBackPressed() {
         if (webView != null && webView.canGoBack()) webView.goBack();
         else if (config.managed && webView != null && !String.valueOf(webView.getUrl()).startsWith(config.url.split("\\?")[0])) webView.loadUrl(Managed.entry(this,config.url,true));

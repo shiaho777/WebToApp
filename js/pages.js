@@ -2,7 +2,7 @@ window.WtaPages = (() => {
   const screens = Array.from(document.querySelectorAll('[data-screen]'));
   const links = Array.from(document.querySelectorAll('[data-page]'));
   const names = new Set(screens.map(screen => screen.dataset.screen));
-  const titles = { history: 'history.title', market: 'market.title', board: 'board.title', profile: 'profile.title' };
+  const titles = { cloud: 'cloud.manage', history: 'history.title', market: 'market.title', board: 'board.title', profile: 'profile.title' };
   let onChange;
   let page = 'create';
 
