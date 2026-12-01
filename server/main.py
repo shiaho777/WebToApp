@@ -19,6 +19,7 @@ import threading
 import time
 import uuid
 from collections import OrderedDict
+from contextlib import closing
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -34,7 +35,7 @@ from typing import Dict, List, Optional
 
 from server.build_queue import DistillTaskQueue, QueueFullError, distill_app_id
 from server.rate_limit import IPRateLimiter
-from server import config
+from server import config, cloud_releases
 from server import html_site
 from server import pow as pow_gate
 from server.engine.analyzer import SiteAnalyzer
@@ -495,6 +496,11 @@ def _write_updated_app(app_dir: Path, recipe: dict, payload: dict, progress_cb) 
             progress_cb=progress_cb, updating=True,
         )
         _owned_update_recipe(recipe["id"], payload["update_proof"], recipe["source_type"])
+        if recipe.get("managed_origin"):
+            if not _load_recipe(recipe["id"]).get("managed_origin"):
+                cloud_releases.snapshot(cloud_store, APPS_DIR, recipe["id"], app_dir,
+                                        _load_recipe(recipe["id"]), baseline=True)
+            cloud_releases.snapshot(cloud_store, APPS_DIR, recipe["id"], candidate, recipe)
         previous = workspace / "previous"
         app_dir.replace(previous)
         try:
@@ -550,6 +556,13 @@ def _build_distill_response(payload: dict, progress_cb=None) -> dict:
         content_hash=payload.get("content_hash") or previous.get("content_hash"),
     )
     if previous:
+        if cloud_store.managed(app_id):
+            origin = config.public_base_url()
+            if not origin or urlparse(origin).scheme != "https":
+                raise ValueError("Set PUBLIC_BASE_URL to an HTTPS origin for managed apps")
+            if source_type == "html" and urlparse(recipe["url"]).netloc == urlparse(origin).netloc:
+                raise ValueError("Managed HTML requires an isolated site origin")
+            recipe["managed_origin"] = origin.rstrip("/")
         recipe["edit_token"] = previous["edit_token"]
         recipe["android_package_prefix"] = previous.get("android_package_prefix") or config.android_package_prefix()
         next_version = int(previous.get("android_version_code") or 0) + 1
@@ -2269,6 +2282,12 @@ async def serve_download(app_id: str, platform: str):
             recipe = {}
 
     downloads = APPS_DIR / app_id / "downloads"
+    if platform in cloud_releases.FILES and recipe.get("managed_origin"):
+        with closing(cloud_store.connect()) as db:
+            published = cloud_releases.public_release(db, app_id, platform)
+        if published:
+            return RedirectResponse(f"/a/{app_id}/builds/{published['version']}/{platform}", status_code=302)
+        raise HTTPException(404, "No published build for this platform")
     download_type = platform
     if platform == "android":
         artifact = android_download_filename(downloads, recipe)
@@ -2491,5 +2510,8 @@ async def serve_webtoapp(request: Request):
 
 from server.cloud import router as cloud_router
 
+from server.cloud_runtime import router as runtime_router
+
 app.include_router(cloud_router)
+app.include_router(runtime_router)
 app.mount("/", static_frontend, name="static")

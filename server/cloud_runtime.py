@@ -1,0 +1,182 @@
+import hashlib
+import json
+import re
+import secrets
+import time
+from contextlib import closing
+from pathlib import Path
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from server import main
+from server.cloud import authorize, enabled
+from server.cloud_releases import FILES, Platform, Release, fingerprint, matches, release_for
+
+
+router = APIRouter()
+
+
+class CheckIn(BaseModel):
+    platform: Platform
+    version: int = Field(ge=1, le=2147483647)
+    channel: str = Field("", max_length=64)
+
+
+def identity(request):
+    raw = request.headers.get("authorization", "").removeprefix("Bearer ")
+    if not re.fullmatch(r"[a-f0-9]{64}", raw):
+        raise HTTPException(401, "Installation credential required")
+    proof = hashlib.sha256(raw.encode()).hexdigest()
+    return proof[:24], proof
+
+
+def installed(db, app_id, request):
+    device, proof = identity(request)
+    row = db.execute("SELECT * FROM installs WHERE app=? AND device=?", (app_id, device)).fetchone()
+    if not row or not secrets.compare_digest(row["proof"], proof):
+        raise HTTPException(401, "Unknown installation")
+    return row
+
+
+def budget(db, key, limit):
+    day = int(time.time()) // 86400
+    bucket = hashlib.sha256((str(day) + key).encode()).hexdigest()
+    count = db.execute("SELECT uses FROM budgets WHERE bucket=? AND day=?", (bucket, day)).fetchone()
+    if count and count[0] >= limit:
+        raise HTTPException(429, "Daily limit reached")
+    db.execute("INSERT INTO budgets VALUES(?,?,1) ON CONFLICT(bucket,day) DO UPDATE SET uses=uses+1",
+               (bucket, day))
+    db.execute("DELETE FROM budgets WHERE day<?", (day - 1,))
+
+
+def file_path(app_id, platform, version):
+    return main.APPS_DIR / "_releases" / app_id / str(version) / FILES[platform]
+
+
+@router.get("/api/apps/{app_id}/cloud")
+def overview(app_id: str, request: Request):
+    enabled()
+    with closing(main.cloud_store.connect()) as db:
+        owner = authorize(db, app_id, request)
+        builds = db.execute("SELECT * FROM builds WHERE app=? ORDER BY version DESC,platform", (app_id,))
+        releases = db.execute("SELECT * FROM releases WHERE app=? ORDER BY id DESC LIMIT 100", (app_id,))
+        devices = db.execute("SELECT device,platform,version,channel,tag,region,seen FROM installs WHERE app=? ORDER BY seen DESC LIMIT 500", (app_id,))
+        return {"app": app_id, "owner": owner, "builds": list(map(dict, builds)),
+                "releases": list(map(dict, releases)), "devices": list(map(dict, devices))}
+
+
+@router.post("/api/apps/{app_id}/cloud/releases")
+def publish(app_id: str, policy: Release, request: Request, preview: bool = False):
+    enabled()
+    with main._app_write_lock(app_id), main.cloud_store.transaction() as db:
+        owner = authorize(db, app_id, request)
+        if policy.minimum > policy.version or policy.audience.platform not in ("", policy.platform):
+            raise HTTPException(422, "Incompatible update policy")
+        build = db.execute("SELECT * FROM builds WHERE app=? AND platform=? AND version=?",
+                           (app_id, policy.platform, policy.version)).fetchone()
+        path = file_path(app_id, policy.platform, policy.version)
+        if not build or not path.is_file() or build["sha"] != fingerprint(path):
+            raise HTTPException(409, "Verified artifact required")
+        if policy.platform == "android":
+            other = db.execute("SELECT 1 FROM builds WHERE app=? AND platform='android' AND signature<>?",
+                               (app_id, build["signature"])).fetchone()
+            if other or not build["signature"]:
+                raise HTTPException(409, "APK signing identity differs")
+        target = policy.audience.model_dump()
+        devices = db.execute("SELECT * FROM installs WHERE app=? AND platform=?", (app_id, policy.platform))
+        affected = [d["version"] for d in devices if matches(target, d)]
+        impact = {"reachable": len(affected), "required": sum(v < policy.minimum for v in affected)}
+        if preview:
+            return impact
+        budget(db, "release:" + app_id, 100)
+        row = db.execute("INSERT INTO releases(app,platform,version,notes,audience,minimum) VALUES(?,?,?,?,?,?)",
+                         (app_id, policy.platform, policy.version, policy.notes, json.dumps(target), policy.minimum))
+        db.execute("UPDATE builds SET published=1 WHERE app=? AND platform=? AND version=?",
+                   (app_id, policy.platform, policy.version))
+        main.cloud_store.log(db, app_id, owner, "published " + str(row.lastrowid))
+        return {**impact, "release": row.lastrowid}
+
+
+@router.delete("/api/apps/{app_id}/cloud/releases/{release}")
+def withdraw(app_id: str, release: int, request: Request):
+    enabled()
+    with main.cloud_store.transaction() as db:
+        owner = authorize(db, app_id, request)
+        if not db.execute("UPDATE releases SET active=0 WHERE app=? AND id=?", (app_id, release)).rowcount:
+            raise HTTPException(404, "Unknown release")
+        main.cloud_store.log(db, app_id, owner, "withdrawn " + str(release))
+        return {"active": False}
+
+
+@router.delete("/api/apps/{app_id}/cloud/builds/{version}")
+def remove_draft(app_id: str, version: int, request: Request):
+    enabled()
+    with main._app_write_lock(app_id), main.cloud_store.transaction() as db:
+        authorize(db, app_id, request)
+        if db.execute("SELECT 1 FROM releases WHERE app=? AND version=? AND active=1", (app_id, version)).fetchone():
+            raise HTTPException(409, "Version is in use")
+        db.execute("DELETE FROM builds WHERE app=? AND version=?", (app_id, version))
+        main.shutil.rmtree(main.APPS_DIR / "_releases" / app_id / str(version), ignore_errors=True)
+    return {"removed": version}
+
+
+@router.get("/a/{app_id}/builds/{version}/{platform}")
+def artifact(app_id: str, version: int, platform: Platform):
+    with closing(main.cloud_store.connect()) as db:
+        row = db.execute("SELECT published FROM builds WHERE app=? AND platform=? AND version=?",
+                         (app_id, platform, version)).fetchone()
+    path = file_path(app_id, platform, version)
+    if not row or not row[0] or not path.is_file():
+        raise HTTPException(404, "Build unavailable")
+    main.history_store.record_visit(app_id, "download:" + platform)
+    return FileResponse(path, filename=f"{app_id}-{version}-{FILES[platform]}")
+
+
+@router.get("/a/{app_id}/runtime-worker")
+def runtime_worker(app_id: str):
+    return FileResponse(main.ROOT / "js" / "runtime-worker.js", media_type="application/javascript",
+                        headers={"Cache-Control": "no-cache"})
+
+
+@router.get("/a/{app_id}/runtime")
+def runtime_page(app_id: str):
+    if not main.cloud_store.managed(app_id):
+        raise HTTPException(410, "App unavailable")
+    return FileResponse(Path(__file__).with_name("runtime.html"), headers={
+        "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer",
+        "Content-Security-Policy": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'"
+    })
+
+
+@router.post("/api/apps/{app_id}/runtime/check-in")
+def check_in(app_id: str, state: CheckIn, request: Request):
+    device, proof = identity(request)
+    now = int(time.time())
+    recipe = main._load_recipe(app_id)
+    with main.cloud_store.transaction() as db:
+        if not db.execute("SELECT 1 FROM managers WHERE app=?", (app_id,)).fetchone():
+            raise HTTPException(410, "App unavailable")
+        previous = db.execute("SELECT * FROM installs WHERE app=? AND device=?", (app_id, device)).fetchone()
+        if not previous:
+            budget(db, "install:" + main._client_ip(request), 100)
+            budget(db, "install:" + app_id, 5000)
+        elif previous["platform"] != state.platform or previous["proof"] != proof:
+            raise HTTPException(409, "Installation does not match")
+        region = request.headers.get("cf-ipcountry", "") if main._request_is_from_trusted_proxy(request) and main.os.getenv("CLOUD_TRUST_COUNTRY_HEADER") == "1" else ""
+        if not re.fullmatch("[A-Z]{2}", region):
+            region = ""
+        db.execute("INSERT INTO installs(app,device,proof,platform,version,channel,region,first_seen,seen) "
+                   "VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(app,device) DO UPDATE SET version=excluded.version, "
+                   "seen=excluded.seen,region=excluded.region",
+                   (app_id, device, proof, state.platform, state.version, state.channel, region, now, now))
+        row = installed(db, app_id, request)
+        current = release_for(db, app_id, row)
+        update = None
+        if current and current["version"] > state.version and file_path(app_id, state.platform, current["version"]).is_file():
+            update = {"version": current["version"], "notes": current["notes"], "required": state.version < current["minimum"],
+                      "url": f"/a/{app_id}/builds/{current['version']}/{state.platform}", "id": current["id"]}
+        return {"device": device, "target": recipe["url"], "name": recipe.get("name") or app_id,
+                "update": update, "valid_until": now + 86400}
+

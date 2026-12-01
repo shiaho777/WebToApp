@@ -116,6 +116,7 @@ def retire(app_id: str, request: Request):
             raise HTTPException(409, "Confirm the application ID")
         if not main._purge_app_fully([app_id]):
             raise HTTPException(503, "Could not retire app")
+        main.shutil.rmtree(main.APPS_DIR / "_releases" / app_id, ignore_errors=True)
         db.execute("DELETE FROM managers WHERE app=?", (app_id,))
         main.cloud_store.log(db, app_id, number, "retired")
     return {"retired": True}

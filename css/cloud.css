@@ -1,0 +1,5 @@
+.cloud-runtime { min-height: 95svh; display: grid; place-items: center; padding: 1.25rem; }
+.cloud-card { width: min(100%, 37rem); padding: clamp(1.3rem, 4vw, 2.8rem); border: 1px solid var(--line); border-radius: 1.4rem; background: var(--surface); }
+.cloud-card h1 { font-family: var(--font-display, Georgia, serif); overflow-wrap: anywhere; }
+.cloud-card p { color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cloud-card .btn-primary, .cloud-card .btn-secondary { margin: .35rem .4rem .35rem 0; }

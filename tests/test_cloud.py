@@ -56,3 +56,39 @@ def test_claim_retention_recovery_and_retirement(managed, monkeypatch):
     assert client.delete(url).status_code == 409
     assert client.delete(url, headers={"x-confirm-retire":app.name}).status_code == 200
     assert not app.exists()
+
+
+def test_releases_keep_drafts_out_of_downloads(managed):
+    from server.cloud_releases import snapshot
+    client, app = managed
+    url = "/api/apps/testapp/cloud"
+    assert client.post(url + "/claim").is_success
+    recipe = main._load_recipe(app.name)
+    artifacts = app / "downloads"
+    artifacts.mkdir()
+    current = artifacts / "windows.zip"
+    current.write_bytes(b"baseline")
+    snapshot(main.cloud_store, app.parent, app.name, app, recipe, baseline=True)
+    current.unlink()
+    current.write_bytes(b"new")
+    recipe.update(managed_origin="https://example.org", android_version_code=2)
+    (app / "recipe.json").write_text(json.dumps(recipe))
+    snapshot(main.cloud_store, app.parent, app.name, app, recipe)
+    assert client.get("/a/testapp/download/windows").content == b"baseline"
+    assert client.get("/a/testapp/builds/2/windows").status_code == 404
+    where = "/api/apps/testapp/runtime/check-in"
+    headers = {"Authorization": "Bearer " + "a"*64}
+    state = {"platform": "windows", "version": 1}
+    assert client.post(where, json=state).status_code == 401
+    instance = client.post(where, json=state, headers=headers).json()
+    policy = {"platform":"windows", "notes":"Update", "version":2, "minimum":2,
+              "audience":{"device":instance["device"]}}
+    assert client.post(url + "/releases?preview=true", json=policy).json()["required"] == 1
+    release = client.post(url + "/releases", json=policy).json()["release"]
+    answer = client.post(where, json=state, headers=headers).json()["update"]
+    assert answer["required"]
+    assert client.get(answer["url"]).content == b"new"
+    assert client.get("/a/testapp/download/windows").content == b"baseline"
+    assert client.post(where, json=state, headers={"Authorization":"Bearer "+"b"*64}).json()["update"] is None
+    assert client.delete(url + f"/releases/{release}").is_success
+    assert client.post(where, json=state, headers=headers).json()["update"] is None
