@@ -525,6 +525,6 @@
   }
 }
 
-@media (min-width: 370px) and (max-width: 560px) {
+@media (min-width: 430px) and (max-width: 560px) {
   .logo span { display: inline; }
 }
