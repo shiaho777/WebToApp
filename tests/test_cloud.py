@@ -293,3 +293,15 @@ def test_channels_diagnostics_site_tickets_and_signed_offline_policy(managed):
         ).status_code
         == 403
     )
+
+
+def test_ntfy_registration_accepts_only_unifiedpush_topics(monkeypatch):
+    from server.cloud_messages import endpoint_allowed
+
+    monkeypatch.setenv("CLOUD_PUSH_HOSTS", "ntfy.sh")
+    endpoint = "https://ntfy.sh/upC48R2x5fQh6A"
+    assert endpoint_allowed(endpoint + "?up=1")
+    assert endpoint_allowed(endpoint)
+    assert not endpoint_allowed(endpoint + "?up=1&other=1")
+    assert not endpoint_allowed(endpoint.replace("ntfy.sh", "example.org"))
+    assert not endpoint_allowed(endpoint.replace("/up", "/up/"))

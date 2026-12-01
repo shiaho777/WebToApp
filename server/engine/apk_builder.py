@@ -1152,7 +1152,10 @@ MANIFEST_XML = """<?xml version="1.0" encoding="utf-8"?>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="unifiedpush"/></intent></queries>
+    <queries>
+        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="unifiedpush"/></intent>
+        <intent><action android:name="org.unifiedpush.android.distributor.REGISTER"/></intent>
+    </queries>
     <application android:label="{name}" android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">
         <service android:name="w.Managed$WakeService" android:exported="true">

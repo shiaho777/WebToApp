@@ -2,6 +2,7 @@ import asyncio
 import base64
 import json
 import os
+import re
 import time
 from typing import Literal
 from urllib.parse import urlparse
@@ -176,8 +177,8 @@ def endpoint_allowed(value):
         parsed.scheme == "https"
         and parsed.netloc == parsed.hostname
         and parsed.hostname in {h.strip() for h in allowed}
-        and parsed.path.startswith("/up")
-        and not parsed.query
+        and re.fullmatch(r"/up[A-Za-z0-9_-]{8,128}", parsed.path) is not None
+        and parsed.query in ("", "up=1")
         and not parsed.fragment
     )
 

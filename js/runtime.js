@@ -198,10 +198,19 @@
       }
       element("p", t("device") + " · " + policy.device);
       if (platform === "android" && window.WebToApp) {
-        button(policy.subscribed ? t("pushOff") : t("pushOn"), () => {
+        button(policy.subscribed ? t("pushOff") : t("pushOn"), async () => {
           location.href = policy.subscribed
             ? "wta-cloud:disable"
             : "wta-cloud:enable";
+          for (let attempt = 0; attempt < 12; attempt++) {
+            await new Promise((resolve) => setTimeout(resolve, 2000));
+            const next = await api("check-in", { platform, version });
+            if (next.subscribed !== policy.subscribed) {
+              show(next);
+              return;
+            }
+          }
+          await refresh();
         });
       }
       button(t("openApp"), () => enter(policy, offline), true);
