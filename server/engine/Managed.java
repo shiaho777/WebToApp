@@ -2,6 +2,8 @@ package w;
 
 import android.app.*;
 import android.content.*;
+import android.content.pm.ResolveInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.util.Base64;
@@ -15,6 +17,7 @@ import java.security.*;
 import java.security.interfaces.ECPublicKey;
 import java.security.spec.*;
 import java.util.Arrays;
+import java.util.List;
 import javax.crypto.*;
 import javax.crypto.spec.*;
 
@@ -75,8 +78,34 @@ public final class Managed {
             a.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},LINK);
             return;
         }
-        try { a.startActivityForResult(new Intent(Intent.ACTION_VIEW,Uri.parse("unifiedpush://link")), LINK); }
-        catch(ActivityNotFoundException e) {Toast.makeText(a,"UnifiedPush distributor required · 请先安装 UnifiedPush 分发器",Toast.LENGTH_LONG).show();}
+        Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse("unifiedpush://link"));
+        PackageManager manager = a.getPackageManager();
+        List<ResolveInfo> providers = manager.queryIntentActivities(link, PackageManager.MATCH_DEFAULT_ONLY);
+        if (providers.isEmpty()) {
+            Toast.makeText(a,"UnifiedPush distributor required · 请先安装 UnifiedPush 分发器",Toast.LENGTH_LONG).show();
+            return;
+        }
+        ResolveInfo preferred = manager.resolveActivity(link, PackageManager.MATCH_DEFAULT_ONLY);
+        for (ResolveInfo provider : providers) {
+            if (providers.size() == 1 || (preferred != null && provider.activityInfo.packageName.equals(preferred.activityInfo.packageName))) {
+                select(a, provider);
+                return;
+            }
+        }
+        String[] names = new String[providers.size()];
+        for (int i = 0; i < names.length; i++) names[i] = providers.get(i).loadLabel(manager).toString();
+        new AlertDialog.Builder(a).setTitle("UnifiedPush").setItems(names, new DialogInterface.OnClickListener() {
+            public void onClick(DialogInterface dialog, int index) { select(a, providers.get(index)); }
+        }).show();
+    }
+
+    static void select(Activity a, ResolveInfo provider) {
+        String pkg = provider.activityInfo.packageName;
+        Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse("unifiedpush://link"))
+            .setClassName(pkg, provider.activityInfo.name);
+        prefs(a).edit().putString("linking", pkg).apply();
+        try { a.startActivityForResult(link, LINK); }
+        catch (ActivityNotFoundException e) { prefs(a).edit().remove("linking").apply(); }
     }
 
     static void broadcast(Context c,String action,String id) {
@@ -96,10 +125,14 @@ public final class Managed {
     }
 
     static void result(Activity a,int result,Intent data) {
-        if(result!=Activity.RESULT_OK || data==null)return;
+        String selected = prefs(a).getString("linking", "");
+        prefs(a).edit().remove("linking").apply();
+        if(result!=Activity.RESULT_OK || data==null || selected.isEmpty())return;
         PendingIntent pi=data.getParcelableExtra("pi");
-        if(pi==null || pi.getCreatorPackage()==null)return;
-        prefs(a).edit().putString("distributor",pi.getCreatorPackage()).apply();
+        if(pi==null)return;
+        String creator = pi.getCreatorPackage();
+        if(creator!=null && !creator.equals(selected))return;
+        prefs(a).edit().putString("distributor",selected).apply();
         broadcast(a,"REGISTER",null);
     }
 
