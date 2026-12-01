@@ -13,7 +13,11 @@ func ps(script string, extra ...string) error {
 	cmd.Env = append(os.Environ(), "WTA_ID="+cfg.App, "WTA_NAME="+cfg.Name, "WTA_BIN="+executable, "WTA_ROOT="+root)
 	cmd.Env = append(cmd.Env, extra...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
-	return cmd.Run()
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("Windows shell: %w: %s", err, out)
+	}
+	return nil
 }
 func registerApp() error {
 	return ps(`$id='WebToApp.'+$env:WTA_ID

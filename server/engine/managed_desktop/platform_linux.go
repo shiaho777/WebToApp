@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -57,7 +58,10 @@ func notify(m Message) error {
 		return exec.Command("notify-send", append(args, "--", m.Title, m.Body)...).Run()
 	}
 	cmd := exec.Command("notify-send", append(args, "--action=default=Open", "--", m.Title, m.Body)...)
-	out, err := cmd.Output()
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("notify-send: %w: %s", err, strings.TrimSpace(string(out)))
+	}
 	if err == nil && strings.TrimSpace(string(out)) == "default" {
 		call("receipt", map[string]any{"notice": m.ID, "state": "opened"}, nil)
 		openApp(true)

@@ -49,6 +49,7 @@ jobs:
 
   native-notifications:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -70,4 +71,5 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y dunst libnotify-bin xvfb dbus-x11
-          xvfb-run -a dbus-run-session -- sh -c 'dunst >/tmp/dunst.log 2>&1 & go test -v -timeout 90s .'
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          xvfb-run -a dbus-run-session -- sh -ec 'dunst >/tmp/dunst.log 2>&1 & gdbus wait --session --timeout 15 org.freedesktop.Notifications && go test -v -timeout 90s . || { cat /tmp/dunst.log; exit 1; }'
