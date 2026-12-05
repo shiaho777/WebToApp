@@ -389,6 +389,7 @@ R('pt', {
     'err.taskSubmitFailed': 'Falha ao enviar a tarefa',
     'err.taskMissing': 'Tarefa não encontrada ou expirada',
     'err.generateTimeout': 'Tempo de geração esgotado, tente novamente',
+    'err.network': 'Conexão interrompida, tente novamente',
     'err.generateRetry': 'Falha ao gerar, tente novamente: {msg}',
     'err.regenerateRetry': 'Falha ao regerar, tente novamente',
     'err.copyManual': 'Falha ao copiar, copie o link manualmente',

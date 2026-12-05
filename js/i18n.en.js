@@ -413,6 +413,7 @@ R('en', {
     'err.taskSubmitFailed': 'Task submission failed',
     'err.taskMissing': 'Task not found or expired',
     'err.generateTimeout': 'Generation timed out, please retry',
+    'err.network': 'Network interrupted, please retry',
     'err.generateRetry': 'Generation failed, please retry: {msg}',
     'err.regenerateRetry': 'Regeneration failed, please retry',
     'err.copyManual': 'Copy failed, please copy the link manually',

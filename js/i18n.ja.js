@@ -389,6 +389,7 @@ R('ja', {
     'err.taskSubmitFailed': 'タスクの送信に失敗しました',
     'err.taskMissing': 'タスクが存在しないか期限切れです',
     'err.generateTimeout': '生成がタイムアウトしました。再試行してください',
+    'err.network': 'ネットワークが切断されました。再試行してください',
     'err.generateRetry': '生成に失敗しました。再試行してください: {msg}',
     'err.regenerateRetry': '再生成に失敗しました。再試行してください',
     'err.copyManual': 'コピーに失敗しました。手動でリンクをコピーしてください',

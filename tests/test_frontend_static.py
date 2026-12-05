@@ -739,7 +739,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261201-workspace", self.html)
-        self.assertIn("js/app.v5.js?v=20261201-home-market", self.html)
+        self.assertIn("js/app.v5.js?v=20261206-net1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

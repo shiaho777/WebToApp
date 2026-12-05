@@ -389,6 +389,7 @@ R('de', {
     'err.taskSubmitFailed': 'Übermittlung der Aufgabe fehlgeschlagen',
     'err.taskMissing': 'Aufgabe nicht gefunden oder abgelaufen',
     'err.generateTimeout': 'Zeitüberschreitung bei der Generierung, bitte erneut versuchen',
+    'err.network': 'Verbindung unterbrochen, bitte erneut versuchen',
     'err.generateRetry': 'Generierung fehlgeschlagen, bitte erneut versuchen: {msg}',
     'err.regenerateRetry': 'Neugenerierung fehlgeschlagen, bitte erneut versuchen',
     'err.copyManual': 'Kopieren fehlgeschlagen, bitte Link manuell kopieren',

@@ -139,16 +139,29 @@
     });
   }
 
-  async function solve() {
-    var res;
-    try {
-      res = await fetch('/api/pow/challenge');
-    } catch (_e) {
-      return null;
+  var CHALLENGE_ATTEMPTS = 3;
+
+  async function fetchChallenge() {
+    for (var attempt = 1; attempt <= CHALLENGE_ATTEMPTS; attempt++) {
+      if (attempt > 1) {
+        await new Promise(function (resolve) { setTimeout(resolve, 400 * (attempt - 1)); });
+      }
+      try {
+        var res = await fetch('/api/pow/challenge');
+        if (!res.ok) continue;
+        var data = await res.json().catch(function () { return null; });
+        if (data && data.challenge && data.bits) return data;
+      } catch (_e) {
+        // A dropped challenge fetch must not silently become "no PoW", or the
+        // build goes out without proof-of-work and earns a confusing 428.
+      }
     }
-    if (!res.ok) return null;
-    var data = await res.json().catch(function () { return null; });
-    if (!data || !data.challenge || !data.bits) return null;
+    return null;
+  }
+
+  async function solve() {
+    var data = await fetchChallenge();
+    if (!data) return null;
     var maxAttempts = Math.min(1 << Math.min(data.bits + 4, 26), 8000000);
     var solution = await solveInWorker(data.challenge, data.bits, maxAttempts);
     if (solution === undefined) {
