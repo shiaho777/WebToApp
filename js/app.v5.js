@@ -1474,6 +1474,16 @@
     renderPendingBuilds();
   });
 
+  // A rejected fetch() carries only the browser's raw "Failed to fetch", which
+  // tells the user nothing about what to do next.
+  async function postBuild(url, init) {
+    try {
+      return await fetch(url, init);
+    } catch (_error) {
+      throw new Error(t('err.network'));
+    }
+  }
+
   async function runBuildRequest() {
     const options = {};
     const versionName = sanitizeAndroidVersionName(androidVersionNameInput.value);
@@ -1517,13 +1527,13 @@
       if (formFile) form.append('file', formFile, formFile.name);
       const fields = { name: formName, color: formColor, options: JSON.stringify(options), ...buildDefaults, ...updateCredentials, ...powFields };
       for (const [name, value] of Object.entries(fields)) form.append(name, value);
-      submitRes = await fetch('/api/distill/html', {
+      submitRes = await postBuild('/api/distill/html', {
         method: 'POST',
         headers: apiUploadHeaders(),
         body: form,
       });
     } else {
-      submitRes = await fetch('/api/distill', {
+      submitRes = await postBuild('/api/distill', {
         method: 'POST',
         headers: apiHeaders(),
         body: JSON.stringify(Object.assign({

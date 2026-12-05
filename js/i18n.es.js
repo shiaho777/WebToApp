@@ -389,6 +389,7 @@ R('es', {
     'err.taskSubmitFailed': 'Error al enviar la tarea',
     'err.taskMissing': 'Tarea no encontrada o caducada',
     'err.generateTimeout': 'Tiempo de generación agotado, inténtalo de nuevo',
+    'err.network': 'Conexión interrumpida, inténtalo de nuevo',
     'err.generateRetry': 'Error al generar, inténtalo de nuevo: {msg}',
     'err.regenerateRetry': 'Error al regenerar, inténtalo de nuevo',
     'err.copyManual': 'Error al copiar, copia el enlace manualmente',

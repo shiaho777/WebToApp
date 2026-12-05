@@ -389,6 +389,7 @@ R('fr', {
     'err.taskSubmitFailed': 'Échec de l\u2019envoi de la tâche',
     'err.taskMissing': 'Tâche introuvable ou expirée',
     'err.generateTimeout': 'Délai de génération dépassé, veuillez réessayer',
+    'err.network': 'Connexion interrompue, veuillez réessayer',
     'err.generateRetry': 'Échec de la génération, veuillez réessayer : {msg}',
     'err.regenerateRetry': 'Échec de la régénération, veuillez réessayer',
     'err.copyManual': 'Échec de la copie, copiez le lien manuellement',

@@ -413,6 +413,7 @@ R('zh', {
     'err.taskSubmitFailed': '任务提交失败',
     'err.taskMissing': '任务不存在或已过期',
     'err.generateTimeout': '生成超时，请重试',
+    'err.network': '网络中断，请重试',
     'err.generateRetry': '生成失败，请重试: {msg}',
     'err.regenerateRetry': '重新生成失败，请重试',
     'err.copyManual': '复制失败，请手动复制链接',

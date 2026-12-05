@@ -403,6 +403,7 @@ R('ko', {
     'err.taskSubmitFailed': '작업 제출 실패',
     'err.taskMissing': '작업을 찾을 수 없거나 만료됨',
     'err.generateTimeout': '생성 시간이 초과되었습니다. 다시 시도하세요',
+    'err.network': '네트워크 연결이 끊겼습니다. 다시 시도하세요',
     'err.generateRetry': '생성 실패, 다시 시도하세요: {msg}',
     'err.regenerateRetry': '재생성 실패, 다시 시도하세요',
     'err.copyManual': '복사 실패, 링크를 직접 복사하세요',
