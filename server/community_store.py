@@ -613,8 +613,9 @@ class CommunityStore:
                     (limit + 1, offset),
                 ).fetchall()
             has_more = len(rows) > limit
+            rows = rows[:limit]
             items = []
-            for row in rows[:limit]:
+            for row in rows:
                 item = {
                     "id": row["id"],
                     "tag": row["tag"],
@@ -624,10 +625,25 @@ class CommunityStore:
                 }
                 item.update(self._board_author(row, viewer_fp))
                 item.update(self._board_like_info_locked("topic", row["id"], viewer_fp))
-                item["reply_count"] = self._conn.execute(
-                    "SELECT COUNT(*) FROM board_replies WHERE topic_id = ?", (row["id"],)
-                ).fetchone()[0]
                 items.append(item)
+            # The list used to ship reply_count with no replies, so the board
+            # showed "1 reply" above an empty thread and replies were unreadable
+            # (#317). One query for the whole page keeps that from going N+1.
+            replies_by_topic = {}
+            if items:
+                placeholders = ",".join("?" * len(items))
+                reply_rows = self._conn.execute(
+                    f"""SELECT r.*, p.user_num, p.name, p.avatar FROM board_replies r
+                        LEFT JOIN profiles p ON p.fp = r.fp
+                        WHERE r.topic_id IN ({placeholders}) ORDER BY r.id""",
+                    [item["id"] for item in items],
+                ).fetchall()
+                for reply_row in reply_rows:
+                    replies_by_topic.setdefault(reply_row["topic_id"], []).append(
+                        self._board_reply_row_to_dict(reply_row, viewer_fp))
+            for item in items:
+                item["replies"] = replies_by_topic.get(item["id"], [])
+                item["reply_count"] = len(item["replies"])
             return {"items": items, "total": int(total), "limit": limit,
                     "offset": offset, "has_more": has_more}
 
