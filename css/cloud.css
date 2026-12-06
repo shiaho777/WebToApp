@@ -2,7 +2,7 @@
   min-height: 95svh;
   display: grid;
   place-items: center;
-  padding: 1.25rem;
+  padding: var(--space-5);
 }
 .cloud-card {
   width: min(100%, 37rem);
@@ -12,11 +12,11 @@
   background: var(--surface);
 }
 .cloud-card h1 {
-  font-family: var(--font-display, Georgia, serif);
+  font-family: var(--font-serif);
   overflow-wrap: anywhere;
 }
 .cloud-card p {
-  color: var(--ink-2);
+  color: var(--ink-soft);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -28,13 +28,13 @@
 #cloud-console {
   max-width: 70rem;
   margin: clamp(1.5rem, 5vw, 4rem) auto;
-  padding: 0 1rem;
+  padding: 0 var(--space-4);
 }
 .cloud-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.7rem 1.3rem;
+  gap: var(--space-3) var(--space-5);
 }
 .cloud-head h1 {
   flex: 1 1 60%;
@@ -44,7 +44,7 @@
 }
 .cloud-head a {
   color: var(--ink-faint);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 .cloud-head a:last-child {
   order: 3;
@@ -64,7 +64,7 @@
   border-bottom: 2px solid transparent;
   background: none;
   color: var(--ink-faint);
-  padding: 0.75rem 0.9rem;
+  padding: var(--space-3) var(--space-4);
   font: inherit;
   cursor: pointer;
 }
@@ -76,15 +76,15 @@
 .cloud-compose {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: 0.8rem;
+  gap: var(--space-3);
 }
 .cloud-compose {
   grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  gap: 1.5rem;
+  gap: var(--space-5);
 }
 .cloud-body {
   display: grid;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 .cloud-box,
 .cloud-metric {
@@ -113,15 +113,15 @@
 }
 .cloud-field {
   display: grid;
-  gap: 0.32rem;
+  gap: var(--space-1);
   margin: 0.55rem 0;
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 :is(.cloud-box, .cloud-card) :is(input, select, textarea),
 .cloud-box > textarea {
   box-sizing: border-box;
   width: 100%;
-  padding: 0.65rem 0.8rem;
+  padding: var(--space-3) var(--space-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   color: var(--ink);
@@ -136,10 +136,10 @@
 }
 .cloud-item {
   display: flex;
-  gap: 0.5rem 0.9rem;
+  gap: var(--space-2) var(--space-4);
   align-items: center;
   flex-wrap: wrap;
-  padding: 0.7rem 0;
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
@@ -155,7 +155,7 @@
   align-self: start;
   background: var(--paper-deep);
   border-radius: var(--radius-lg);
-  padding: 1rem;
+  padding: var(--space-4);
   overflow-wrap: anywhere;
 }
 .cloud-sample strong,
@@ -170,15 +170,15 @@
 }
 .cloud-audience {
   margin: 0.8rem 0;
-  padding: 0.7rem 0;
+  padding: var(--space-3) 0;
   border-block: 1px solid var(--line);
 }
 .cloud-region {
   display: grid;
   grid-template-columns: minmax(6rem, auto) 1fr 3rem;
   align-items: center;
-  gap: 1rem;
-  padding: 0.4rem;
+  gap: var(--space-4);
+  padding: var(--space-2);
 }
 .cloud-region meter {
   width: 100%;
@@ -195,14 +195,14 @@
 .cloud-scroll :is(th, td) {
   text-align: start;
   border-bottom: 1px solid var(--line);
-  padding: 0.6rem;
+  padding: var(--space-3);
 }
 .cloud-status:not([hidden]),
 .cloud-preview:not(:empty) {
   display: block;
   border-inline-start: 3px solid var(--accent);
   margin: 0.9rem 0;
-  padding: 0.45rem 0.8rem;
+  padding: var(--space-2) var(--space-3);
 }
 .cloud-card p {
   color: var(--ink-soft);
@@ -215,6 +215,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .cloud-metric {
-    padding: 0.7rem;
+    padding: var(--space-3);
   }
 }

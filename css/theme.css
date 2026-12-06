@@ -21,6 +21,7 @@
   --ink-muted: #8a7a64;
   --line: rgba(var(--ink-rgb), 0.1);
   --line-strong: rgba(var(--ink-rgb), 0.16);
+  --line-emphasis: rgba(var(--ink-rgb), 0.32);
   --accent: rgb(var(--accent-rgb));
   --accent-warm: #a85c3a;
   --accent-text: #8a4b2d;
@@ -45,6 +46,20 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
+  /* Type scale. Every step is a whole pixel at a 16px root, so text never
+     lands on a fractional size the eye cannot tell apart from its neighbour.
+     New sizes belong on this ladder. */
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.625rem;
+  --text-3xl: 2.25rem;
+  /* Spacing scale. Layout values come from here; only badge and chip padding
+     is allowed below 4px, via --space-0. */
+  --space-0: 2px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -84,6 +99,7 @@
   --ink-muted: #929fb0;
   --line: rgba(var(--ink-rgb), 0.13);
   --line-strong: rgba(var(--ink-rgb), 0.22);
+  --line-emphasis: rgba(var(--ink-rgb), 0.32);
   --accent: rgb(var(--accent-rgb));
   --accent-warm: #a5bfdc;
   --accent-text: #b1cae9;
@@ -122,11 +138,11 @@
 :root[data-theme="dark"] :is(#lang-select, #dl-lang) {
   background-color: rgba(var(--surface-rgb), 0.72);
   background-image: var(--select-chevron);
-  border-color: rgba(var(--ink-rgb), 0.16);
+  border-color: var(--line-strong);
 }
 
 :root[data-theme="dark"] :is(#lang-select, #dl-lang):hover {
-  border-color: rgba(var(--ink-rgb), 0.32);
+  border-color: var(--line-emphasis);
 }
 
 :root[data-theme="dark"] :is(#lang-select, #dl-lang):focus-visible {
@@ -135,7 +151,7 @@
 }
 
 :root[data-theme="dark"] :where(#nav, .page > .nav, .download-page .hero-panel) {
-  border-color: rgba(var(--ink-rgb), 0.08);
+  border-color: var(--line);
 }
 
 :root[data-theme="dark"] .download-page .hero-panel {
@@ -147,7 +163,7 @@
 }
 
 :root[data-theme="dark"] .download-page .action:hover {
-  border-color: rgba(var(--ink-rgb), 0.3);
+  border-color: var(--line-emphasis);
 }
 
 :root[data-theme="dark"] .download-page .meta-chip-tag {
@@ -205,9 +221,9 @@
   inset-block-start: calc(100% + 8px);
   inset-inline-end: 0;
   display: grid;
-  gap: 2px;
+  gap: var(--space-1);
   min-width: 10rem;
-  padding: 6px;
+  padding: var(--space-2);
   border: 1px solid var(--line-strong);
   border-radius: 10px;
   background: var(--paper-strong);
@@ -218,15 +234,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-4);
   min-height: 40px;
-  padding: 4px 10px;
+  padding: var(--space-1) var(--space-3);
   border: 0;
   border-radius: 6px;
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: var(--text-md);
   text-align: start;
   white-space: nowrap;
   cursor: pointer;

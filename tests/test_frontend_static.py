@@ -738,7 +738,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("promise.catch(function () {})", self.html)
 
     def test_streaming_assets_are_cache_busted(self):
-        self.assertIn("css/style.css?v=20261201-workspace", self.html)
+        self.assertIn("css/style.css?v=20261206-scale1", self.html)
         self.assertIn("js/app.v5.js?v=20261206-net1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
@@ -836,6 +836,73 @@ class ServiceWorkerTests(unittest.TestCase):
     def test_page_registers_the_worker_without_http_cache(self):
         self.assertIn("navigator.serviceWorker.register('/WebToApp/sw.js'", self.html)
         self.assertIn("updateViaCache: 'none'", self.html)
+
+
+class TypeAndSpacingScaleTests(unittest.TestCase):
+    """Keeps sizes on the theme.css ladders (issue #291).
+
+    The page looked unpolished because nothing forced values onto the scale:
+    40+ arbitrary font sizes landed on fractional pixels the eye cannot tell
+    apart, and gaps and paddings sat off the 4px grid. These guards stop the
+    scale from eroding again as features are added.
+    """
+
+    TYPE_STEPS_REM = ("0.6875", "0.75", "0.8125", "0.875", "1", "1.25", "1.625", "2.25")
+
+    def setUp(self):
+        self.files = sorted((ROOT / "css").glob("*.css"))
+        self.stripped = re.sub(
+            r"/\*[\s\S]*?\*/", "",
+            "\n".join(path.read_text(encoding="utf-8") for path in self.files),
+        )
+
+    def test_type_scale_steps_are_whole_pixels(self):
+        for step in self.TYPE_STEPS_REM:
+            self.assertEqual(float(step) * 16, int(float(step) * 16), step)
+
+    def test_theme_declares_every_scale_step(self):
+        theme = _read("css/theme.css")
+        for name in ("2xs", "xs", "sm", "md", "lg", "xl", "2xl", "3xl"):
+            self.assertRegex(theme, rf"--text-{name}:\s*[^;]+;")
+        for name in range(0, 9):
+            self.assertRegex(theme, rf"--space-{name}:\s*[^;]+;")
+
+    def test_font_sizes_use_the_scale(self):
+        """Absolute sizes must be a token, a fluid clamp() or a relative em."""
+        relative_em = re.compile(r"[\d.]+em")  # not rem: 0.83rem ends in "em" too
+        offenders = [
+            match.group(1).strip()
+            for match in re.finditer(r"font-size:\s*([^;{}]+);", self.stripped)
+            if not match.group(1).strip().startswith(("var(", "clamp(", "calc("))
+            and not relative_em.fullmatch(match.group(1).strip())
+        ]
+        self.assertEqual(offenders, [], "font-size must use --text-*, clamp() or em")
+
+    def test_gap_and_padding_use_the_scale(self):
+        """Layout spacing must be a token; only clamp()/calc() may stay fluid."""
+        pattern = re.compile(r"(?<![-\w])(?:gap|row-gap|column-gap|padding(?:-[\w-]+)?)\s*:\s*([^;{}]+);")
+        allowed = re.compile(r"(?:0|var\(--space-\d+\))(?: (?:0|var\(--space-\d+\)))*")
+        offenders = [
+            match.group(1).strip()
+            for match in pattern.finditer(self.stripped)
+            if not match.group(1).strip().startswith(("var(", "clamp(", "calc("))
+            and not allowed.fullmatch(match.group(1).strip())
+        ]
+        self.assertEqual(offenders, [], "gap/padding must use --space-*, clamp() or calc()")
+
+    def test_border_colors_use_the_line_tokens(self):
+        pattern = re.compile(r"(?<![-\w])(?:border(?:-[\w-]+)?|outline-color)\s*:\s*([^;{}]+);")
+        offenders = [
+            match.group(1).strip()
+            for match in pattern.finditer(self.stripped)
+            if "rgba(var(--ink-rgb)" in match.group(1)
+        ]
+        self.assertEqual(offenders, [], "borders must use --line / --line-strong / --line-emphasis")
+
+    def test_every_custom_property_is_defined_across_all_stylesheets(self):
+        used = set(re.findall(r"var\(\s*(--[\w-]+)", self.stripped))
+        defined = set(re.findall(r"(--[\w-]+)\s*:", self.stripped))
+        self.assertEqual(sorted(used - defined), [])
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@
   flex: none;
   border-radius: 999px;
   color: var(--ink);
-  border: 1px solid rgba(var(--ink-rgb), 0.16);
+  border: 1px solid var(--line-strong);
   background-color: rgba(var(--surface-rgb), 0.72);
   cursor: pointer;
   padding: 0;
@@ -16,7 +16,7 @@
 }
 
 .profile-btn:hover {
-  border-color: rgba(var(--ink-rgb), 0.32);
+  border-color: var(--line-emphasis);
   color: var(--accent);
 }
 
@@ -29,7 +29,7 @@
 .profile-head {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .profile-avatar-wrap {
@@ -38,7 +38,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .profile-avatar {
@@ -46,7 +46,7 @@
   height: 72px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid rgba(var(--ink-rgb), 0.16);
+  border: 1px solid var(--line-strong);
 }
 
 .profile-avatar-fallback {
@@ -55,16 +55,16 @@
   justify-content: center;
   background: var(--paper-sunk);
   color: var(--ink-muted);
-  font-size: 1.6rem;
+  font-size: var(--text-2xl);
   font-weight: 600;
 }
 
 .avatar-upload-btn {
-  border: 1px solid rgba(var(--ink-rgb), 0.16);
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   background: rgba(var(--surface-rgb), 0.8);
-  font-size: 0.72rem;
-  padding: 3px 10px;
+  font-size: var(--text-2xs);
+  padding: var(--space-1) var(--space-3);
   cursor: pointer;
   color: var(--ink);
 }
@@ -76,11 +76,11 @@
 .profile-name-row {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .profile-name-view {
-  font-size: 1.3rem;
+  font-size: var(--text-xl);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -89,7 +89,7 @@
 
 .profile-num {
   color: var(--ink-faint);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -97,12 +97,12 @@
 .profile-joined {
   margin-top: 4px;
   color: var(--ink-faint);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
 }
 
 .profile-bio {
   margin-top: 14px;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   line-height: 1.7;
   color: rgba(var(--ink-rgb), 0.72);
   word-break: break-word;
@@ -110,7 +110,7 @@
 
 .profile-bio code {
   background: rgba(var(--ink-rgb), 0.07);
-  padding: 1px 5px;
+  padding: var(--space-0) var(--space-1);
   border-radius: 4px;
   font-size: 0.85em;
 }
@@ -122,22 +122,22 @@
 .profile-msg {
   min-height: 1.1em;
   margin: 8px 0 0;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   color: var(--accent);
 }
 
 .profile-edit {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   margin-top: 12px;
 }
 
 .profile-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  font-size: 0.82rem;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
   font-weight: 600;
   color: rgba(var(--ink-rgb), 0.68);
 }
@@ -146,8 +146,8 @@
 .profile-field textarea {
   font: inherit;
   font-weight: 400;
-  padding: 9px 12px;
-  border: 1px solid rgba(var(--ink-rgb), 0.16);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
@@ -155,28 +155,28 @@
 
 .profile-edit-actions {
   display: flex;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .profile-save {
-  padding: 8px 20px;
+  padding: var(--space-2) var(--space-5);
   border: none;
   border-radius: 8px;
   background: var(--ink);
   color: var(--on-ink);
-  font-size: 0.88rem;
+  font-size: var(--text-md);
   font-weight: 500;
   cursor: pointer;
 }
 
 .profile-cancel,
 .profile-edit-btn {
-  padding: 8px 16px;
-  border: 1px solid rgba(var(--ink-rgb), 0.16);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   background: transparent;
   color: var(--ink);
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   cursor: pointer;
 }
 
@@ -191,21 +191,21 @@
 .profile-apps {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   margin-top: 10px;
 }
 
 .profile-app {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid rgba(var(--ink-rgb), 0.08);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink);
   text-decoration: none;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
@@ -227,7 +227,7 @@
 .profile-app-vis {
   margin-left: auto;
   font-style: normal;
-  font-size: 0.72rem;
+  font-size: var(--text-2xs);
   font-weight: 600;
   color: var(--ink-faint);
   text-transform: uppercase;
@@ -236,7 +236,7 @@
 
 .profile-apps-empty {
   color: var(--ink-faint);
-  font-size: 0.86rem;
+  font-size: var(--text-md);
 }
 
 [data-screen][hidden] {
@@ -246,8 +246,8 @@
 .workspace-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
+  gap: var(--space-1);
+  padding: var(--space-1);
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--paper-deep);
@@ -260,7 +260,7 @@
   padding-inline: clamp(10px, 1.4vw, 22px);
   border-radius: 10px;
   color: var(--ink-soft);
-  font-size: .875rem;
+  font-size: var(--text-md);
   font-weight: 550;
   text-align: center;
   line-height: 1.2;
@@ -314,19 +314,19 @@
 
 .platform-overview summary {
   width: fit-content;
-  padding-block: 5px;
+  padding-block: var(--space-1);
   color: var(--accent-text);
-  font-size: .875rem;
+  font-size: var(--text-md);
   cursor: pointer;
 }
 
 .platform-overview .platform-list {
   margin-top: 6px;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .platform-overview .platform-list li {
-  padding: 6px 10px;
+  padding: var(--space-2) var(--space-3);
 }
 
 .create-source .hero-form {
@@ -348,15 +348,15 @@
 
 .hero-stats {
   justify-content: flex-start;
-  gap: 10px clamp(18px, 4vw, 48px);
+  gap: var(--space-3) clamp(18px, 4vw, 48px);
   width: 100%;
   margin: clamp(16px, 2.5vw, 30px) 0 0;
-  padding-block: 10px;
+  padding-block: var(--space-3);
   border-block: 1px solid var(--line);
 }
 
 #hero:has(+ #workspace:not(.hidden)) {
-  padding-block: 28px;
+  padding-block: var(--space-6);
 }
 
 #hero:has(+ #workspace:not(.hidden)) :is(.platform-overview, .hero-points, .hero-stats, .subtitle) {
@@ -368,7 +368,7 @@
 }
 
 #hero:has(+ #workspace:not(.hidden)) h1 {
-  font-size: 2rem;
+  font-size: var(--text-3xl);
 }
 
 #hero:has(+ #workspace:not(.hidden)) .hero-form {
@@ -408,12 +408,12 @@
 }
 
 .section-panel .section-tools {
-  padding-block: 14px;
+  padding-block: var(--space-4);
   border-block: 1px solid var(--line);
 }
 
 .section-panel .section-body {
-  padding: 20px 0;
+  padding: var(--space-5) 0;
 }
 
 .section-panel .market-tabs {
@@ -429,7 +429,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 24px;
+  gap: var(--space-3) var(--space-5);
 }
 
 #market-section .page-heading {
@@ -441,7 +441,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 12px;
+  gap: var(--space-1) var(--space-3);
 }
 
 .market-heading .market-count {
@@ -449,7 +449,7 @@
 }
 
 #market-section .section-body {
-  padding-top: 14px;
+  padding-top: var(--space-4);
 }
 
 #market-section .section-tools {
@@ -498,8 +498,8 @@
   #nav {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 10px;
-    padding-block: 10px;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
   }
 
   #market-section { scroll-margin-top: 122px; }
@@ -518,16 +518,16 @@
 
   .create-source #distill-btn {
     min-height: 44px;
-    padding-inline: 12px;
+    padding-inline: var(--space-3);
   }
 
   .create-layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: var(--space-4);
   }
 
   #hero {
-    padding-top: 20px;
+    padding-top: var(--space-5);
   }
 
   #hero h1 {
@@ -536,21 +536,21 @@
 
   .workspace-nav {
     width: 100%;
-    gap: 2px;
+    gap: var(--space-1);
   }
 
   .workspace-nav a {
     flex: 1;
     min-width: 0;
-    padding: 5px 3px;
-    font-size: .82rem;
+    padding: var(--space-1) var(--space-1);
+    font-size: var(--text-sm);
     overflow-wrap: anywhere;
   }
 
   .hero-stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--space-2);
   }
 
   .hero-stats .stat {
