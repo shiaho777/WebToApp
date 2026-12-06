@@ -49,16 +49,29 @@ button {
 }
 
 #nav {
+  --nav-gutter: clamp(22px, 4vw, 52px);
+  /* The content is a centred 1232px column; the nav has to share its edges or
+     the pill reads as floating off to one side (issue #309). */
+  --nav-edge: max(var(--nav-gutter), calc((100% - 1232px) / 2 + var(--nav-gutter)));
   position: sticky;
   top: 0;
   z-index: 20;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  padding: var(--space-4) clamp(22px, 4vw, 52px);
+  gap: var(--space-3);
+  padding: var(--space-4) var(--nav-edge);
   background: var(--paper);
   border-bottom: 1px solid var(--line);
   transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#nav > .logo {
+  justify-self: start;
+}
+
+#nav > .nav-actions {
+  justify-self: end;
 }
 
 #nav.is-scrolled {
@@ -1554,7 +1567,7 @@ section {
   display: none !important;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
   .workspace-grid {
     grid-template-columns: 1fr;
   }

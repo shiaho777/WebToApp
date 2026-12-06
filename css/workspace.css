@@ -524,9 +524,19 @@
 
 #market-section .section-head {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-5);
+  gap: var(--space-3);
+  text-align: center;
+}
+
+/* The header used to be a left/right split that fought the centred hero above
+   it; every row now sits on the same midline (issue #309). */
+#market-section .section-head-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
 #market-section .page-heading {
@@ -538,6 +548,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
+  justify-content: center;
   gap: var(--space-1) var(--space-3);
 }
 
@@ -545,13 +556,30 @@
   margin: 0;
 }
 
+#market-section .section-sub {
+  margin-inline: auto;
+}
+
 #market-section .section-body {
   padding-top: var(--space-4);
 }
 
 #market-section .section-tools {
+  justify-content: center;
   padding: 0;
   border: 0;
+}
+
+#market-section .market-tabs {
+  justify-content: center;
+}
+
+@media (max-width: 720px) {
+  /* Centred flex items are unreachable once they overflow, so a phone scrolls
+     the tag row from its first tab instead. */
+  #market-section .market-tabs {
+    justify-content: flex-start;
+  }
 }
 
 #market-section .market-grid {
@@ -591,9 +619,8 @@
   outline: none;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
   #nav {
-    display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-3);
     padding-block: var(--space-3);
@@ -660,18 +687,29 @@
   }
 }
 
-@media (min-width: 1101px) {
+@media (min-width: 1181px) {
   .workspace-grid {
     grid-template-columns: minmax(0, 1.45fr) minmax(280px, .75fr);
   }
 }
 
-.empty-create, #history-retry, #market-reset {
+.empty-create, #history-retry {
   margin-top: 12px;
 }
 
 .empty-create[hidden], #market-reset[hidden] {
   display: none;
+}
+
+/* Sits in the tool row beside the selects, so it matches their height. */
+#market-section #market-reset {
+  min-height: 38px;
+}
+
+@media (max-width: 720px) {
+  #market-section #market-reset {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 560px) {

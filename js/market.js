@@ -5,6 +5,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
   const marketSortSelect = document.getElementById('market-sort');
   const marketLanguageSelect = document.getElementById('market-language');
   const marketCount = document.getElementById('market-count');
+  const marketResetBtn = document.getElementById('market-reset');
   let marketSearchTimer = null;
   let marketRequestSeq = 0;
   let marketAbort = null;
@@ -23,6 +24,17 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
     }
   }
 
+  function marketFiltering() {
+    const activeTag = document.querySelector('.market-tab.active');
+    return !!marketSearchInput.value.trim()
+      || !!(activeTag && activeTag.dataset.marketTag)
+      || !!(marketLanguageSelect && marketLanguageSelect.value);
+  }
+
+  function syncMarketReset() {
+    if (marketResetBtn) marketResetBtn.hidden = !marketFiltering();
+  }
+
   function renderMarket(items, append, animate = false) {
     const list = Array.isArray(items) ? items : [];
     lastMarketItems = append ? lastMarketItems.concat(list) : list;
@@ -30,11 +42,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
     marketEmpty.classList.toggle('hidden', lastMarketItems.length > 0);
     const emptyText = marketEmpty.querySelector('p');
     if (emptyText) {
-      const activeTag = document.querySelector('.market-tab.active');
-      const filtering = !!marketSearchInput.value.trim()
-        || !!(activeTag && activeTag.dataset.marketTag)
-        || !!(marketLanguageSelect && marketLanguageSelect.value);
-      document.getElementById('market-reset').hidden = !filtering;
+      const filtering = marketFiltering();
       const key = !lastMarketItems.length && filtering ? 'market.noMatches' : 'market.empty';
       emptyText.setAttribute('data-i18n', key);
       emptyText.textContent = t(key);
@@ -123,6 +131,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
     const append = options.append === true;
     const activeTab = document.querySelector('.market-tab.active');
     const tag = activeTab ? activeTab.dataset.marketTag : '';
+    syncMarketReset();
     const params = new URLSearchParams();
     if (tag) params.set('tag', tag);
     if (marketSearchInput.value.trim()) params.set('search', marketSearchInput.value.trim());
@@ -217,12 +226,23 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
   });
 
   marketSearchInput.addEventListener('input', () => {
+    syncMarketReset();
     if (marketSearchTimer) clearTimeout(marketSearchTimer);
     marketSearchTimer = setTimeout(() => loadMarket({ animate: true }), 250);
   });
 
   marketSortSelect.addEventListener('change', () => loadMarket({ animate: true }));
   if (marketLanguageSelect) marketLanguageSelect.addEventListener('change', () => loadMarket({ animate: true }));
+  if (marketResetBtn) {
+    // It used to be a bare anchor inside the empty state with no handler, so
+    // "Clear filters" did nothing at all (issue #309).
+    marketResetBtn.addEventListener('click', () => {
+      marketSearchInput.value = '';
+      if (marketLanguageSelect) marketLanguageSelect.value = '';
+      selectMarketTab(marketTabs[0]);
+      loadMarket({ animate: true });
+    });
+  }
   if (marketRetryBtn) marketRetryBtn.addEventListener('click', () => loadMarket());
   if (marketLoadMoreBtn) marketLoadMoreBtn.addEventListener('click', () => loadMarket({ append: true, animate: true }));
   if (marketLoadMoreBtn && 'IntersectionObserver' in window) {
