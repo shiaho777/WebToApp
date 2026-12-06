@@ -816,12 +816,24 @@ class Distiller:
     def _normalize_uploaded_icon(self, raw_bytes):
         try:
             with Image.open(io.BytesIO(raw_bytes)) as image:
-                image = ImageOps.exif_transpose(image).convert("RGBA")
-                image.thumbnail((512, 512), Image.Resampling.LANCZOS)
+                frame = ImageOps.exif_transpose(image).convert("RGBA")
+                # Cover the square rather than fit inside it. thumbnail() only
+                # ever shrinks, so a 32px upload stayed 32px and was pasted into
+                # the middle of a clear 512px canvas — 0.4% of the tile, which
+                # every platform then masks down to a dot in an empty square
+                # (issue #313). Centre-cropping a wide picture is the same
+                # trade-off every app-icon pipeline makes.
+                scale = max(512 / frame.width, 512 / frame.height)
+                covered = frame.resize(
+                    (max(1, round(frame.width * scale)), max(1, round(frame.height * scale))),
+                    Image.Resampling.LANCZOS,
+                )
                 canvas = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-                x = (512 - image.width) // 2
-                y = (512 - image.height) // 2
-                canvas.paste(image, (x, y), image)
+                canvas.paste(
+                    covered,
+                    ((512 - covered.width) // 2, (512 - covered.height) // 2),
+                    covered,
+                )
                 out = io.BytesIO()
                 canvas.save(out, format="PNG")
                 return out.getvalue()

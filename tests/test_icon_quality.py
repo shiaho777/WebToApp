@@ -105,3 +105,63 @@ class SolidIconTests(unittest.TestCase):
             self.assertFalse((flat / "icon.png").exists())
             self.assertFalse((flat / "page.html").exists())
             self.assertTrue((real / "icon.png").exists())
+
+
+def _opaque(width, height):
+    """A full-bleed picture: every pixel is opaque, so the ink bbox is the canvas."""
+    image = Image.new("RGBA", (width, height), (10, 10, 10, 255))
+    pixels = image.load()
+    for y in range(0, height, max(1, height // 8)):
+        for x in range(0, width, max(1, width // 8)):
+            pixels[x, y] = (255, 200, 0, 255)
+    buf = io.BytesIO()
+    image.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _ink_share(png_bytes):
+    with Image.open(io.BytesIO(png_bytes)) as image:
+        frame = image.convert("RGBA")
+        bbox = frame.getbbox()
+    if not bbox:
+        return 0.0
+    return ((bbox[2] - bbox[0]) * (bbox[3] - bbox[1])) / (frame.width * frame.height)
+
+
+class UploadedIconFillsCanvasTests(unittest.TestCase):
+    """An uploaded icon must fill the square, not sit as a dot inside it (#313)."""
+
+    def setUp(self):
+        self.distiller = Distiller()
+
+    def test_small_upload_is_scaled_up_to_the_full_square(self):
+        # thumbnail() only shrinks, so a 32px upload used to stay 32px and get
+        # pasted into the middle of a clear 512px canvas — 0.4% of the tile.
+        for size in (16, 32, 64, 128):
+            with self.subTest(size=size):
+                out = self.distiller._normalize_uploaded_icon(_opaque(size, size))
+                self.assertEqual(Image.open(io.BytesIO(out)).size, (512, 512))
+                self.assertAlmostEqual(_ink_share(out), 1.0, places=3)
+
+    def test_square_upload_at_or_above_the_canvas_is_unchanged_in_coverage(self):
+        for size in (512, 1024):
+            with self.subTest(size=size):
+                out = self.distiller._normalize_uploaded_icon(_opaque(size, size))
+                self.assertEqual(Image.open(io.BytesIO(out)).size, (512, 512))
+                self.assertAlmostEqual(_ink_share(out), 1.0, places=3)
+
+    def test_wide_and_tall_uploads_are_centre_cropped_with_no_clear_bars(self):
+        for width, height in ((800, 200), (200, 800)):
+            with self.subTest(size=(width, height)):
+                out = self.distiller._normalize_uploaded_icon(_opaque(width, height))
+                self.assertEqual(Image.open(io.BytesIO(out)).size, (512, 512))
+                self.assertAlmostEqual(_ink_share(out), 1.0, places=3)
+
+    def test_full_bleed_icon_is_not_mistaken_for_a_flat_one(self):
+        # The gate skips fully transparent pixels, so it already judged the
+        # picture itself; a full-bleed resize must not change that verdict.
+        out = self.distiller._normalize_uploaded_icon(_opaque(32, 32))
+        self.assertFalse(is_unusable_icon(out))
+
+    def test_undecodable_upload_still_returns_none(self):
+        self.assertIsNone(self.distiller._normalize_uploaded_icon(b"not an image at all"))
