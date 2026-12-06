@@ -607,6 +607,21 @@ class HomeHistoryMarketRedesignTests(unittest.TestCase):
         self.assertIn("const visible = visibleHistoryItems();", self.js)
         self.assertIn("visible.every((entry) => historySelected.has(entry.app_id || ''))", self.js)
 
+    def test_history_is_a_centred_column_of_cards(self):
+        for marker in ('id="history-stats"', 'data-history-vis="public"', 'data-history-vis="private"'):
+            self.assertIn(marker, self.html)
+        for marker in ("renderHistoryStats", "historyVisibility", "app-row-desc", "app-row-tags"):
+            self.assertIn(marker, self.js + self.css)
+        self.assertRegex(self.css, r"#history-section\s*\{[^}]*margin-inline:\s*auto")
+        # The card carries what the market card carries: description, tags, rating.
+        self.assertIn("item.description", self.js)
+        self.assertIn("market-card-rating", self.js)
+        self.assertIn("_decorate_ratings(items)", self.server)
+        for lang in LANGS:
+            block = _read(f"js/i18n.{lang}.js")
+            self.assertIn("'history.statPublic'", block, lang)
+            self.assertIn("'history.filterLabel'", block, lang)
+
     def test_market_has_load_more_pagination(self):
         self.assertIn('id="market-load-more"', self.html)
         self.assertIn("marketHasMore", self.js)
@@ -739,7 +754,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261206-center1", self.html)
-        self.assertIn("js/app.v5.js?v=20261206-net1", self.html)
+        self.assertIn("js/app.v5.js?v=20261206-myapps1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

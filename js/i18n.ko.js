@@ -463,6 +463,8 @@ R('ko', {
     'hero.pointPlatforms': '한 번 빌드로 다섯 설치 파일',
     'hero.pointSize': '킬로바이트 크기 패키지',
     'history.searchPlaceholder': '내 앱 검색',
+    'history.statPublic': '공개',
+    'history.filterLabel': '공개 범위로 필터',
     'history.sortLabel': '앱 정렬',
     'history.sortNewest': '최신순',
     'history.sortVisits': '방문 많은 순',

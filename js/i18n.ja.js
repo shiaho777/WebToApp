@@ -456,6 +456,8 @@ R('ja', {
     'hero.pointSize': '数十KBの軽量パッケージ',
     'history.sub': 'この端末に保存されています。開く・共有・再生成ができます。',
     'history.searchPlaceholder': 'アプリを検索',
+    'history.statPublic': '公開',
+    'history.filterLabel': '公開範囲で絞り込み',
     'history.sortLabel': '並び替え',
     'history.sortNewest': '新しい順',
     'history.sortVisits': 'アクセス順',

@@ -384,6 +384,7 @@ def _decorate_ratings(items) -> None:
 def _history_payload(request: Request) -> dict:
     items = history_store.list_history(_device_fingerprint(request), APPS_DIR)
     _decorate_icon_reviews(items)
+    _decorate_ratings(items)
     return {"items": items}
 
 
