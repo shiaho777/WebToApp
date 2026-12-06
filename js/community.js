@@ -17,7 +17,7 @@
 
   var STRINGS = {
     en: {
-      creator: 'Creator', moreApps: 'More from this creator', anonymous: 'Anonymous',
+      creator: 'Creator', moreApps: 'More from this creator',
       joined: 'Joined', comments: 'Comments', noComments: 'No comments yet — be the first.',
       writeComment: 'Write a comment…', yourRating: 'Rating', optional: 'optional',
       submit: 'Post', postFailed: 'Post failed — try again.', del: 'Delete',
@@ -29,7 +29,7 @@
       reportFailed: 'Report failed — try again later.'
     },
     zh: {
-      creator: '作者', moreApps: 'TA 的其他应用', anonymous: '匿名用户',
+      creator: '作者', moreApps: 'TA 的其他应用',
       joined: '加入于', comments: '评论', noComments: '还没有评论，来抢沙发。',
       writeComment: '写下你的评论…', yourRating: '评分', optional: '可选',
       submit: '发布', postFailed: '发布失败，请重试。', del: '删除',
@@ -41,7 +41,7 @@
       reportFailed: '举报失败，请稍后再试。'
     },
     ja: {
-      creator: '作者', moreApps: 'この作者の他のアプリ', anonymous: '匿名',
+      creator: '作者', moreApps: 'この作者の他のアプリ',
       joined: '登録', comments: 'コメント', noComments: 'まだコメントはありません。',
       writeComment: 'コメントを書く…', yourRating: '評価', optional: '任意',
       submit: '投稿', postFailed: '投稿に失敗しました。', del: '削除',
@@ -53,7 +53,7 @@
       reportFailed: '報告に失敗しました。後でもう一度お試しください。'
     },
     ar: {
-      creator: 'المنشئ', moreApps: 'تطبيقات أخرى من نفس المنشئ', anonymous: 'مجهول',
+      creator: 'المنشئ', moreApps: 'تطبيقات أخرى من نفس المنشئ',
       joined: 'انضم', comments: 'التعليقات', noComments: 'لا توجد تعليقات بعد.',
       writeComment: 'اكتب تعليقاً…', yourRating: 'التقييم', optional: 'اختياري',
       submit: 'نشر', postFailed: 'فشل النشر، حاول مجدداً.', del: 'حذف',
@@ -65,7 +65,7 @@
       reportFailed: 'فشل إرسال البلاغ — حاول لاحقاً.'
     },
     ru: {
-      creator: 'Автор', moreApps: 'Другие приложения автора', anonymous: 'Аноним',
+      creator: 'Автор', moreApps: 'Другие приложения автора',
       joined: 'С нами с', comments: 'Комментарии', noComments: 'Комментариев пока нет.',
       writeComment: 'Написать комментарий…', yourRating: 'Оценка', optional: 'необязательно',
       submit: 'Отправить', postFailed: 'Не удалось отправить.', del: 'Удалить',
@@ -77,7 +77,7 @@
       reportFailed: 'Не удалось отправить жалобу — попробуйте позже.'
     },
     es: {
-      creator: 'Autor', moreApps: 'Más apps de este autor', anonymous: 'Anónimo',
+      creator: 'Autor', moreApps: 'Más apps de este autor',
       joined: 'Desde', comments: 'Comentarios', noComments: 'Aún no hay comentarios.',
       writeComment: 'Escribe un comentario…', yourRating: 'Valoración', optional: 'opcional',
       submit: 'Publicar', postFailed: 'Error al publicar.', del: 'Eliminar',
@@ -89,7 +89,7 @@
       reportFailed: 'Error al enviar el reporte — inténtalo más tarde.'
     },
     pt: {
-      creator: 'Autor', moreApps: 'Mais apps deste autor', anonymous: 'Anônimo',
+      creator: 'Autor', moreApps: 'Mais apps deste autor',
       joined: 'Desde', comments: 'Comentários', noComments: 'Ainda não há comentários.',
       writeComment: 'Escreva um comentário…', yourRating: 'Avaliação', optional: 'opcional',
       submit: 'Publicar', postFailed: 'Falha ao publicar.', del: 'Excluir',
@@ -101,7 +101,7 @@
       reportFailed: 'Falha ao enviar a denúncia — tente mais tarde.'
     },
     fr: {
-      creator: 'Auteur', moreApps: 'Autres apps de cet auteur', anonymous: 'Anonyme',
+      creator: 'Auteur', moreApps: 'Autres apps de cet auteur',
       joined: 'Depuis', comments: 'Commentaires', noComments: 'Pas encore de commentaires.',
       writeComment: 'Écrire un commentaire…', yourRating: 'Note', optional: 'optionnel',
       submit: 'Publier', postFailed: 'Échec de la publication.', del: 'Supprimer',
@@ -113,7 +113,7 @@
       reportFailed: 'Échec du signalement — réessayez plus tard.'
     },
     de: {
-      creator: 'Autor', moreApps: 'Weitere Apps dieses Autors', anonymous: 'Anonym',
+      creator: 'Autor', moreApps: 'Weitere Apps dieses Autors',
       joined: 'Seit', comments: 'Kommentare', noComments: 'Noch keine Kommentare.',
       writeComment: 'Kommentar schreiben…', yourRating: 'Bewertung', optional: 'optional',
       submit: 'Senden', postFailed: 'Senden fehlgeschlagen.', del: 'Löschen',
@@ -125,7 +125,7 @@
       reportFailed: 'Meldung fehlgeschlagen — versuche es später erneut.'
     },
     ko: {
-      creator: '제작자', moreApps: '이 제작자의 다른 앱', anonymous: '익명',
+      creator: '제작자', moreApps: '이 제작자의 다른 앱',
       joined: '가입', comments: '댓글', noComments: '아직 댓글이 없습니다. 첫 댓글을 남겨 보세요.',
       writeComment: '댓글을 입력하세요…', yourRating: '평점', optional: '선택',
       submit: '게시', postFailed: '게시 실패, 다시 시도하세요.', del: '삭제',
@@ -185,9 +185,8 @@
     if (profile && profile.avatar_url) {
       return '<img class="' + cls + '" src="' + esc(profile.avatar_url) + '" alt="" loading="lazy">';
     }
-    var label = '#';
-    if (profile && profile.name) label = profile.name.charAt(0).toUpperCase();
-    else if (profile && profile.user_num) label = '#' + profile.user_num;
+    // One character only: the whole "#3672" overflowed the 46px circle.
+    var label = (profile && profile.name ? profile.name : '#').charAt(0).toUpperCase();
     return '<span class="' + cls + ' avatar-fallback" aria-hidden="true">' + esc(label) + '</span>';
   }
 
@@ -219,13 +218,18 @@
     if (!box) return;
     if (!c) { box.innerHTML = ''; box.parentNode.style.display = 'none'; return; }
     box.parentNode.style.display = '';
-    var name = c.name || (t('anonymous') + ' #' + c.user_num);
+    // An unnamed creator used to render "匿名用户 #3672" and then the number
+    // again, so the page showed #3672 three times. Show the number once, the
+    // same way the market and the board do.
+    var named = !!c.name;
+    var name = named ? c.name : '#' + c.user_num;
     box.innerHTML =
       '<a class="creator-head" href="' + profileLink(c.user_num) + '">' +
         avatarHtml(c, 'creator-avatar') +
         '<span class="creator-meta">' +
           '<span class="creator-label">' + esc(t('creator')) + '</span>' +
-          '<span class="creator-name">' + esc(name) + ' <em class="creator-num">#' + c.user_num + '</em></span>' +
+          '<span class="creator-name">' + esc(name) +
+            (named ? ' <em class="creator-num">#' + c.user_num + '</em>' : '') + '</span>' +
         '</span></a>' +
       (c.bio_md ? '<div class="creator-bio">' + window.wtaMd(c.bio_md) + '</div>' : '');
   }
@@ -254,11 +258,13 @@
     }
     list.innerHTML = items.map(function (cm) {
       var prof = { user_num: cm.user_num, name: cm.name, avatar_url: cm.avatar_url };
-      var name = cm.name || (t('anonymous') + ' #' + cm.user_num);
+      var named = !!cm.name;
+      var name = named ? cm.name : '#' + cm.user_num;
       return '<div class="comment" data-cid="' + cm.id + '">' +
         '<div class="comment-head">' +
         '<a class="comment-head-link" href="' + profileLink(cm.user_num) + '">' + avatarHtml(prof, 'comment-avatar') +
-        '<span class="comment-who"><b>' + esc(name) + '</b> <em class="creator-num">#' + cm.user_num + '</em>' +
+        '<span class="comment-who"><b>' + esc(name) + '</b>' +
+        (named ? ' <em class="creator-num">#' + cm.user_num + '</em>' : '') +
         (cm.rating ? ' ' + starsHtml(cm.rating) : '') +
         '</span></a>' +
         '<span class="comment-when">' + esc(fmtDate(cm.created_at)) + '</span>' +
