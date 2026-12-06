@@ -650,7 +650,10 @@ class HistoryStore:
 
     def public_snapshots(self, app_ids: List[str], apps_dir: Optional[Path] = None) -> List[dict]:
         """Snapshots for the given app ids restricted to public apps — used by
-        the community endpoints for 'more from this creator'."""
+        the community endpoints for 'more from this creator' and the public
+        profile page. Visit/download totals come from the same LEFT JOIN the
+        market listing uses, so a profile card can show what a market card
+        shows."""
         ids = [str(a) for a in app_ids if a]
         if not ids:
             return []
@@ -658,13 +661,26 @@ class HistoryStore:
         with self._lock:
             self._flush_visits_locked()
             rows = self._conn.execute(
-                f"SELECT * FROM apps WHERE visibility = 'public' AND app_id IN ({placeholders})",
+                f"""
+                SELECT a.*,
+                       COALESCE(v.total, 0) AS visit_total,
+                       COALESCE((
+                           SELECT SUM(CAST(j.value AS INTEGER))
+                           FROM json_each(COALESCE(v.downloads_json, '{{}}')) AS j
+                           WHERE j.type IN ('integer', 'real')
+                       ), 0) AS download_total
+                FROM apps AS a
+                LEFT JOIN visits AS v ON v.app_id = a.app_id
+                WHERE a.visibility = 'public' AND a.app_id IN ({placeholders})
+                """,
                 ids,
             ).fetchall()
             items = []
             for row in rows:
                 snapshot = self._app_row_to_snapshot(row)
                 snapshot["created_at"] = row["created_at"]
+                snapshot["visit_count"] = int(row["visit_total"] or 0)
+                snapshot["download_count"] = int(row["download_total"] or 0)
                 if apps_dir is not None:
                     icon_path = Path(apps_dir) / row["app_id"] / "icon.png"
                     snapshot["icon_url"] = f"/a/{row['app_id']}/icon.png" if icon_path.exists() else None

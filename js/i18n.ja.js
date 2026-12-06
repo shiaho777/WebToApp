@@ -420,6 +420,10 @@ R('ja', {
     'profile.name_taken': 'その名前は使われています',
     'profile.invalid_name': '名前は2〜20文字：英数字・中文・_・-',
     'profile.publicView': '公開ページ',
+    'profile.statApps': 'アプリ',
+    'profile.statVisits': '閲覧',
+    'profile.statDownloads': 'ダウンロード',
+    'profile.statRating': '評価',
     'market.ratings': '{n} 件の評価',
     'market.noRatings': '評価なし'
   });

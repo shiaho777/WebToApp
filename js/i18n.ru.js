@@ -420,6 +420,10 @@ R('ru', {
     'profile.name_taken': 'Имя уже занято',
     'profile.invalid_name': 'Имя: 2–20 символов, буквы/цифры/中文/_/-',
     'profile.publicView': 'Публичная страница',
+    'profile.statApps': 'Приложения',
+    'profile.statVisits': 'Посещения',
+    'profile.statDownloads': 'Скачивания',
+    'profile.statRating': 'Рейтинг',
     'market.ratings': 'оценок: {n}',
     'market.noRatings': 'Нет оценок'
   });

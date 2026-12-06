@@ -444,6 +444,10 @@ R('zh', {
     'profile.name_taken': '这个名字已被占用',
     'profile.invalid_name': '名称需 2-20 位：中英文、数字、_ 或 -',
     'profile.publicView': '公开主页',
+    'profile.statApps': '应用',
+    'profile.statVisits': '浏览',
+    'profile.statDownloads': '下载',
+    'profile.statRating': '评分',
     'market.ratings': '{n} 条评分',
     'market.noRatings': '暂无评分'
   });
