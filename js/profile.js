@@ -1,4 +1,4 @@
-window.WtaProfile = function ({ t, locale, escapeHtml, takePrefetch, apiHeaders, notify }) {
+window.WtaProfile = function ({ t, locale, relTime, languageLabel, escapeHtml, takePrefetch, apiHeaders, notify }) {
   const page = document.getElementById('profile-page');
   const profileBtnAvatar = document.getElementById('profile-btn-avatar');
   const profileBtnIcon = document.getElementById('profile-btn-icon');
@@ -19,6 +19,10 @@ window.WtaProfile = function ({ t, locale, escapeHtml, takePrefetch, apiHeaders,
   const profileEditBtn = document.getElementById('profile-edit-btn');
   const profileAppsLabel = document.getElementById('profile-apps-label');
   const profileAppsEl = document.getElementById('profile-apps');
+  const profileAppsCount = document.getElementById('profile-apps-count');
+  const profileAppsSort = document.getElementById('profile-apps-sort');
+  const profileStatsEl = document.getElementById('profile-stats');
+  const profileCopyLink = document.getElementById('profile-copy-link');
   const PROFILE_CACHE_KEY = 'webtoapp-profile-v1';
   let profileSelfNum = null;
   let profileLoadSeq = 0;
@@ -62,21 +66,105 @@ window.WtaProfile = function ({ t, locale, escapeHtml, takePrefetch, apiHeaders,
     }
   }
 
-  function profileRenderApps(apps, mine) {
+  function profileHostOf(item) {
+    try {
+      return new URL(item.target_url || '').hostname.replace(/^www\./, '');
+    } catch (_err) {
+      return String(item.target_url || '');
+    }
+  }
+
+  function profileSorted(apps) {
+    const list = (Array.isArray(apps) ? apps : []).slice();
+    const mode = profileAppsSort ? profileAppsSort.value : 'newest';
+    if (mode === 'downloads') {
+      list.sort((a, b) => Number(b.download_count || 0) - Number(a.download_count || 0));
+    } else if (mode === 'visits') {
+      list.sort((a, b) => Number(b.visit_count || 0) - Number(a.visit_count || 0));
+    } else {
+      list.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+    }
+    return list;
+  }
+
+  function profileRenderStats(apps) {
     const list = Array.isArray(apps) ? apps : [];
-    profileAppsEl.innerHTML = list.length
-      ? list.map((a) => {
-          const path = a.public_path || `/a/${a.app_id}`;
-          const icon = a.icon_url
-            ? `<img src="${escapeHtml(a.icon_url)}" alt="" loading="lazy">`
-            : '<span class="profile-app-dot"></span>';
-          const visKey = a.visibility === 'private' ? 'publish.linkOnly'
-            : a.visibility === 'public' ? 'history.visibilityPublic' : '';
-          const vis = mine && visKey
-            ? `<em class="profile-app-vis">${escapeHtml(t(visKey))}</em>` : '';
-          return `<a class="profile-app" href="${escapeHtml(path)}" target="_blank" rel="noopener noreferrer">${icon}<span>${escapeHtml(a.name || a.app_id)}</span>${vis}</a>`;
-        }).join('')
-      : `<p class="profile-apps-empty">${escapeHtml(t('profile.noApps'))}</p>`;
+    const visits = list.reduce((sum, a) => sum + Number(a.visit_count || 0), 0);
+    const downloads = list.reduce((sum, a) => sum + Number(a.download_count || 0), 0);
+    const rated = list.filter((a) => Number(a.rating_count || 0) > 0);
+    const ratingCount = rated.reduce((sum, a) => sum + Number(a.rating_count || 0), 0);
+    const ratingAvg = ratingCount
+      ? (rated.reduce((sum, a) => sum + Number(a.rating_avg || 0) * Number(a.rating_count || 0), 0) / ratingCount).toFixed(1)
+      : '—';
+    const tiles = [
+      [t('profile.statApps'), list.length.toLocaleString(locale())],
+      [t('profile.statVisits'), visits.toLocaleString(locale())],
+      [t('profile.statDownloads'), downloads.toLocaleString(locale())],
+      [t('profile.statRating'), ratingAvg],
+    ];
+    profileStatsEl.innerHTML = tiles.map(([label, value]) => `
+      <div class="profile-stat">
+        <dt>${escapeHtml(label)}</dt>
+        <dd>${escapeHtml(value)}</dd>
+      </div>`).join('');
+  }
+
+  function profileRenderApps(apps, mine) {
+    const list = profileSorted(apps);
+    profileAppsCount.textContent = list.length
+      ? t('market.count', { n: list.length.toLocaleString(locale()) })
+      : '';
+    if (!list.length) {
+      profileAppsEl.innerHTML = `<p class="profile-apps-empty">${escapeHtml(t('profile.noApps'))}</p>`;
+      return;
+    }
+    profileAppsEl.innerHTML = list.map((a) => {
+      const name = a.name || a.app_id;
+      const path = a.public_path || `/a/${a.app_id}`;
+      const icon = a.icon_url
+        ? `<img src="${escapeHtml(a.icon_url)}" alt="" loading="lazy" decoding="async">`
+        : `<span class="market-card-letter" aria-hidden="true">${escapeHtml(String(name).charAt(0).toUpperCase())}</span>`;
+      const ratingHtml = Number(a.rating_count || 0) > 0
+        ? `<span class="market-card-rating"><span class="market-star">★</span>${Number(a.rating_avg).toFixed(1)}<span class="market-rating-cnt">(${Number(a.rating_count).toLocaleString(locale())})</span></span>`
+        : `<span class="market-card-rating is-empty"><span class="market-star market-star-off">★</span><span class="market-rating-cnt">${escapeHtml(t('market.noRatings'))}</span></span>`;
+      const tagChips = (Array.isArray(a.tags) ? a.tags.slice(0, 4) : [])
+        .map((tag) => `<span class="market-tag">${escapeHtml(tag)}</span>`).join('');
+      const langChip = `<span class="market-tag market-lang">${escapeHtml(languageLabel(a.language_category || 'und'))}</span>`;
+      const visKey = a.visibility === 'private' ? 'publish.linkOnly'
+        : a.visibility === 'public' ? 'history.visibilityPublic' : '';
+      const vis = mine && visKey
+        ? `<span class="profile-app-vis">${escapeHtml(t(visKey))}</span>` : '';
+      const published = relTime(a.created_at || a.updated_at || '');
+      const visits = Number(a.visit_count || 0).toLocaleString(locale());
+      const downloads = Number(a.download_count || 0).toLocaleString(locale());
+      return `
+        <article class="market-card profile-app-card">
+          <div class="market-card-head">
+            <div class="market-card-icon">${icon}</div>
+            <div class="market-card-heading">
+              <h3 class="market-card-name" title="${escapeHtml(name)}">${escapeHtml(name)}</h3>
+              <p class="market-card-host">${escapeHtml(profileHostOf(a))}</p>
+            </div>
+            ${ratingHtml}
+          </div>
+          ${a.description ? `<p class="market-card-desc">${escapeHtml(a.description)}</p>` : ''}
+          <div class="market-card-tags">${langChip}${tagChips}${vis}</div>
+          <div class="market-card-foot">
+            <span class="profile-app-date">${escapeHtml(published)}</span>
+            <span class="market-card-stats">
+              <span class="market-card-stat" title="${escapeHtml(t('market.visits', { n: visits }))}">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="2.6"/></svg>
+                ${visits}
+              </span>
+              <span class="market-card-stat" title="${escapeHtml(t('market.downloads', { n: downloads }))}">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+                ${downloads}
+              </span>
+            </span>
+          </div>
+          <a class="market-card-open" target="_blank" rel="noopener noreferrer" href="${escapeHtml(path)}">${escapeHtml(t('market.open'))}</a>
+        </article>`;
+    }).join('');
   }
 
   function profileRender(profile, apps, mine) {
@@ -92,6 +180,7 @@ window.WtaProfile = function ({ t, locale, escapeHtml, takePrefetch, apiHeaders,
     profileVisBadge.classList.toggle('hidden', mine);
     profileBioView.innerHTML = profile.bio_md ? window.wtaMd(profile.bio_md) : '';
     profileAppsLabel.textContent = t(mine ? 'profile.myApps' : 'profile.publicApps');
+    profileRenderStats(apps);
     profileRenderApps(apps, mine);
     avatarUploadBtn.classList.toggle('hidden', !mine);
     profileEditBtn.classList.toggle('hidden', !mine);
@@ -123,6 +212,8 @@ window.WtaProfile = function ({ t, locale, escapeHtml, takePrefetch, apiHeaders,
       if (seq !== profileLoadSeq) return;
       profileNameView.textContent = '—';
       profileAppsEl.innerHTML = '';
+      profileStatsEl.innerHTML = '';
+      profileAppsCount.textContent = '';
       page.dataset.state = 'error';
       profileShowMessage(t('profile.loadFailed'));
     } finally {
@@ -206,6 +297,23 @@ window.WtaProfile = function ({ t, locale, escapeHtml, takePrefetch, apiHeaders,
   });
 
   document.getElementById('profile-retry').addEventListener('click', () => openProfile(requestedUser));
+  profileAppsSort.addEventListener('change', () => {
+    if (displayed) profileRenderApps(displayed.apps, displayed.mine);
+  });
+  profileCopyLink.addEventListener('click', async () => {
+    const num = displayed && displayed.profile ? displayed.profile.user_num : profileSelfNum;
+    if (num == null) return;
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('u', String(num));
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      profileShowMessage(t('history.copied'));
+    } catch (_err) {
+      notify(t('err.copyManual'), 'error');
+    }
+  });
   window.addEventListener('i18n:changed', () => {
     if (!page.hidden && displayed && profileEditForm.classList.contains('hidden')) {
       profileRender(displayed.profile, displayed.apps, displayed.mine);

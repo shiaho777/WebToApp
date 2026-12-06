@@ -420,6 +420,10 @@ R('ar', {
     'profile.name_taken': 'هذا الاسم محجوز',
     'profile.invalid_name': 'الاسم 2-20 حرفاً: أحرف وأرقام و中文 و_ و-',
     'profile.publicView': 'صفحة عامة',
+    'profile.statApps': 'التطبيقات',
+    'profile.statVisits': 'الزيارات',
+    'profile.statDownloads': 'التنزيلات',
+    'profile.statRating': 'التقييم',
     'market.ratings': '{n} تقييم',
     'market.noRatings': 'لا تقييمات'
   });

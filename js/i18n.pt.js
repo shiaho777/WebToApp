@@ -420,6 +420,10 @@ R('pt', {
     'profile.name_taken': 'Nome já em uso',
     'profile.invalid_name': '2-20 caracteres: letras, dígitos, 中文, _ ou -',
     'profile.publicView': 'Página pública',
+    'profile.statApps': 'Apps',
+    'profile.statVisits': 'Visitas',
+    'profile.statDownloads': 'Downloads',
+    'profile.statRating': 'Avaliação',
     'market.ratings': '{n} avaliações',
     'market.noRatings': 'Sem avaliações'
   });

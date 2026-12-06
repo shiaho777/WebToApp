@@ -444,6 +444,10 @@ R('en', {
     'profile.name_taken': 'That name is taken',
     'profile.invalid_name': 'Name must be 2-20 chars: letters, digits, 中文, _ or -',
     'profile.publicView': 'Public page',
+    'profile.statApps': 'Apps',
+    'profile.statVisits': 'Visits',
+    'profile.statDownloads': 'Downloads',
+    'profile.statRating': 'Rating',
     'market.ratings': '{n} ratings',
     'market.noRatings': 'No ratings'
   });

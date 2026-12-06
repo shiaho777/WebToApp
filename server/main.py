@@ -373,6 +373,14 @@ def _decorate_icon_reviews(items) -> None:
             item["icon_review_deadline"] = review["deadline_at"]
 
 
+def _decorate_ratings(items) -> None:
+    ratings = community_store.rating_stats_map([item.get("app_id") for item in items])
+    for item in items:
+        stats = ratings.get(item.get("app_id")) or {}
+        item["rating_avg"] = stats.get("avg")
+        item["rating_count"] = stats.get("count", 0)
+
+
 def _history_payload(request: Request) -> dict:
     items = history_store.list_history(_device_fingerprint(request), APPS_DIR)
     _decorate_icon_reviews(items)
@@ -1722,6 +1730,7 @@ def my_profile(request: Request):
     profile = community_store.ensure_user(fp)
     apps = history_store.list_history(fp, APPS_DIR)
     _decorate_icon_reviews(apps)
+    _decorate_ratings(apps)
     return {"profile": profile, "apps": apps}
 
 
@@ -1772,6 +1781,7 @@ def public_user_profile(user_num: str):
     app_ids = community_store.apps_by_creator(fp) if fp else []
     apps = history_store.public_snapshots(app_ids, APPS_DIR)
     _decorate_icon_reviews(apps)
+    _decorate_ratings(apps)
     return {"profile": profile, "apps": apps}
 
 
