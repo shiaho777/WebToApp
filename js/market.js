@@ -53,7 +53,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
         : `<span class="market-creator-avatar avatar-fallback" aria-hidden="true">${escapeHtml((item.creator_name || '#').charAt(0).toUpperCase())}</span>`;
       const creatorHtml = item.creator_num
         ? `<a class="market-creator" data-view-link href="/WebToApp/?u=${encodeURIComponent(item.creator_num)}" data-user-num="${encodeURIComponent(item.creator_num)}">
-             ${creatorAvatar}<span class="market-creator-name">${escapeHtml(item.creator_name || t('profile.anon'))}</span>
+             ${creatorAvatar}<span class="market-creator-name">${escapeHtml(item.creator_name || '#' + item.creator_num)}</span>
            </a>`
         : '';
       const ratingHtml = item.rating_count
