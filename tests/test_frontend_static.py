@@ -645,6 +645,38 @@ class NavAndMarketCentringTests(unittest.TestCase):
             self.assertIn(marker, self.market_js)
 
 
+class OpenButtonLabelCentringTests(unittest.TestCase):
+    """Guards for issue #311: the card's open button centres its label."""
+
+    def setUp(self):
+        self.html = _read("index.html")
+        self.library = _read("css/library.css")
+        self.workspace = _read("css/workspace.css")
+
+    def test_workspace_override_keeps_the_label_on_the_midline(self):
+        # library.css centres the label with inline-flex, and workspace.css
+        # loads later, so the display value here decides whether that survives.
+        self.assertLess(
+            self.html.index("css/library.css"),
+            self.html.index("css/workspace.css"),
+        )
+        rule = self.workspace[self.workspace.index(".market-card-open {"):]
+        rule = rule[:rule.index("}")]
+        self.assertIn("display: flex", rule)
+        self.assertIn("align-items: center", rule)
+        self.assertIn("justify-content: center", rule)
+        # display: block left align-items with nothing to act on, so the line
+        # box sat on the top edge of the button.
+        self.assertNotIn("display: block", rule)
+
+    def test_library_base_rule_still_centres_the_label(self):
+        rule = self.library[self.library.index(".market-card-open {"):]
+        rule = rule[:rule.index("}")]
+        self.assertIn("display: inline-flex", rule)
+        self.assertIn("align-items: center", rule)
+        self.assertIn("min-height: 36px", rule)
+
+
 class HomeHistoryMarketRedesignTests(unittest.TestCase):
     """Regression guards for the homepage/history/market redesign (#171)."""
 
