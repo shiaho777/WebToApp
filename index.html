@@ -50,9 +50,9 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="/css/style.css?v=20261206-center1">
+  <link rel="stylesheet" href="/css/style.css?v=20261206-align1">
   <link rel="stylesheet" href="/css/library.css?v=20261206-myapps1">
-  <link rel="stylesheet" href="/css/workspace.css?v=20261206-myapps1">
+  <link rel="stylesheet" href="/css/workspace.css?v=20261206-align1">
   <link rel="stylesheet" href="/css/board.css?v=20261206-scale1">
   <link rel="stylesheet" href="/css/theme.css?v=20261206-scale1">
   <link rel="stylesheet" href="/css/motion.css?v=20261201-workspace">
@@ -569,6 +569,7 @@
               <option value="downloads" data-i18n="market.sortDownloads">Most downloads</option>
               <option value="visits" data-i18n="market.sortVisits">Most visits</option>
             </select>
+            <button id="market-reset" class="btn-secondary" type="button" data-i18n="market.clearFilters" hidden>Clear filters</button>
           </div>
         </div>
         <div class="market-tabs" role="group" data-i18n-aria-label="config.tagsLabel" aria-label="Tags">
@@ -582,7 +583,6 @@
         <div class="section-body">
           <div id="market-empty" class="empty-state hidden">
             <p data-i18n="market.empty">No public apps here yet. Publish one of yours from the build history.</p>
-            <a id="market-reset" class="btn-secondary" href="/WebToApp/#market-section" data-view-link data-i18n="market.clearFilters" hidden>Clear filters</a>
           </div>
           <div id="market-error" class="empty-state market-error hidden" role="alert">
             <p data-i18n="market.loadFailed">Couldn't load the market. Check your connection and try again.</p>
@@ -864,7 +864,7 @@
   <script src="/js/pow.js?v=20261206-net1"></script>
   <script src="/js/pages.js?v=20261201-home-market"></script>
   <script src="/js/profile.js?v=20261206-profile1"></script>
-  <script src="/js/market.js?v=20261206-creator-num"></script>
+  <script src="/js/market.js?v=20261206-align1"></script>
   <script src="/js/board.js?v=20261201-workspace"></script>
   <link rel="stylesheet" href="/css/cloud.css?v=20261206-scale1">
   <script src="/js/cloud.js?v=20261201-console"></script>

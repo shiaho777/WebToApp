@@ -581,6 +581,70 @@ class AppUpdateOutcomeTests(unittest.TestCase):
         self.assertIn("status_code=304", self.server)
 
 
+class NavAndMarketCentringTests(unittest.TestCase):
+    """Guards for issue #309: the nav pill and market header sit on the midline."""
+
+    def setUp(self):
+        self.html = _read("index.html")
+        self.style = _read("css/style.css")
+        self.workspace = _read("css/workspace.css")
+        self.market_js = _read("js/market.js")
+
+    def test_nav_is_three_columns_on_the_content_edges(self):
+        # Equal side tracks are what put the pill on the page midline; a
+        # space-between flex row let the wider action group push it aside.
+        self.assertRegex(self.style, r"#nav\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto minmax\(0, 1fr\)")
+        self.assertNotRegex(self.style, r"#nav\s*\{[^}]*justify-content:\s*space-between")
+        # The nav shares the content column's edges, not just its centre.
+        self.assertIn("--nav-edge: max(var(--nav-gutter), calc((100% - 1232px) / 2 + var(--nav-gutter)))", self.style)
+        self.assertIn("#nav > .logo {\n  justify-self: start;", self.style)
+        self.assertIn("#nav > .nav-actions {\n  justify-self: end;", self.style)
+
+    def test_pill_drops_to_its_own_row_before_the_actions_can_reach_it(self):
+        # At 1101px the action group is wider than the side track, so the pill
+        # has to move to its own row before that width.
+        self.assertRegex(self.workspace, r"@media \(max-width: 1180px\)\s*\{\s*#nav \{")
+        self.assertRegex(self.workspace, r"@media \(min-width: 1181px\)\s*\{\s*\.workspace-grid \{")
+        self.assertRegex(self.style, r"@media \(max-width: 1180px\)\s*\{\s*\.workspace-grid \{")
+        self.assertNotIn("1100px", self.style + self.workspace)
+
+    def test_market_header_is_centred(self):
+        head = self.workspace[self.workspace.index("#market-section .section-head {"):]
+        head = head[:head.index("}")]
+        self.assertIn("flex-direction: column", head)
+        self.assertIn("align-items: center", head)
+        self.assertNotIn("space-between", head)
+        for rule in (
+            "#market-section .section-head-main {",
+            "#market-section .section-tools {",
+            "#market-section .market-tabs {",
+        ):
+            block = self.workspace[self.workspace.index(rule):]
+            block = block[:block.index("}")]
+            self.assertIn("center", block, rule)
+        self.assertIn("justify-content: center;", self.workspace[self.workspace.index(".market-heading {"):][:200])
+        # A centred flex row cannot be scrolled back to its first tab, so
+        # phones keep it start-aligned.
+        self.assertRegex(self.workspace, r"@media \(max-width: 720px\)\s*\{[^}]*#market-section \.market-tabs \{\s*justify-content: flex-start")
+
+    def test_clear_filters_is_a_real_control_in_the_tool_row(self):
+        tools = self.html[self.html.index('class="section-tools"'):]
+        tools = tools[:tools.index("</div>")]
+        self.assertIn('id="market-reset"', tools)
+        self.assertIn('type="button"', tools)
+        # It used to be an anchor in the empty state with no handler at all.
+        empty = self.html[self.html.index('id="market-empty"'):]
+        empty = empty[:empty.index("</div>")]
+        self.assertNotIn("market-reset", empty)
+        for marker in (
+            "marketResetBtn.addEventListener('click'",
+            "marketSearchInput.value = '';",
+            "selectMarketTab(marketTabs[0]);",
+            "function syncMarketReset()",
+        ):
+            self.assertIn(marker, self.market_js)
+
+
 class HomeHistoryMarketRedesignTests(unittest.TestCase):
     """Regression guards for the homepage/history/market redesign (#171)."""
 
@@ -800,7 +864,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("promise.catch(function () {})", self.html)
 
     def test_streaming_assets_are_cache_busted(self):
-        self.assertIn("css/style.css?v=20261206-center1", self.html)
+        self.assertIn("css/style.css?v=20261206-align1", self.html)
         self.assertIn("js/app.v5.js?v=20261206-update1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
