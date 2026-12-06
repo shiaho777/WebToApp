@@ -586,8 +586,14 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
 }
 
+/* library.css centres the label with inline-flex; overriding that with
+   display: block left align-items with nothing to act on, so the line box sat
+   on the top edge of the button (issue #311). A block-level flex row still
+   fills the card, because .market-card is a flex column. */
 .market-card-open {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
 }
 
