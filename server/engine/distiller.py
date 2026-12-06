@@ -232,7 +232,7 @@ def _homepage_ui_assets() -> tuple[str, ...]:
 
 
 class Distiller:
-    DOWNLOAD_PAGE_VERSION = "v19-scale"
+    DOWNLOAD_PAGE_VERSION = "v20-centre"
 
     @classmethod
     def download_page_marker(cls, assets: Optional[tuple[str, ...]] = None) -> str:
@@ -1416,7 +1416,7 @@ class Distiller:
 <script src="{motion_script}"></script>
 <script src="{ui_script}"></script>
 <script src="/js/mdmini.js"></script>
-<script src="/js/community.js?v=20261125-project-path"></script>
+<script src="/js/community.js?v=20261207-creator-name"></script>
 </body>
 </html>"""
         return html

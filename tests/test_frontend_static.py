@@ -710,6 +710,41 @@ class ToolSelectChevronTests(unittest.TestCase):
         self.assertIn("background-position: left var(--space-3) center", rule)
 
 
+class DownloadPageCentringTests(unittest.TestCase):
+    """The sub-link download page has to read as one centred composition."""
+
+    def setUp(self):
+        self.css = _read("css/download.css")
+        self.js = _read("js/community.js")
+
+    def test_desktop_does_not_push_the_hero_off_centre(self):
+        # The >=860px block used to flip the hero to text-align:start, so the
+        # app identity sat flush left beside a centred install panel.
+        for override in ("text-align: start", "justify-content: flex-start", "margin-inline: 0"):
+            self.assertNotRegex(
+                self.css, rf"\.app-hero[^{{]*\{{[^}}]*{re.escape(override)}",
+                f".app-hero must stay centred, found '{override}'")
+
+    def test_columns_mirror_each_other_around_the_midline(self):
+        self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);", self.css)
+
+    def test_ios_guide_title_keeps_one_line(self):
+        # The badge and chevron left the title a 47px column, so
+        # "iPhone 安装说明" broke across three lines on a two-up card.
+        rule = self.css[self.css.index(".plat .ios-fold > summary {"):]
+        rule = rule[:rule.index("}")]
+        self.assertIn("flex-wrap: wrap", rule)
+        self.assertIn(".plat .ios-fold > summary > span:first-child", self.css)
+
+    def test_creator_number_is_printed_once(self):
+        # "匿名用户 #3672" plus a trailing #3672 showed the number twice, and
+        # the avatar fallback drew the whole "#3672" inside a 46px circle.
+        self.assertNotIn("t('anonymous')", self.js)
+        self.assertNotIn("'#' + profile.user_num", self.js)
+        self.assertIn("var named = !!c.name;", self.js)
+        self.assertIn("var named = !!cm.name;", self.js)
+
+
 class HomeHistoryMarketRedesignTests(unittest.TestCase):
     """Regression guards for the homepage/history/market redesign (#171)."""
 

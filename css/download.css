@@ -225,6 +225,15 @@ a {
   width: 100%;
   margin-top: 0;
 }
+/* The badge and the chevron left the title a 47px column on a two-up card, so
+   "iPhone 安装说明" broke across three lines. Let the badge drop to its own row
+   instead of squeezing the title. */
+.plat .ios-fold > summary {
+  flex-wrap: wrap;
+}
+.plat .ios-fold > summary > span:first-child {
+  white-space: nowrap;
+}
 .plat-unavailable {
   margin-top: auto;
   color: var(--ink-soft);
@@ -728,25 +737,18 @@ a {
   .download-page {
     max-width: 1040px;
     display: grid;
-    grid-template-columns: minmax(0, 0.83fr) minmax(0, 1.17fr);
+    /* Equal tracks put the hero column and the install panel either side of the
+       page midline, so the centred content in both reads as one composition
+       instead of a left-aligned strip beside a box. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
     gap: var(--space-5) var(--space-7);
   }
 
   .app-hero {
     padding: var(--space-5) 0;
-    text-align: start;
   }
 
-  .app-hero :is(.title, .source, .app-desc) {
-    text-align: start;
-  }
-  .app-hero .icon {
-    margin-inline: 0;
-  }
-  .app-hero :is(.meta-row, .app-rating) {
-    justify-content: flex-start;
-  }
   .hero-panel {
     margin: 0;
   }
