@@ -566,6 +566,10 @@ R('fr', {
     'update.notOwner': "Vous devez disposer des droits de modification pour mettre à jour cette application.",
     'update.htmlMissing': "Les fichiers hébergés sont manquants. Sélectionnez un nouveau fichier HTML ou ZIP.",
     'update.invalidUrl': "Saisissez une adresse de site valide.",
-    'update.done': "Application mise à jour"
+    'update.done': "Application mise à jour",
+    'update.outcome.applied': "Le nouveau contenu de {file} est en ligne.",
+    'update.outcome.same': "{file} correspond au contenu déjà hébergé, donc rien n'a changé.",
+    'update.outcome.kept': "Aucun fichier de remplacement n'a été choisi : les fichiers hébergés existants ont été conservés et seuls les réglages ont été régénérés.",
+    'update.outcome.url': "Cette app ouvre désormais {url}.",
 });
 })();

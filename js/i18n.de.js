@@ -566,6 +566,10 @@ R('de', {
     'update.notOwner': "Zum Aktualisieren ist die Bearbeitungsberechtigung erforderlich.",
     'update.htmlMissing': "Die vorhandenen Dateien fehlen. Wähle eine neue HTML- oder ZIP-Datei aus.",
     'update.invalidUrl': "Gib eine gültige Website-URL ein.",
-    'update.done': "App aktualisiert"
+    'update.done': "App aktualisiert",
+    'update.outcome.applied': "Der neue Inhalt aus {file} ist aktiv.",
+    'update.outcome.same': "{file} entspricht dem bereits gehosteten Inhalt, daher hat sich nichts geändert.",
+    'update.outcome.kept': "Es wurde keine Ersatzdatei gewählt, daher bleiben die gehosteten Dateien erhalten und nur die Einstellungen wurden neu erstellt.",
+    'update.outcome.url': "Diese App öffnet jetzt {url}.",
 });
 })();

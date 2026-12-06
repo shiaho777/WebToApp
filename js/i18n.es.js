@@ -566,6 +566,10 @@ R('es', {
     'update.notOwner': "Se necesita permiso de edición para actualizar esta aplicación.",
     'update.htmlMissing': "Faltan los archivos alojados. Selecciona un nuevo HTML o ZIP.",
     'update.invalidUrl': "Introduce una URL de sitio web válida.",
-    'update.done': "Aplicación actualizada"
+    'update.done': "Aplicación actualizada",
+    'update.outcome.applied': "El contenido nuevo de {file} ya está activo.",
+    'update.outcome.same': "{file} coincide con el contenido alojado actual, así que no hubo cambios.",
+    'update.outcome.kept': "No se eligió un archivo de reemplazo, así que se conservan los archivos alojados y solo se regeneró la configuración.",
+    'update.outcome.url': "Esta app ahora abre {url}.",
 });
 })();

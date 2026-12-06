@@ -590,6 +590,10 @@ R('en', {
     'update.notOwner': "Editing access is required to update this app.",
     'update.htmlMissing': "The hosted files are missing. Choose a replacement HTML file or ZIP.",
     'update.invalidUrl': "Enter a valid website URL.",
-    'update.done': "App updated"
+    'update.done': "App updated",
+    'update.outcome.applied': "New content from {file} is live.",
+    'update.outcome.same': "{file} matches the content already hosted, so nothing changed.",
+    'update.outcome.kept': "No replacement file was chosen, so the existing hosted files were kept and only the settings were rebuilt.",
+    'update.outcome.url': "This app now opens {url}.",
 });
 })();

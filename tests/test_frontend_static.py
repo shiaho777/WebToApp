@@ -534,6 +534,53 @@ class FrontendBuildFlowTests(unittest.TestCase):
                 self.assertEqual(block.count(f"'{key}'"), 1, f"{lang}: {key}")
 
 
+class AppUpdateOutcomeTests(unittest.TestCase):
+    """Guards for issue #307: an update must say what actually happened."""
+
+    OUTCOME_KEYS = (
+        "update.outcome.applied",
+        "update.outcome.same",
+        "update.outcome.kept",
+        "update.outcome.url",
+    )
+
+    def setUp(self):
+        self.html = _read("index.html")
+        self.js = _read("js/app.v5.js")
+        self.server = _read("server/main.py")
+
+    def test_only_one_file_picker_is_reachable_while_updating(self):
+        # The build request reads #app-update-html; the top dropzone must not
+        # stay on screen inviting a file that is then silently dropped.
+        self.assertIn("const formFile = sourceType === 'html' ? (update ? updateHtml.files[0] : htmlFile) : null;", self.js)
+        self.assertIn("if (createSource) createSource.classList.toggle('hidden', Boolean(editingApp));", self.js)
+        self.assertIn("resetHtmlFile();", self.js)
+        self.assertIn('class="create-source"', self.html)
+
+    def test_update_reports_the_real_outcome(self):
+        self.assertIn("note.id = 'update-outcome-note';", self.js)
+        self.assertIn("renderUpdateOutcome()", self.js)
+        for outcome in ("'kept'", "'same'", "'applied'", "'url'"):
+            self.assertIn(f"outcome = {outcome}", self.js)
+        # The content hash is what distinguishes "new file is live" from
+        # "you uploaded the file you already had".
+        self.assertIn("update.contentHash && nextHash && update.contentHash === nextHash", self.js)
+        self.assertIn("contentHash: String(recipe.content_hash || item.content_hash || '')", self.js)
+
+    def test_outcome_strings_exist_in_every_language(self):
+        for lang in LANGS:
+            block = _read(f"js/i18n.{lang}.js")
+            for key in self.OUTCOME_KEYS:
+                self.assertEqual(block.count(f"'{key}'"), 1, f"{lang}: {key}")
+
+    def test_hosted_content_revalidates_so_an_update_shows_up(self):
+        self.assertIn('_SITE_CACHE_CONTROL = "no-cache"', self.server)
+        self.assertNotIn('"Cache-Control": "public, max-age=3600"', self.server)
+        self.assertIn("def _site_etag(path: Path) -> str:", self.server)
+        self.assertIn("if _matches_etag(request, etag):", self.server)
+        self.assertIn("status_code=304", self.server)
+
+
 class HomeHistoryMarketRedesignTests(unittest.TestCase):
     """Regression guards for the homepage/history/market redesign (#171)."""
 
@@ -754,7 +801,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261206-center1", self.html)
-        self.assertIn("js/app.v5.js?v=20261206-myapps1", self.html)
+        self.assertIn("js/app.v5.js?v=20261206-update1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
