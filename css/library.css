@@ -386,14 +386,26 @@
 }
 
 .tool-select {
+  appearance: none;
+  -webkit-appearance: none;
   min-height: 38px;
   padding: 0 var(--space-6) 0 var(--space-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   background-color: var(--surface);
+  /* The native arrow sits at a fixed offset from the border and read as stuck
+     to the edge; the drawn chevron is inset to match the text's left padding. */
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
   color: var(--ink);
   font-size: var(--text-md);
   cursor: pointer;
+}
+
+[dir="rtl"] .tool-select {
+  background-position: left var(--space-3) center;
+  padding: 0 var(--space-3) 0 var(--space-6);
 }
 
 .icon-btn {

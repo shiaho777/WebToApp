@@ -72,6 +72,10 @@
   --font-serif: "Source Serif 4", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --transition: 160ms cubic-bezier(0.2, 0, 0, 1);
+  /* Chevron for appearance:none selects. The native arrow is drawn at a fixed
+     offset from the border, so it reads as stuck to the edge; drawing it here
+     lets every select inset it the same way. */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23736357' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 
 :root[data-theme="dark"] {

@@ -677,6 +677,39 @@ class OpenButtonLabelCentringTests(unittest.TestCase):
         self.assertIn("min-height: 36px", rule)
 
 
+class ToolSelectChevronTests(unittest.TestCase):
+    """Guards for issue #315: the tool selects draw their own inset chevron."""
+
+    def setUp(self):
+        self.library = _read("css/library.css")
+        self.theme = _read("css/theme.css")
+
+    def test_tool_select_draws_its_own_chevron(self):
+        # The native arrow is drawn at a fixed offset from the border, which
+        # read as stuck to the edge; appearance:none plus a background chevron
+        # is what lets the inset match the text's left padding.
+        rule = self.library[self.library.index(".tool-select {"):]
+        rule = rule[:rule.index("}")]
+        self.assertIn("appearance: none", rule)
+        self.assertIn("background-image: var(--select-chevron)", rule)
+        self.assertIn("background-repeat: no-repeat", rule)
+        self.assertIn("background-position: right var(--space-3) center", rule)
+
+    def test_chevron_is_defined_for_both_themes(self):
+        # Defined on :root so .tool-select resolves it in light mode; the dark
+        # block redefines it, and a select reading the variable gets both.
+        self.assertIn("--select-chevron:", self.theme)
+        light = self.theme[:self.theme.index(':root[data-theme="dark"]')]
+        dark = self.theme[self.theme.index(':root[data-theme="dark"]'):]
+        self.assertIn("--select-chevron:", light)
+        self.assertIn("--select-chevron:", dark)
+
+    def test_rtl_moves_the_chevron_to_the_leading_edge(self):
+        rule = self.library[self.library.index('[dir="rtl"] .tool-select {'):]
+        rule = rule[:rule.index("}")]
+        self.assertIn("background-position: left var(--space-3) center", rule)
+
+
 class HomeHistoryMarketRedesignTests(unittest.TestCase):
     """Regression guards for the homepage/history/market redesign (#171)."""
 
