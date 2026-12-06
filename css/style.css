@@ -224,6 +224,9 @@ section {
   background: transparent;
   color: var(--ink);
   font-size: var(--text-lg);
+  /* The hero centres this row on the page, but a typed URL still reads from
+     the left edge of the field. */
+  text-align: start;
 }
 
 #url-input::placeholder {

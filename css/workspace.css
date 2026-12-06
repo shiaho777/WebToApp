@@ -287,10 +287,13 @@
 }
 
 .create-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  align-items: start;
-  column-gap: clamp(28px, 6vw, 80px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  max-width: 46rem;
+  margin-inline: auto;
+  text-align: center;
 }
 
 #hero h1 {
@@ -305,6 +308,7 @@
 
 .create-intro .subtitle {
   margin-top: 8px;
+  margin-inline: auto;
   line-height: 1.45;
 }
 
@@ -314,6 +318,7 @@
 
 .platform-overview summary {
   width: fit-content;
+  margin-inline: auto;
   padding-block: var(--space-1);
   color: var(--accent-text);
   font-size: var(--text-md);
@@ -321,17 +326,25 @@
 }
 
 .platform-overview .platform-list {
+  max-width: 34rem;
   margin-top: 6px;
+  margin-inline: auto;
   gap: var(--space-1);
+  text-align: start;
 }
 
 .platform-overview .platform-list li {
   padding: var(--space-2) var(--space-3);
 }
 
+.create-source {
+  width: 100%;
+}
+
 .create-source .hero-form {
   margin-top: 0;
-  max-width: none;
+  max-width: 34rem;
+  margin-inline: auto;
 }
 
 .create-source .source-mode {
@@ -344,10 +357,11 @@
 
 .platform-overview .hero-points {
   margin-top: 10px;
+  justify-content: center;
 }
 
 .hero-stats {
-  justify-content: flex-start;
+  justify-content: center;
   gap: var(--space-3) clamp(18px, 4vw, 48px);
   width: 100%;
   margin: clamp(16px, 2.5vw, 30px) 0 0;
@@ -374,6 +388,7 @@
 #hero:has(+ #workspace:not(.hidden)) .hero-form {
   margin-top: 16px;
   max-width: 34rem;
+  margin-inline: auto;
 }
 
 #workspace, #history-section, #market-section {
@@ -522,7 +537,6 @@
   }
 
   .create-layout {
-    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
   }
 
