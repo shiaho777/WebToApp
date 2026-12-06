@@ -428,7 +428,16 @@ class HtmlAppEndpointTests(unittest.TestCase):
         js = self.client.get(f"/a/{app_id}/site/app.js")
         self.assertEqual(js.status_code, 200)
         self.assertIn("text/javascript", js.headers["content-type"])
-        self.assertIn("max-age=3600", js.headers.get("cache-control", ""))
+        # #307: hosted content revalidates so a replaced file is never served
+        # from the cache the previous version left behind.
+        self.assertEqual(js.headers.get("cache-control"), "no-cache")
+        self.assertTrue(js.headers.get("etag"))
+        again = self.client.get(
+            f"/a/{app_id}/site/app.js",
+            headers={"If-None-Match": js.headers["etag"]},
+        )
+        self.assertEqual(again.status_code, 304)
+        self.assertFalse(again.content)
 
         png = self.client.get(f"/a/{app_id}/site/img/logo.png")
         self.assertEqual(png.status_code, 200)

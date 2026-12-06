@@ -193,6 +193,7 @@
   const historyStats = document.getElementById('history-stats');
   const modeUrlBtn = document.getElementById('mode-url-btn');
   const modeHtmlBtn = document.getElementById('mode-html-btn');
+  const createSource = document.querySelector('.create-source');
   const urlInputWrap = document.getElementById('url-input-wrap');
   const htmlInputWrap = document.getElementById('html-input-wrap');
   const htmlFileInput = document.getElementById('html-file-input');
@@ -1121,6 +1122,10 @@
     updateFields.classList.toggle('hidden', !editingApp);
     updateUrlField.hidden = editingApp?.sourceType !== 'url';
     updateHtmlField.hidden = editingApp?.sourceType !== 'html';
+    // An update submits the file from #app-update-html only, so leaving the
+    // top source picker on screen let a creator drop the new file into an
+    // input that was then silently ignored (#307).
+    if (createSource) createSource.classList.toggle('hidden', Boolean(editingApp));
     androidPackagePrefixInput.disabled = Boolean(editingApp);
     generateBtn.dataset.i18n = editingApp ? 'update.action' : 'config.generateBtn';
     generateBtn.textContent = t(generateBtn.dataset.i18n);
@@ -1148,10 +1153,18 @@
     const recipe = item.recipe || {};
     const featureOptions = recipe.options || item.options || {};
     const sourceType = (recipe.source_type || item.source_type) === 'html' ? 'html' : 'url';
-    editingApp = { id: item.app_id, sourceType };
+    editingApp = {
+      id: item.app_id,
+      sourceType,
+      contentHash: String(recipe.content_hash || item.content_hash || ''),
+    };
     updateUrl.value = item.target_url || recipe.url || '';
     updateHtml.value = '';
+    // The top dropzone is hidden while updating; drop whatever it held so no
+    // file the user can no longer see is left behind.
+    resetHtmlFile();
     resultPanel.classList.add('hidden');
+    lastUpdateOutcome = null;
     renderAppUpdateFields();
     syncInputValue(appNameInput, item.name || recipe.name || '');
     const storedAbout = recipe.about || {};
@@ -1517,6 +1530,27 @@
     }
   }
 
+  // An update used to report success unconditionally — including when no
+  // replacement file was sent and the hosted files were simply reused (#307).
+  let lastUpdateOutcome = null;
+
+  function renderUpdateOutcome() {
+    let note = document.getElementById('update-outcome-note');
+    if (!note) {
+      note = document.createElement('p');
+      note.id = 'update-outcome-note';
+      note.className = 'result-note';
+      if (resultPanel) resultPanel.appendChild(note);
+    }
+    if (!lastUpdateOutcome) {
+      note.textContent = '';
+      note.classList.add('hidden');
+      return;
+    }
+    note.textContent = t(`update.outcome.${lastUpdateOutcome.outcome}`, lastUpdateOutcome.params);
+    note.classList.remove('hidden');
+  }
+
   async function runBuildRequest() {
     const options = {};
     const versionName = sanitizeAndroidVersionName(androidVersionNameInput.value);
@@ -1597,6 +1631,22 @@
     resultTitle.dataset.i18n = resultLabel;
     resultTitle.textContent = t(resultLabel);
     if (update) updateHtml.value = '';
+    if (update) {
+      const nextHash = String(data.recipe?.content_hash || '');
+      let outcome = 'url';
+      if (update.sourceType === 'html') {
+        if (!formFile) outcome = 'kept';
+        else if (update.contentHash && nextHash && update.contentHash === nextHash) outcome = 'same';
+        else outcome = 'applied';
+      }
+      lastUpdateOutcome = {
+        outcome,
+        params: { file: formFile ? formFile.name : '', url: String(data.recipe?.url || '') },
+      };
+    } else {
+      lastUpdateOutcome = null;
+    }
+    renderUpdateOutcome();
     const installLink = getAbsoluteUrl(data.url);
     appLink.value = installLink;
     resultDownload.href = installLink;
@@ -2776,6 +2826,7 @@
       if (lastHistoryItems.length) renderHistory(lastHistoryItems);
       renderPendingBuilds();
       renderResultVisibility();
+      renderUpdateOutcome();
     });
   })();
 

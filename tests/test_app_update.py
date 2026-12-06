@@ -187,3 +187,40 @@ def test_commit_failure_rolls_back_the_installer_and_recipe(app_updates):
             main._run_distill_job(submit.await_args.args[0])
     assert (app_dir / "downloads" / "android.apk").read_bytes() == b"previous apk"
     assert json.loads((app_dir / "recipe.json").read_text()) == previous
+
+
+def test_replaced_content_is_not_served_from_the_previous_cache(app_updates):
+    """#307: an hour of max-age made a successful update look like a failure."""
+    client, app_dir, submit, _ = app_updates
+    store_app(app_dir, "html")
+    (app_dir / "site" / "app.js").write_bytes(b"console.log('old');")
+    sandbox = {"Host": "sites.example.test"}
+
+    page = client.get(f"/a/{APP_ID}/site/index.html", headers=sandbox)
+    asset = client.get(f"/a/{APP_ID}/site/app.js", headers=sandbox)
+    assert page.headers["cache-control"] == "no-cache"
+    assert asset.headers["cache-control"] == "no-cache"
+    stale = {"Host": "sites.example.test", "If-None-Match": page.headers["etag"]}
+
+    response = client.post(
+        "/api/distill/html", data={"app_id": APP_ID, "edit_token": TOKEN},
+        files={"file": ("new.html", b"<h1>Updated content</h1><script src=app.js></script>", "text/html")},
+    )
+    assert response.status_code == 202
+    with patch.object(ApkBuilder, "build_apk", side_effect=write_test_apk):
+        main._run_distill_job(submit.await_args.args[0])
+    (app_dir / "site" / "app.js").write_bytes(b"console.log('new');")
+
+    # The validator the browser kept must no longer answer 304.
+    refreshed = client.get(f"/a/{APP_ID}/site/index.html", headers=stale)
+    assert refreshed.status_code == 200
+    assert b"Updated content" in refreshed.content
+
+    current = client.get(f"/a/{APP_ID}/site/app.js", headers=sandbox)
+    assert b"new" in current.content
+    unchanged = client.get(
+        f"/a/{APP_ID}/site/app.js",
+        headers={"Host": "sites.example.test", "If-None-Match": current.headers["etag"]},
+    )
+    assert unchanged.status_code == 304
+    assert not unchanged.content

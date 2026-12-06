@@ -566,6 +566,10 @@ R('ja', {
     'update.notOwner': "更新するには編集権限が必要です。",
     'update.htmlMissing': "保存済みのファイルが見つかりません。新しい HTML または ZIP を選んでください。",
     'update.invalidUrl': "有効なウェブサイトの URL を入力してください。",
-    'update.done': "アプリを更新しました"
+    'update.done': "アプリを更新しました",
+    'update.outcome.applied': "{file} の新しい内容が反映されました。",
+    'update.outcome.same': "{file} は現在のホスト内容と同じため、変更はありません。",
+    'update.outcome.kept': "差し替えファイルが選択されていないため、既存のホスト内容を維持しました。設定のみ再生成されました。",
+    'update.outcome.url': "このアプリは {url} を開くようになりました。",
 });
 })();

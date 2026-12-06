@@ -573,6 +573,10 @@ R('ko', {
     'update.notOwner': "이 앱을 업데이트하려면 편집 권한이 필요합니다.",
     'update.htmlMissing': "호스팅 파일이 없습니다. 새 HTML 또는 ZIP을 선택하세요.",
     'update.invalidUrl': "올바른 웹사이트 URL을 입력하세요.",
-    'update.done': "앱이 업데이트되었습니다"
+    'update.done': "앱이 업데이트되었습니다",
+    'update.outcome.applied': "{file}의 새 콘텐츠가 적용되었습니다.",
+    'update.outcome.same': "{file}은(는) 현재 호스팅된 콘텐츠와 동일하여 변경된 내용이 없습니다.",
+    'update.outcome.kept': "교체 파일을 선택하지 않아 기존 호스팅 콘텐츠를 유지했습니다. 설정만 다시 생성되었습니다.",
+    'update.outcome.url': "이 앱은 이제 {url}을(를) 엽니다.",
 });
 })();

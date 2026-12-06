@@ -590,6 +590,10 @@ R('zh', {
     'update.notOwner': "更新此应用需要编辑权限。",
     'update.htmlMissing': "已托管的文件缺失，请选择新的 HTML 或 ZIP。",
     'update.invalidUrl': "请输入有效的网站链接。",
-    'update.done': "应用已更新"
+    'update.done': "应用已更新",
+    'update.outcome.applied': "来自 {file} 的新内容已生效。",
+    'update.outcome.same': "{file} 与当前托管的内容相同，内容没有变化。",
+    'update.outcome.kept': "没有选择替换文件，仍使用原有的托管内容，仅重新生成了设置。",
+    'update.outcome.url': "该应用现在打开 {url}。",
 });
 })();

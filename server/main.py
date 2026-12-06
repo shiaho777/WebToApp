@@ -2353,6 +2353,33 @@ async def serve_manifest(app_id: str):
     return FileResponse(manifest, media_type="application/manifest+json")
 
 
+# Hosted content must never outlive the update that replaced it: a creator who
+# uploads a new file and reopens the app has to see the new file, not a copy the
+# browser kept for an hour. Revalidating every request costs one conditional
+# round-trip per asset and answers with a bodiless 304 while nothing changed.
+_SITE_CACHE_CONTROL = "no-cache"
+
+
+def _site_etag(path: Path) -> str:
+    """Validator for a hosted file.
+
+    Updates never rewrite a site in place — _write_updated_app stages the new
+    tree and swaps the directory — so size + mtime changes whenever the bytes
+    do, and hashing every asset on every request would double the I/O.
+    """
+    stat = path.stat()
+    return f'"{stat.st_size:x}-{stat.st_mtime_ns:x}"'
+
+
+def _matches_etag(request: Request, etag: str) -> bool:
+    supplied = request.headers.get("if-none-match", "")
+    if not supplied:
+        return False
+    if supplied.strip() == "*":
+        return True
+    return any(secrets.compare_digest(candidate.strip(), etag) for candidate in supplied.split(","))
+
+
 @app.get("/a/{app_id}/site/{file_path:path}")
 @app.get("/a/{app_id}/site")
 async def serve_app_site(app_id: str, request: Request, file_path: str = ""):
@@ -2402,6 +2429,9 @@ async def serve_app_site(app_id: str, request: Request, file_path: str = ""):
     if path is None:
         raise HTTPException(404, "Site file not found")
     history_store.record_visit(app_id, "site")
+    etag = _site_etag(path)
+    if _matches_etag(request, etag):
+        return Response(status_code=304, headers={"Cache-Control": _SITE_CACHE_CONTROL, "ETag": etag})
     if path.suffix.lower() in (".html", ".htm"):
         # Hosted HTML gets an app-grade viewport (edge-to-edge, no pinch zoom)
         # so installed Web Clips don't look like a browser page.
@@ -2409,12 +2439,12 @@ async def serve_app_site(app_id: str, request: Request, file_path: str = ""):
         return Response(
             patched,
             media_type="text/html; charset=utf-8",
-            headers={"Cache-Control": "public, max-age=3600"},
+            headers={"Cache-Control": _SITE_CACHE_CONTROL, "ETag": etag},
         )
     return FileResponse(
         path,
         media_type=html_site.mime_for(path),
-        headers={"Cache-Control": "public, max-age=3600"},
+        headers={"Cache-Control": _SITE_CACHE_CONTROL, "ETag": etag},
     )
 
 
