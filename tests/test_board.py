@@ -128,6 +128,30 @@ class BoardTests(unittest.TestCase):
                 (r1["id"], r2["id"])).fetchone()[0]
         self.assertEqual(like_rows, 0)
 
+    def test_list_ships_the_replies_it_counts(self):
+        # The list used to send reply_count without replies, so the board showed
+        # "1 reply" above an empty thread (#317).
+        topic = self._post_topic().json()["topic"]
+        tid = topic["id"]
+        r1 = self.client.post(f"/api/board/topics/{tid}/replies",
+                              data={"body": "first"}, cookies=self._cookies(self.FP2)).json()["reply"]
+        r2 = self.client.post(f"/api/board/topics/{tid}/replies",
+                              data={"body": "second"}, cookies=self._cookies()).json()["reply"]
+        quiet = self._post_topic(body="no replies", fp="fp-quiet").json()["topic"]
+
+        listing = self.client.get("/api/board/topics", cookies=self._cookies()).json()
+        item = next(i for i in listing["items"] if i["id"] == tid)
+        self.assertEqual(item["reply_count"], 2)
+        self.assertEqual([r["id"] for r in item["replies"]], [r1["id"], r2["id"]])
+        self.assertEqual([r["body"] for r in item["replies"]], ["first", "second"])
+        # Per-viewer fields come from the same helper the detail endpoint uses.
+        self.assertFalse(item["replies"][0]["mine"])
+        self.assertTrue(item["replies"][1]["mine"])
+
+        bare = next(i for i in listing["items"] if i["id"] == quiet["id"])
+        self.assertEqual(bare["replies"], [])
+        self.assertEqual(bare["reply_count"], 0)
+
     def test_delete_reply_only_removes_itself(self):
         topic = self._post_topic().json()["topic"]
         tid = topic["id"]
