@@ -453,6 +453,34 @@
   padding-block: clamp(28px, 5vw, 72px);
 }
 
+/* The device's own apps read as one column of cards, like the profile page,
+   instead of stretching across the whole workspace width. */
+#history-section {
+  width: min(850px, 100%);
+  margin-inline: auto;
+}
+
+.history-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-top: var(--space-6);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.history-bar .market-tabs {
+  margin: 0;
+  border-bottom: 0;
+}
+
+.section-panel .history-bar .section-tools {
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+}
+
 .section-panel {
   background: transparent;
   border: 0;

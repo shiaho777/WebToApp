@@ -51,13 +51,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="/css/style.css?v=20261206-center1">
-  <link rel="stylesheet" href="/css/library.css?v=20261206-scale1">
-  <link rel="stylesheet" href="/css/workspace.css?v=20261206-profile1">
+  <link rel="stylesheet" href="/css/library.css?v=20261206-myapps1">
+  <link rel="stylesheet" href="/css/workspace.css?v=20261206-myapps1">
   <link rel="stylesheet" href="/css/board.css?v=20261206-scale1">
   <link rel="stylesheet" href="/css/theme.css?v=20261206-scale1">
   <link rel="stylesheet" href="/css/motion.css?v=20261201-workspace">
-  <script src="/js/i18n.js?v=20261206-profile1"></script>
-  <script src="/js/i18n.en.js?v=20261206-profile1"></script>
+  <script src="/js/i18n.js?v=20261206-myapps1"></script>
+  <script src="/js/i18n.en.js?v=20261206-myapps1"></script>
 </head>
 <body>
   <header id="nav">
@@ -67,7 +67,7 @@
     </a>
     <nav class="workspace-nav" aria-label="WebToApp">
       <a data-view-link data-page="create" href="/WebToApp/" data-i18n="nav.create">Create</a>
-      <a data-view-link data-page="history" href="?view=history" data-i18n="history.title">Your apps</a>
+      <a data-view-link data-page="history" href="?view=history" data-i18n="history.title">My apps</a>
       <a id="board-btn" data-view-link data-page="board" href="?view=board" data-i18n="nav.feedback">Feedback</a>
     </nav>
     <div class="nav-actions">
@@ -608,13 +608,21 @@
         <div class="section-head">
           <div class="section-head-main">
             <p class="section-kicker" data-i18n="history.kicker">This device</p>
-            <h1 class="page-heading" data-i18n="history.title">Your apps</h1>
+            <h1 class="page-heading" data-i18n="history.title">My apps</h1>
             <p class="section-sub" data-i18n="history.sub">Saved on this device. Open, share or regenerate any build.</p>
+          </div>
+        </div>
+        <dl id="history-stats" class="profile-stats"></dl>
+        <div class="history-bar">
+          <div class="market-tabs history-tabs" role="group" data-i18n-aria-label="history.filterLabel" aria-label="Filter by visibility">
+            <button class="market-tab active" type="button" data-history-vis="" aria-pressed="true" data-i18n="market.tabAll">All</button>
+            <button class="market-tab" type="button" data-history-vis="public" aria-pressed="false" data-i18n="history.visibilityPublic">Public</button>
+            <button class="market-tab" type="button" data-history-vis="private" aria-pressed="false" data-i18n="history.visibilityPrivate">Private</button>
           </div>
           <div class="section-tools">
             <label class="tool-search">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <input id="history-search" data-i18n-aria-label="history.searchPlaceholder" type="search" data-i18n-placeholder="history.searchPlaceholder" placeholder="Search your apps" autocomplete="off">
+              <input id="history-search" data-i18n-aria-label="history.searchPlaceholder" type="search" data-i18n-placeholder="history.searchPlaceholder" placeholder="Search my apps" autocomplete="off">
             </label>
             <select id="history-sort" class="tool-select" data-i18n-aria-label="history.sortLabel" aria-label="Sort">
               <option value="newest" data-i18n="history.sortNewest" selected>Newest</option>
@@ -860,7 +868,7 @@
   <script src="/js/board.js?v=20261201-workspace"></script>
   <link rel="stylesheet" href="/css/cloud.css?v=20261206-scale1">
   <script src="/js/cloud.js?v=20261201-console"></script>
-  <script src="/js/app.v5.js?v=20261206-net1"></script>
+  <script src="/js/app.v5.js?v=20261206-myapps1"></script>
   <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {

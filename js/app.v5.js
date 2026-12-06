@@ -190,6 +190,7 @@
   const historyDeleteSelectedBtn = document.getElementById('history-delete-selected-btn');
   const historyCancelSelectBtn = document.getElementById('history-cancel-select-btn');
   const historyToggleBtn = document.getElementById('history-toggle-btn');
+  const historyStats = document.getElementById('history-stats');
   const modeUrlBtn = document.getElementById('mode-url-btn');
   const modeHtmlBtn = document.getElementById('mode-html-btn');
   const urlInputWrap = document.getElementById('url-input-wrap');
@@ -728,6 +729,7 @@
 
   let historyQuery = '';
   let historySort = 'newest';
+  let historyVisibility = '';
 
   function historyHostOf(item) {
     const raw = item.target_url || (item.recipe && item.recipe.url) || '';
@@ -741,6 +743,9 @@
   function visibleHistoryItems() {
     const q = historyQuery.trim().toLowerCase();
     let list = lastHistoryItems.slice();
+    if (historyVisibility) {
+      list = list.filter((item) => (item.visibility === 'public' ? 'public' : 'private') === historyVisibility);
+    }
     if (q) {
       list = list.filter((item) => {
         const haystack = `${item.name || ''} ${item.target_url || ''} ${(item.tags || []).join(' ')}`.toLowerCase();
@@ -757,11 +762,30 @@
     return list;
   }
 
+  function renderHistoryStats(items) {
+    const list = Array.isArray(items) ? items : [];
+    const visits = list.reduce((sum, a) => sum + Number(a.visit_count || 0), 0);
+    const downloads = list.reduce((sum, a) => sum + Number(a.download_count || 0), 0);
+    const published = list.filter((a) => a.visibility === 'public').length;
+    const tiles = [
+      [t('profile.statApps'), list.length.toLocaleString(locale())],
+      [t('profile.statVisits'), visits.toLocaleString(locale())],
+      [t('profile.statDownloads'), downloads.toLocaleString(locale())],
+      [t('history.statPublic'), published.toLocaleString(locale())],
+    ];
+    historyStats.innerHTML = tiles.map(([label, value]) => `
+      <div class="profile-stat">
+        <dt>${escapeHtml(label)}</dt>
+        <dd>${escapeHtml(value)}</dd>
+      </div>`).join('');
+  }
+
   function renderHistory(items, animate = false) {
     lastHistoryItems = Array.isArray(items) ? items : [];
     const filtered = visibleHistoryItems();
     historyList.innerHTML = '';
     historyList.removeAttribute('aria-busy');
+    renderHistoryStats(lastHistoryItems);
     historyEmpty.classList.toggle('hidden', filtered.length > 0);
     historyEmpty.querySelector('a').hidden = lastHistoryItems.length > 0;
     const emptyText = historyEmpty.querySelector('p');
@@ -775,9 +799,9 @@
     updateHistoryToggle(filtered.length);
     if (!filtered.length) return;
 
-    // Collapsed by default to keep the page short; selection mode always
-    // renders everything so bulk clean-up can reach every entry.
-    const visibleList = (historySelectMode || historyExpanded || historyQuery.trim())
+    // Collapsed by default to keep the page short; selection mode and any
+    // active filter render everything so nothing stays out of reach.
+    const visibleList = (historySelectMode || historyExpanded || historyQuery.trim() || historyVisibility)
       ? filtered
       : filtered.slice(0, HISTORY_PREVIEW_COUNT);
     const fragment = document.createDocumentFragment();
@@ -797,6 +821,12 @@
         : `<span class="app-row-letter" aria-hidden="true">${escapeHtml((item.name || appId || '?').charAt(0).toUpperCase())}</span>`;
       const isHtmlApp = !!(item.recipe && item.recipe.source_type === 'html');
       const isPublic = item.visibility === 'public';
+      const ratingHtml = item.rating_count
+        ? `<span class="market-card-rating"><span class="market-star">★</span>${Number(item.rating_avg).toFixed(1)}<span class="market-rating-cnt">(${Number(item.rating_count).toLocaleString(locale())})</span></span>`
+        : '';
+      const tagsHtml = (Array.isArray(item.tags) ? item.tags.slice(0, 6) : [])
+        .map((tag) => `<span class="market-tag">${escapeHtml(tag)}</span>`)
+        .join('');
       row.className = 'app-row';
       row.classList.toggle('motion-reveal', animate);
       row.classList.toggle('selected', historySelected.has(appId));
@@ -814,11 +844,14 @@
             <span class="pill ${isPublic ? 'pill-public' : 'pill-private'}">${escapeHtml(isPublic ? t('history.visibilityPublic') : t('publish.linkOnly'))}</span>
             ${isHtmlApp ? `<span class="pill">${escapeHtml(t('history.badgeHtml'))}</span>` : ''}
             <span class="pill pill-lang">${escapeHtml(languageLabel(item.language_category || 'und'))}</span>
+            ${ratingHtml}
           </div>
           <div class="app-row-sub">
             ${host ? `<span class="app-row-host">${escapeHtml(host)}</span><span aria-hidden="true">·</span>` : ''}
             <span>${escapeHtml(relTime(item.updated_at))}</span>
           </div>
+          ${item.description ? `<p class="app-row-desc">${escapeHtml(item.description)}</p>` : ''}
+          ${tagsHtml ? `<div class="app-row-tags">${tagsHtml}</div>` : ''}
           ${item.icon_review_deadline ? `<p class="app-row-warn">${escapeHtml(t('history.iconReview', { deadline: formatDeadline(item.icon_review_deadline) }))}</p>` : ''}
         </div>
         <div class="app-row-metrics">
@@ -2530,6 +2563,19 @@
       renderHistory(lastHistoryItems, true);
     });
   }
+  const historyVisTabs = Array.from(document.querySelectorAll('[data-history-vis]'));
+  historyVisTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      if (tab.classList.contains('active')) return;
+      historyVisibility = tab.dataset.historyVis || '';
+      historyVisTabs.forEach((el) => {
+        const active = el === tab;
+        el.classList.toggle('active', active);
+        el.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      renderHistory(lastHistoryItems, true);
+    });
+  });
   if (historyMoreBtn && historyMorePanel) {
     historyMoreBtn.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -2555,8 +2601,11 @@
   }
 
   function updateHistoryToggle(total) {
-    // While searching every match is rendered, so "show all" would lie.
-    const show = total > HISTORY_PREVIEW_COUNT && !historySelectMode && !historyQuery.trim();
+    // While filtering every match is rendered, so "show all" would lie.
+    const show = total > HISTORY_PREVIEW_COUNT
+      && !historySelectMode
+      && !historyQuery.trim()
+      && !historyVisibility;
     historyToggleBtn.classList.toggle('hidden', !show);
     historyToggleBtn.textContent = historyExpanded
       ? t('history.showLess')
