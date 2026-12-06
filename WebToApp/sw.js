@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'webtoapp-shell-v1';
+const CACHE_NAME = 'webtoapp-shell-v2';
 const SHELL_KEY = new URL(self.registration.scope).pathname;
 const SHELL_ASSET_PREFIXES = ['/css/', '/js/', '/assets/'];
 const SHELL_ASSET_FILES = ['/manifest.webmanifest'];
@@ -113,10 +113,11 @@ function navigationResponse(event) {
   event.waitUntil(network);
 
   return (async () => {
+    const fresh = await network;
+    if (fresh && fresh.ok) return fresh;
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(SHELL_KEY);
-    if (cached) return cached;
-    return (await network) || Response.error();
+    return cached || fresh || Response.error();
   })();
 }
 

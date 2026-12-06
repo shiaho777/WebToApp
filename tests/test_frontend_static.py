@@ -833,6 +833,16 @@ class ServiceWorkerTests(unittest.TestCase):
         for marker in ("'/api/'", "'/a/'", "'/generated/'", "'/sw.js'"):
             self.assertIn(marker, self.sw)
 
+    def test_shell_navigation_waits_for_the_network_before_the_cache(self):
+        body = self.sw[self.sw.index("function navigationResponse"):]
+        body = body[:body.index("\nfunction ")]
+        self.assertLess(
+            body.index("await network"),
+            body.index("cache.match(SHELL_KEY)"),
+            "a cache-first shell pins returning visitors to the ?v= tokens of an "
+            "old deploy until sw.js itself changes",
+        )
+
     def test_page_registers_the_worker_without_http_cache(self):
         self.assertIn("navigator.serviceWorker.register('/WebToApp/sw.js'", self.html)
         self.assertIn("updateViaCache: 'none'", self.html)
