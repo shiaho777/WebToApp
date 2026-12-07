@@ -27,6 +27,134 @@
 
   var NOTICES = [
     {
+      "id": "2026-12-07-workspace-and-cloud",
+      "publishedAt": "2026-12-07T12:30:00Z",
+      "title": {
+        "en": "A new workspace, in-place updates and managed apps",
+        "zh": "工作台改版、应用可原地更新，云管理上线",
+        "ja": "ワークスペース刷新、アプリの内包更新、マネージドアプリ",
+        "ko": "새 작업 공간, 앱 제자리 업데이트, 관리형 앱",
+        "ar": "مساحة عمل جديدة وتحديثات في المكان وتطبيقات مُدارة",
+        "ru": "Новое рабочее пространство, обновления на месте и управляемые приложения",
+        "es": "Nuevo espacio de trabajo, actualizaciones en el sitio y apps gestionadas",
+        "pt": "Novo espaço de trabalho, atualizações no lugar e apps gerenciados",
+        "fr": "Nouvel espace de travail, mises à jour sur place et apps gérées",
+        "de": "Neuer Arbeitsbereich, Updates an Ort und Stelle und verwaltete Apps"
+      },
+      "paragraphs": {
+        "en": [
+          "WebToApp has its own address now: /WebToApp/, and old links that carried a page or a search still redirect. Every section is its own page — create, My apps, market, feedback and profiles — so back, forward and shared links all work.",
+          "Creating is simpler: name, icon and generate come first, an app stays link-only until you publish it, and the download page recommends the installer for the device you are on.",
+          "You can update an existing app in place: the download link, Android package, signing identity and market listing all stay the same, and the result tells you exactly what changed.",
+          "The feedback board is open to everyone with no account: tagged posts, images, likes and replies.",
+          "Dark mode arrived with an Appearance menu for System, Light or Dark. Your choice is remembered and shared with generated download pages.",
+          "Profiles and My apps are now card pages with visit, download and rating totals, and unnamed creators get a number so you can tell two apart.",
+          "Uploaded icons now fill the whole square instead of shrinking to a dot. Apps built earlier need one rebuild to pick this up.",
+          "Optional managed apps: versioned builds, staged and targeted updates, activation codes, scheduled notices, and background notifications on Android, Windows and Linux.",
+          "Under the hood: a build survives a reload or a dropped connection, the whole site shares one type and spacing scale, updates reach returning visitors at once, and the service runs on a new server."
+        ],
+        "zh": [
+          "WebToApp 现在有自己的地址：/WebToApp/，带页面或搜索参数的旧链接仍会跳转。每个板块都是独立页面——创建、我的应用、市场、反馈和主页——浏览器前进后退和分享链接都能用。",
+          "创建更简单：名称、图标和生成按钮排在最前；应用默认只有链接，你愿意再公开；下载页会推荐当前设备能装的安装包。",
+          "可以原地更新已有应用：下载链接、Android 包名、签名身份和市场条目都保持不变，结果面板会明确告诉你这次改了什么。",
+          "反馈区对所有人开放，不需要账号：带标签的帖子、图片、点赞和回复。",
+          "暗色模式上线，外观菜单可选跟随系统、浅色或深色。你的选择会被记住，并同步到生成的下载页。",
+          "创作者主页和「我的应用」现在是卡片页面，带访问量、下载量和评分；没有昵称的创作者会显示编号，方便区分。",
+          "上传的图标现在会铺满整个方块，不再缩成中间的一个点。此前生成的应用需要重新生成一次才会生效。",
+          "可选的云管理：保留各版本构建、分阶段和定向更新、激活码、定时公告，以及 Android、Windows、Linux 上的后台通知。",
+          "底层改进：生成过程遇到刷新或断网也能接着跑，全站统一了字号和间距规范，更新会立刻到达老访客，服务也已迁到新服务器。"
+        ],
+        "ja": [
+          "WebToApp に専用のアドレスができました：/WebToApp/。ページや検索パラメーター付きの古いリンクは引き続き転送され、各セクションは独立したページ（作成・マイアプリ・マーケット・フィードバック・プロフィール）になったので、戻る・進む・共有リンクがすべて使えます。",
+          "作成がシンプルになりました：名前・アイコン・生成ボタンが先に来ます。アプリは公開するまでリンクのみで、ダウンロードページは現在の端末に合うインストーラーを推奨します。",
+          "既存アプリをその場で更新できます：ダウンロードリンク、Android パッケージ、署名、マーケット掲載はそのまま維持され、結果に何が変わったかが明示されます。",
+          "フィードバックボードはアカウント不要で誰でも使えます：タグ付きの投稿、画像、いいね、返信。",
+          "ダークモードが追加され、外観メニューでシステム・ライト・ダークを選べます。選択は記憶され、生成されたダウンロードページにも反映されます。",
+          "プロフィールとマイアプリはカード形式のページになり、アクセス数・ダウンロード数・評価を表示します。名前のない作成者には番号が付くので見分けられます。",
+          "アップロードしたアイコンは正方形いっぱいに表示され、中央の小さな点にはなりません。既に作成したアプリは再生成すると反映されます。",
+          "オプションのマネージドアプリ：バージョンごとのビルド、段階的・対象指定の更新、アクティベーションコード、予約お知らせ、Android・Windows・Linux のバックグラウンド通知。",
+          "内部改善：再読み込みや接続切断でもビルドは継続し、サイト全体で文字サイズと余白の基準を統一、更新は再訪者にすぐ届き、サービスは新しいサーバーで稼働しています。"
+        ],
+        "ko": [
+          "WebToApp에 전용 주소가 생겼습니다: /WebToApp/. 페이지나 검색 조건이 붙은 예전 링크는 계속 리다이렉트되고, 각 섹션이 독립된 페이지(만들기, 내 앱, 마켓, 피드백, 프로필)가 되어 뒤로 가기, 앞으로 가기, 링크 공유가 모두 동작합니다.",
+          "만들기가 간단해졌습니다: 이름, 아이콘, 생성 버튼이 먼저 나오고, 앱은 공개하기 전까지 링크로만 유지되며, 다운로드 페이지는 지금 기기에 맞는 설치 파일을 추천합니다.",
+          "기존 앱을 제자리에서 업데이트할 수 있습니다: 다운로드 링크, Android 패키지, 서명, 마켓 등록은 그대로 유지되고, 결과 화면이 무엇이 바뀌었는지 알려 줍니다.",
+          "피드백 게시판은 계정 없이 누구나 쓸 수 있습니다: 태그가 붙은 글, 이미지, 좋아요, 답글.",
+          "다크 모드가 추가되었고, 화면 모드 메뉴에서 시스템, 라이트, 다크를 고를 수 있습니다. 선택은 기억되며 생성된 다운로드 페이지에도 적용됩니다.",
+          "프로필과 내 앱이 카드 페이지로 바뀌어 방문 수, 다운로드 수, 평점을 보여 줍니다. 이름 없는 제작자는 번호로 표시되어 구분할 수 있습니다.",
+          "업로드한 아이콘이 이제 정사각형을 가득 채우고, 가운데의 작은 점으로 줄어들지 않습니다. 이전에 만든 앱은 다시 생성해야 반영됩니다.",
+          "선택형 관리 앱: 버전별 빌드, 단계적·대상 지정 업데이트, 활성화 코드, 예약 공지, Android·Windows·Linux 백그라운드 알림.",
+          "내부 개선: 새로고침이나 연결 끊김에도 빌드가 이어지고, 사이트 전체가 하나의 글자·여백 기준을 쓰며, 업데이트가 재방문자에게 바로 전달되고, 서비스는 새 서버에서 운영됩니다."
+        ],
+        "ar": [
+          "أصبح لـ WebToApp عنوان خاص: /WebToApp/، والروابط القديمة التي تحمل صفحة أو بحثًا ما زالت تُحوَّل. كل قسم صار صفحة مستقلة — الإنشاء وتطبيقاتي والسوق والملاحظات والملفات الشخصية — فالأزرار رجوع وتقدم والروابط المشتركة تعمل جميعها.",
+          "الإنشاء أبسط: الاسم والأيقونة وزر الإنشاء في المقدمة، ويبقى التطبيق برابط فقط حتى تنشره، وصفحة التنزيل تقترح الحزمة المناسبة لجهازك الحالي.",
+          "يمكنك تحديث تطبيق قائم في مكانه: رابط التنزيل وحزمة Android والتوقيع وقائمة السوق تبقى كما هي، والنتيجة تخبرك بما تغيّر بالضبط.",
+          "لوحة الملاحظات مفتوحة للجميع بلا حساب: منشورات بوسوم وصور وإعجابات وردود.",
+          "وصل الوضع الداكن مع قائمة المظهر للاختيار بين حسب النظام وفاتح وداكن. يُحفظ اختيارك ويُطبَّق على صفحات التنزيل المُنشأة.",
+          "الملفات الشخصية وتطبيقاتي صارت صفحات بطاقات تعرض الزيارات والتنزيلات والتقييم، وصاحب التطبيق بلا اسم يحصل على رقم لتميّزه عن غيره.",
+          "الأيقونات المرفوعة تملأ المربع كاملًا الآن بدل أن تنكمش إلى نقطة في الوسط. التطبيقات المُنشأة سابقًا تحتاج إعادة بناء مرة واحدة.",
+          "تطبيقات مُدارة اختيارية: إصدارات بناء محفوظة، تحديثات مرحلية وموجهة، رموز تفعيل، إعلانات مجدولة، وإشعارات خلفية على Android وWindows وLinux.",
+          "تحسينات داخلية: البناء يكمل بعد إعادة التحميل أو انقطاع الاتصال، الموقع كله يستخدم مقياسًا موحدًا للأحجام والمسافات، التحديثات تصل للزوار العائدين فورًا، والخدمة تعمل على خادم جديد."
+        ],
+        "ru": [
+          "У WebToApp теперь свой адрес: /WebToApp/, а старые ссылки с указанием страницы или поиском по-прежнему перенаправляются. Каждый раздел стал отдельной страницей — создание, «Мои приложения», рынок, отзывы и профили, — поэтому работают «назад», «вперёд» и общие ссылки.",
+          "Создавать стало проще: имя, значок и кнопка создания идут первыми, приложение остаётся доступным только по ссылке, пока вы его не опубликуете, а страница загрузки предлагает установщик для вашего устройства.",
+          "Приложение можно обновить на месте: ссылка на скачивание, пакет Android, подпись и карточка на рынке сохраняются, а результат точно сообщает, что изменилось.",
+          "Доска отзывов открыта для всех без аккаунта: посты с тегами, изображения, отметки «нравится» и ответы.",
+          "Появился тёмный режим и меню «Оформление» с вариантами «Как в системе», «Светлое» и «Тёмное». Выбор запоминается и применяется к созданным страницам загрузки.",
+          "Профили и «Мои приложения» теперь страницы с карточками, где видны просмотры, скачивания и рейтинг, а у авторов без имени показывается номер, чтобы их можно было различить.",
+          "Загруженные значки теперь заполняют весь квадрат, а не сжимаются в точку в центре. Ранее созданные приложения нужно пересобрать один раз.",
+          "Управляемые приложения по желанию: сборки с версиями, поэтапные и адресные обновления, коды активации, отложенные объявления и фоновые уведомления на Android, Windows и Linux.",
+          "Под капотом: сборка переживает перезагрузку страницы и обрыв связи, весь сайт переведён на единую шкалу размеров и отступов, обновления сразу доходят до вернувшихся посетителей, а сервис работает на новом сервере."
+        ],
+        "es": [
+          "WebToApp ya tiene su propia dirección: /WebToApp/, y los enlaces antiguos que llevaban una página o una búsqueda siguen redirigiendo. Cada sección es ahora una página propia —crear, Mis apps, mercado, comentarios y perfiles—, así que funcionan atrás, adelante y los enlaces compartidos.",
+          "Crear es más sencillo: el nombre, el icono y el botón de generar van primero, la app queda solo con enlace hasta que la publiques, y la página de descarga recomienda el instalador para el dispositivo que usas.",
+          "Puedes actualizar una app existente en su sitio: el enlace de descarga, el paquete Android, la firma y la ficha del mercado se mantienen, y el resultado te dice exactamente qué cambió.",
+          "El tablón de comentarios está abierto a todos sin cuenta: publicaciones con etiqueta, imágenes, Me gusta y respuestas.",
+          "Llegó el modo oscuro con un menú de Apariencia para Sistema, Claro u Oscuro. Tu elección se recuerda y se aplica a las páginas de descarga generadas.",
+          "Los perfiles y Mis apps son ahora páginas de tarjetas con visitas, descargas y valoración, y los creadores sin nombre reciben un número para poder distinguirlos.",
+          "Los iconos subidos ahora llenan todo el cuadrado en lugar de encogerse a un punto en el centro. Las apps creadas antes necesitan reconstruirse una vez.",
+          "Apps gestionadas opcionales: compilaciones con versión, actualizaciones graduales y dirigidas, códigos de activación, avisos programados y notificaciones en segundo plano en Android, Windows y Linux.",
+          "Entre bastidores: una compilación sobrevive a una recarga o a un corte de conexión, todo el sitio usa una misma escala de tamaños y espaciados, las actualizaciones llegan al instante a quienes vuelven, y el servicio funciona en un servidor nuevo."
+        ],
+        "pt": [
+          "O WebToApp agora tem endereço próprio: /WebToApp/, e os links antigos que levavam uma página ou uma busca continuam redirecionando. Cada seção virou uma página própria — criar, Meus apps, mercado, comentários e perfis —, então voltar, avançar e links compartilhados funcionam.",
+          "Criar ficou mais simples: nome, ícone e botão de gerar vêm primeiro, o app fica só com link até você publicar, e a página de download recomenda o instalador para o aparelho que você está usando.",
+          "Você pode atualizar um app existente no lugar: o link de download, o pacote Android, a assinatura e a listagem no mercado continuam os mesmos, e o resultado diz exatamente o que mudou.",
+          "O mural de comentários está aberto a todos, sem conta: publicações com tag, imagens, curtidas e respostas.",
+          "O modo escuro chegou com um menu de Aparência para Sistema, Claro ou Escuro. Sua escolha fica salva e vale também para as páginas de download geradas.",
+          "Perfis e Meus apps agora são páginas de cartões com visitas, downloads e avaliação, e criadores sem nome recebem um número para você diferenciar uns dos outros.",
+          "Ícones enviados agora preenchem o quadrado inteiro em vez de encolher para um ponto no meio. Apps criados antes precisam de uma nova geração.",
+          "Apps gerenciados opcionais: builds com versão, atualizações graduais e direcionadas, códigos de ativação, avisos agendados e notificações em segundo plano no Android, Windows e Linux.",
+          "Nos bastidores: um build sobrevive a uma recarga ou queda de conexão, o site inteiro usa uma mesma escala de tamanhos e espaçamentos, as atualizações chegam na hora a quem volta, e o serviço roda em um servidor novo."
+        ],
+        "fr": [
+          "WebToApp a désormais sa propre adresse : /WebToApp/, et les anciens liens qui portaient une page ou une recherche redirigent toujours. Chaque section est une page à part — création, Mes apps, marché, retours et profils —, donc précédent, suivant et liens partagés fonctionnent tous.",
+          "Créer est plus simple : le nom, l'icône et le bouton de génération passent en premier, l'app reste en lien seul tant que vous ne la publiez pas, et la page de téléchargement recommande l'installateur pour l'appareil que vous utilisez.",
+          "Vous pouvez mettre à jour une app existante sur place : le lien de téléchargement, le paquet Android, la signature et la fiche du marché restent identiques, et le résultat vous dit exactement ce qui a changé.",
+          "Le tableau de retours est ouvert à tous sans compte : publications avec étiquette, images, mentions J'aime et réponses.",
+          "Le mode sombre est arrivé avec un menu Apparence pour Système, Clair ou Sombre. Votre choix est mémorisé et s'applique aux pages de téléchargement générées.",
+          "Les profils et Mes apps sont maintenant des pages de cartes avec visites, téléchargements et note, et les créateurs sans nom reçoivent un numéro pour les distinguer.",
+          "Les icônes envoyées remplissent maintenant tout le carré au lieu de se réduire à un point au centre. Les apps créées auparavant doivent être régénérées une fois.",
+          "Apps gérées en option : builds versionnés, mises à jour progressives et ciblées, codes d'activation, annonces programmées et notifications en arrière-plan sur Android, Windows et Linux.",
+          "En coulisses : un build survit à un rechargement ou à une coupure, tout le site partage une même échelle de tailles et d'espacements, les mises à jour arrivent immédiatement chez les visiteurs de retour, et le service tourne sur un nouveau serveur."
+        ],
+        "de": [
+          "WebToApp hat jetzt eine eigene Adresse: /WebToApp/, und alte Links mit Seite oder Suche leiten weiterhin weiter. Jeder Bereich ist jetzt eine eigene Seite — Erstellen, Meine Apps, Markt, Feedback und Profile —, sodass Zurück, Vorwärts und geteilte Links funktionieren.",
+          "Erstellen ist einfacher: Name, Symbol und Erstellen-Knopf stehen vorn, eine App bleibt nur per Link erreichbar, bis du sie veröffentlichst, und die Download-Seite empfiehlt den Installer für dein aktuelles Gerät.",
+          "Du kannst eine bestehende App direkt aktualisieren: Download-Link, Android-Paket, Signatur und Markteintrag bleiben gleich, und das Ergebnis sagt dir genau, was sich geändert hat.",
+          "Das Feedback-Brett steht allen ohne Konto offen: Beiträge mit Schlagwort, Bilder, Likes und Antworten.",
+          "Der Dark Mode ist da, mit einem Menü Darstellung für System, Hell oder Dunkel. Deine Wahl bleibt gespeichert und gilt auch für generierte Download-Seiten.",
+          "Profile und Meine Apps sind jetzt Kartenseiten mit Aufrufen, Downloads und Bewertung, und Ersteller ohne Namen bekommen eine Nummer, damit man sie unterscheiden kann.",
+          "Hochgeladene Symbole füllen jetzt das ganze Quadrat, statt zu einem Punkt in der Mitte zu schrumpfen. Früher erstellte Apps müssen einmal neu gebaut werden.",
+          "Optionale verwaltete Apps: versionierte Builds, gestaffelte und gezielte Updates, Aktivierungscodes, geplante Hinweise und Hintergrund-Benachrichtigungen unter Android, Windows und Linux.",
+          "Unter der Haube: Ein Build übersteht ein Neuladen oder einen Verbindungsabbruch, die ganze Website nutzt eine gemeinsame Größen- und Abstands-Skala, Updates erreichen wiederkehrende Besucher sofort, und der Dienst läuft auf einem neuen Server."
+        ]
+      }
+    },
+    {
       "id": "2026-11-18-anti-abuse",
       "publishedAt": "2026-11-18T01:30:00Z",
       "title": {

@@ -201,7 +201,54 @@ class AnnouncementTests(unittest.TestCase):
 
     def test_notice_script_is_cache_busted(self):
         html = _read("index.html")
-        self.assertIn("js/announcements.js?v=20261130-motion1", html)
+        self.assertIn("js/announcements.js?v=20261207-notice1", html)
+
+    WORKSPACE_TITLES = {
+        "en": "A new workspace, in-place updates and managed apps",
+        "zh": "工作台改版、应用可原地更新，云管理上线",
+        "ja": "ワークスペース刷新、アプリの内包更新、マネージドアプリ",
+        "ko": "새 작업 공간, 앱 제자리 업데이트, 관리형 앱",
+        "ar": "مساحة عمل جديدة وتحديثات في المكان وتطبيقات مُدارة",
+        "ru": "Новое рабочее пространство, обновления на месте и управляемые приложения",
+        "es": "Nuevo espacio de trabajo, actualizaciones en el sitio y apps gestionadas",
+        "pt": "Novo espaço de trabalho, atualizações no lugar e apps gerenciados",
+        "fr": "Nouvel espace de travail, mises à jour sur place et apps gérées",
+        "de": "Neuer Arbeitsbereich, Updates an Ort und Stelle und verwaltete Apps",
+    }
+
+    def test_workspace_notice_is_newest_and_translated(self):
+        src = _read("js/announcements.js")
+        self.assertIn("2026-12-07-workspace-and-cloud", src)
+        self.assertIn("2026-12-07T12:30:00Z", src)
+        self.assertLess(
+            src.index("2026-12-07-workspace-and-cloud"),
+            src.index("2026-11-18-anti-abuse"),
+        )
+        for lang, title in self.WORKSPACE_TITLES.items():
+            self.assertIn(f'"{lang}": "{title}"', src, lang)
+
+    def test_workspace_notice_covers_the_round(self):
+        src = _read("js/announcements.js")
+        block = src[
+            src.index('"id": "2026-12-07-workspace-and-cloud"'):
+            src.index('"id": "2026-11-18-anti-abuse"')
+        ]
+        for marker in (
+            "/WebToApp/",
+            "update an existing app in place",
+            "feedback board",
+            "Dark mode",
+            "fill the whole square",
+            "activation codes",
+            "原地更新",
+            "反馈区",
+            "暗色模式",
+        ):
+            self.assertIn(marker, block)
+        for lang in ("en", "zh", "ja", "ko", "ar", "ru", "es", "pt", "fr", "de"):
+            match = re.search(rf'"{lang}": \[\n(.*?)\n\s+\]', block, re.S)
+            self.assertIsNotNone(match, lang)
+            self.assertEqual(len(re.findall(r'^\s+"', match.group(1), re.M)), 9, lang)
 
     ANTI_ABUSE_TITLES = {
         "en": "Staying fast and free: new anti-abuse defenses",
