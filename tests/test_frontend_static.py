@@ -947,6 +947,9 @@ class HomeHistoryMarketRedesignTests(unittest.TestCase):
         self.assertIn('id="result-publish"', self.html)
         self.assertIn('id="pending-builds"', self.html)
 
+    def test_analysis_panel_is_open_by_default(self):
+        self.assertIn('<details class="panel" id="analysis-panel" data-motion-fold open>', self.html)
+
     def test_new_components_have_styles(self):
         for cls in (
             ".app-row",
