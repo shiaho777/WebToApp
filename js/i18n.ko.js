@@ -187,6 +187,7 @@ R('ko', {
     'hero.subtitle': '링크를 입력하세요. 몇 초 뒤 iPhone부터 데스크톱까지 설치·공유·사용할 수 있는 같은 결과물이 만들어집니다.',
     'hero.urlPlaceholder': '웹사이트 링크 입력',
     'hero.startBtn': '시작하기',
+    'hero.doneBtn': '생성 완료',
     'stats.generated': '생성된 앱',
     'stats.downloads': '다운로드',
     'stats.views': '페이지 조회',

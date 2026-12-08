@@ -628,6 +628,61 @@ class AppUpdateOutcomeTests(unittest.TestCase):
         self.assertIn("status_code=304", self.server)
 
 
+class CreationDoneButtonTests(unittest.TestCase):
+    """Guards for issue #325: a finished build turns the hero button into
+    完成创建, which resets the create page in place."""
+
+    def setUp(self):
+        self.html = _read("index.html")
+        self.js = _read("js/app.v5.js")
+
+    def test_button_becomes_finish_once_a_build_is_done(self):
+        self.assertIn('<span data-i18n="hero.startBtn">', self.html)
+        self.assertIn("const key = done ? 'hero.doneBtn' : 'hero.startBtn';", self.js)
+        self.assertIn("distillBtnLabel.dataset.i18n = key;", self.js)
+        build = self.js[self.js.index("async function runBuildRequest()"):]
+        self.assertIn("resultPanel.classList.remove('hidden');\n    setCreationDone(true);", build)
+
+    def test_finish_resets_the_page_in_place(self):
+        reset = self.js[
+            self.js.index("function resetCreationWorkspace()"):
+            self.js.index("distillBtn.addEventListener('click'")
+        ]
+        # Reloading is what this replaces — the page state must be cleared here.
+        self.assertNotIn("location.reload", reset)
+        for cleared in (
+            "urlInput.value = '';",
+            "currentUrl = '';",
+            "editingApp = null;",
+            "resetHtmlFile();",
+            "syncInputValue(appNameInput, '');",
+            "syncInputValue(aboutTextInput, '');",
+            "aboutImageDataUrls = null;",
+            "detectedIconDataUrl = '';",
+            "applyFeatureOptionsToForm({});",
+            "selectedTags.clear();",
+            "resultApp = null;",
+            "lastUpdateOutcome = null;",
+            "resultPanel.classList.add('hidden');",
+            "workspace.classList.add('hidden');",
+            "setCreationDone(false);",
+        ):
+            self.assertIn(cleared, reset)
+
+    def test_editing_the_url_or_switching_mode_reverts_the_label(self):
+        self.assertIn(
+            "urlInput.addEventListener('input', () => {\n    clearUrlInvalid();\n    setCreationDone(false);\n  });",
+            self.js,
+        )
+        self.assertIn("function setInputMode(mode) {\n    clearAppUpdate();\n    setCreationDone(false);", self.js)
+        self.assertIn("if (creationDone) {\n      resetCreationWorkspace();\n      return;\n    }", self.js)
+
+    def test_done_strings_exist_in_every_language(self):
+        for lang in LANGS:
+            block = _read(f"js/i18n.{lang}.js")
+            self.assertEqual(block.count("'hero.doneBtn'"), 1, f"{lang}: hero.doneBtn")
+
+
 class NavAndMarketCentringTests(unittest.TestCase):
     """Guards for issue #309: the nav pill and market header sit on the midline."""
 
@@ -1015,7 +1070,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261206-align1", self.html)
-        self.assertIn("js/app.v5.js?v=20261206-update1", self.html)
+        self.assertIn("js/app.v5.js?v=20261208-done1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

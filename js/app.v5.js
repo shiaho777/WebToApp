@@ -113,6 +113,7 @@
   // --- DOM refs ---
   const urlInput = document.getElementById('url-input');
   const distillBtn = document.getElementById('distill-btn');
+  const distillBtnLabel = distillBtn.querySelector('[data-i18n]');
   const workspace = document.getElementById('workspace');
   const analysisBody = document.getElementById('analysis-body');
   const analysisStatus = document.getElementById('analysis-status');
@@ -222,6 +223,9 @@
   let analysisSequence = 0;
   let resultApp = null;
   let publishingApp = null;
+  // A finished build turns the hero button into "finish creating", which
+  // resets the page in place instead of forcing a reload (#325).
+  let creationDone = false;
   const pendingBuilds = new Map();
   const pendingBuildPrefix = 'webtoapp-build:';
   const pendingBuildMaxAge = 24 * 60 * 60 * 1000;
@@ -542,6 +546,7 @@
 
   function setInputMode(mode) {
     clearAppUpdate();
+    setCreationDone(false);
     const nextMode = mode === 'html' ? 'html' : 'url';
     if (nextMode !== inputMode) {
       urlInputWrap.classList.add('is-mode-switched');
@@ -1146,6 +1151,7 @@
 
   async function applyHistoryItemToForm(item) {
     if (buildInFlight || !editTokens[item.app_id]) return false;
+    setCreationDone(false);
     window.WtaPages.go('/WebToApp/');
     const sequence = ++analysisSequence;
     analysisPending = true;
@@ -1655,6 +1661,7 @@
     resultApp = { app_id: data.app_id, recipe: data.recipe, visibility: data.recipe?.visibility };
     renderResultVisibility();
     resultPanel.classList.remove('hidden');
+    setCreationDone(true);
     const androidMeta = data.android || {};
     let note = document.getElementById('android-fallback-note');
     if (!note) {
@@ -1825,7 +1832,77 @@
   }
 
   // --- Distill Flow ---
+  function setCreationDone(done) {
+    if (creationDone === done) return;
+    creationDone = done;
+    const key = done ? 'hero.doneBtn' : 'hero.startBtn';
+    distillBtnLabel.dataset.i18n = key;
+    distillBtnLabel.textContent = t(key);
+  }
+
+  // Everything a creation leaves on the page, cleared in place: reloading
+  // just to get a clean first screen threw away the scroll position and any
+  // in-flight history refresh (#325).
+  function resetCreationWorkspace() {
+    if (buildInFlight) return;
+    cancelPendingAutoScroll();
+    clearUrlInvalid();
+    urlInput.value = '';
+    currentUrl = '';
+    analysisSequence += 1;
+    analysisPending = false;
+
+    editingApp = null;
+    updateUrl.value = '';
+    updateHtml.value = '';
+    renderAppUpdateFields();
+    resetHtmlFile();
+
+    syncInputValue(appNameInput, '');
+    syncInputValue(aboutTextInput, '');
+    aboutImageDataUrls = null;
+    aboutImagesInput.value = '';
+    aboutImagesPreview.innerHTML = '';
+    aboutImagesName.textContent = t('config.noFileChosen');
+    updateAppNameSourceNote('', '');
+    syncInputValue(appColorInput, '#7c3aed');
+    colorHex.textContent = '#7C3AED';
+    detectedIconDataUrl = '';
+    setRestoreIconState('', {});
+    fillIconPreview('', '');
+    syncInputValue(androidVersionNameInput, '1.0.0');
+    syncInputValue(androidVersionCodeInput, '');
+    androidVersionCodeInput.placeholder = t('config.versionCodePlaceholder');
+    syncInputValue(androidPackagePrefixInput, 'com.webtoapp');
+    applyFeatureOptionsToForm({});
+    setIconRequiredNote(false);
+    generateBtn.disabled = false;
+
+    selectedTags.clear();
+    tagsPicker.querySelectorAll('[data-custom-tag]').forEach((chip) => chip.remove());
+    tagCustomInput.value = '';
+    refreshTagChips();
+    setLanguageSelection([window.I18n?.current || 'en']);
+
+    resultApp = null;
+    lastUpdateOutcome = null;
+    renderUpdateOutcome();
+    appLink.value = '';
+    resultDownload.removeAttribute('href');
+    resultPreview.open = false;
+    previewFrame.removeAttribute('src');
+    resultPanel.classList.add('hidden');
+    workspace.classList.add('hidden');
+
+    setCreationDone(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   distillBtn.addEventListener('click', () => {
+    if (creationDone) {
+      resetCreationWorkspace();
+      return;
+    }
     if (inputMode === 'html') {
       if (!htmlFile) {
         notify(t('err.htmlNoFile'), 'error');
@@ -2002,7 +2079,10 @@
     urlInput.focus();
     urlInvalidTimer = setTimeout(clearUrlInvalid, 2400);
   }
-  urlInput.addEventListener('input', clearUrlInvalid);
+  urlInput.addEventListener('input', () => {
+    clearUrlInvalid();
+    setCreationDone(false);
+  });
 
   async function startDistill(reanalyzingUpdate = false) {
     const raw = urlInput.value.trim();
@@ -2015,6 +2095,7 @@
     if (buildInFlight) return;
     if (!reanalyzingUpdate) {
       clearAppUpdate();
+      setCreationDone(false);
       currentUrl = url;
     }
     const sequence = ++analysisSequence;

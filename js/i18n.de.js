@@ -189,6 +189,7 @@ R('de', {
     'hero.subtitle': 'Gib einen Link ein. Sekunden später lässt er sich installieren, teilen und wie eine App nutzen. Vom iPhone bis zum Desktop – dasselbe generierte Ergebnis.',
     'hero.urlPlaceholder': 'Website-Link eingeben',
     'hero.startBtn': 'Loslegen',
+    'hero.doneBtn': 'Erstellung abschließen',
     'stats.generated': 'Apps erstellt',
     'stats.platforms': 'unterstützte Plattformen',
     'stats.recipes': 'geteilte Rezepte',

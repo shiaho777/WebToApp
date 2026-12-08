@@ -189,6 +189,7 @@ R('ar', {
     'hero.subtitle': 'أدخل رابطًا. خلال ثوانٍ يمكن تثبيته ومشاركته واستخدامه كتطبيق. من iPhone إلى سطح المكتب، النتيجة المُولّدة واحدة.',
     'hero.urlPlaceholder': 'أدخل رابط الموقع',
     'hero.startBtn': 'ابدأ الإنشاء',
+    'hero.doneBtn': 'إنهاء الإنشاء',
     'stats.generated': 'تطبيق تم إنشاؤه',
     'stats.platforms': 'منصة مدعومة',
     'stats.recipes': 'وصفات مشتركة',

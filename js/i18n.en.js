@@ -189,6 +189,7 @@ R('en', {
     'hero.subtitle': 'Enter a link. Seconds later it can be installed, shared and used like an app. From iPhone to desktop, it is the same generated result.',
     'hero.urlPlaceholder': 'Enter a website link',
     'hero.startBtn': 'Get started',
+    'hero.doneBtn': 'Finish creating',
     'stats.generated': 'apps generated',
     'stats.downloads': 'downloads',
     'stats.views': 'page views',

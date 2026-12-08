@@ -189,6 +189,7 @@ R('fr', {
     'hero.subtitle': 'Saisissez un lien. En quelques secondes, il peut être installé, partagé et utilisé comme une application. De l\u2019iPhone au bureau, c\u2019est le même résultat généré.',
     'hero.urlPlaceholder': 'Saisissez le lien du site web',
     'hero.startBtn': 'Commencer',
+    'hero.doneBtn': 'Terminer la création',
     'stats.generated': 'applications générées',
     'stats.platforms': 'plateformes prises en charge',
     'stats.recipes': 'recettes partagées',
