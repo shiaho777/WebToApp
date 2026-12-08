@@ -189,6 +189,7 @@ R('zh', {
     'hero.subtitle': '输入一个链接。几秒钟后，它就能被安装、被分享，也能像应用一样被使用。从 iPhone 到桌面端，用的是同一套生成结果。',
     'hero.urlPlaceholder': '输入网站链接',
     'hero.startBtn': '开始创建',
+    'hero.doneBtn': '完成创建',
     'stats.generated': '个应用已生成',
     'stats.downloads': '次下载',
     'stats.views': '次浏览',

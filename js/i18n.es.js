@@ -189,6 +189,7 @@ R('es', {
     'hero.subtitle': 'Introduce un enlace. En segundos se puede instalar, compartir y usar como una app. Del iPhone al escritorio, es el mismo resultado generado.',
     'hero.urlPlaceholder': 'Introduce el enlace del sitio web',
     'hero.startBtn': 'Empezar',
+    'hero.doneBtn': 'Finalizar creación',
     'stats.generated': 'apps generadas',
     'stats.platforms': 'plataformas compatibles',
     'stats.recipes': 'recetas compartidas',
