@@ -81,8 +81,13 @@
   line-height: 1.6;
 }
 
+/* The base .hero-form is capped at 34rem and left-aligned; inside the card it
+   is the centred column that holds the source toggle, the URL row and the
+   dropzone (#353). */
 .hero-card .hero-form {
+  max-width: 40rem;
   margin-top: 18px;
+  margin-inline: auto;
 }
 
 .hero-card .source-mode {
