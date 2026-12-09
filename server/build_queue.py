@@ -88,7 +88,7 @@ class DistillTaskQueue:
         await asyncio.gather(*self._workers, return_exceptions=True)
         self._workers = []
 
-    async def submit(self, payload: dict) -> dict:
+    async def submit(self, payload: dict, guard=None) -> dict:
         now = _utc_now_iso()
         task_id = uuid.uuid4().hex
         app_id = distill_app_id(payload)
@@ -107,6 +107,10 @@ class DistillTaskQueue:
         }
         async with self._lock:
             self._prune_locked()
+            # Runs under the queue lock so a check-then-enqueue quota (#337)
+            # cannot interleave with another submission from the same device.
+            if guard is not None:
+                guard(payload)
             pending = [t for t in self._tasks.values() if t.get("status") == "pending"]
             if len(pending) >= self.max_pending:
                 raise QueueFullError("global")
@@ -122,6 +126,18 @@ class DistillTaskQueue:
             await self._persist(task)
         await self._queue.put(task_id)
         return {"task_id": task_id, "app_id": app_id, "status": "pending"}
+
+    def active_payloads(self) -> List[dict]:
+        """Payloads of tasks still queued or running.
+
+        Quota checks count them alongside the device history so multiple
+        submissions racing before their build finishes cannot overshoot a
+        cap (#337)."""
+        return [
+            deepcopy(task.get("payload") or {})
+            for task in list(self._tasks.values())
+            if task.get("status") in ("pending", "running")
+        ]
 
     async def get(self, task_id: str) -> Optional[dict]:
         async with self._lock:
