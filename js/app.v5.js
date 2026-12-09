@@ -470,6 +470,28 @@
     }, delay);
   }
 
+  // Reveal the workspace *and* keep the generate button on screen: aligning
+  // the panel top under the sticky nav can still leave the button under the
+  // fold in a short window (#339).
+  function scheduleWorkspaceReveal(delay = 120) {
+    cancelPendingAutoScroll();
+    pendingAutoScrollTimer = window.setTimeout(() => {
+      pendingAutoScrollTimer = null;
+      if (!workspace.getClientRects().length) return;
+      const viewportH = window.innerHeight || document.documentElement.clientHeight;
+      const navOffset = parseFloat(window.getComputedStyle(workspace).scrollMarginTop) || 0;
+      const panelTop = window.scrollY + workspace.getBoundingClientRect().top - navOffset;
+      const button = generateBtn.getBoundingClientRect();
+      const buttonTarget = button.height ? window.scrollY + button.bottom + 16 - viewportH : 0;
+      const panelNeedsScroll = !isMostlyInViewport(workspace, WORKSPACE_REVEAL_VISIBILITY);
+      const buttonNeedsScroll = button.height > 0 && button.bottom > viewportH - 8;
+      if (!panelNeedsScroll && !buttonNeedsScroll) return;
+      const target = Math.max(panelTop, buttonTarget);
+      if (target <= window.scrollY + 4) return;
+      window.scrollTo({ top: target, behavior: 'smooth' });
+    }, delay);
+  }
+
   function sanitizeAndroidVersionName(value) {
     const cleaned = String(value || '').replace(/[^0-9A-Za-z._-]/g, '').replace(/^[._-]+|[._-]+$/g, '');
     return cleaned || '1.0.0';
@@ -2101,7 +2123,7 @@
     workspace.classList.remove('hidden');
     resultPanel.classList.add('hidden');
     showHtmlAnalysisResults(data);
-    scheduleGentleScroll(workspace, { block: 'start', threshold: WORKSPACE_REVEAL_VISIBILITY, delay: 120 });
+    scheduleWorkspaceReveal(120);
   }
 
   function showHtmlAnalysisResults(data) {
@@ -2185,7 +2207,7 @@
     analysisStatus.textContent = t('analysis.statusAnalyzing');
     analysisStatus.className = 'status-badge';
     analysisBody.innerHTML = `<div class="analysis-loader"><div class="loader-bar"></div><p id="loader-text">${escapeHtml(t('analysis.fetching'))}</p></div>`;
-    scheduleGentleScroll(workspace, { block: 'start', threshold: WORKSPACE_REVEAL_VISIBILITY, delay: 120 });
+    scheduleWorkspaceReveal(120);
 
     const steps = [
       t('analysis.stepFetch'),
@@ -2694,7 +2716,7 @@
     if (target.dataset.edit) {
       if (!item) return;
       if (!(await applyHistoryItemToForm(item))) return;
-      scheduleGentleScroll(workspace, { block: 'start', threshold: WORKSPACE_REVEAL_VISIBILITY, delay: 80 });
+      scheduleWorkspaceReveal(80);
       return;
     }
     if (target.dataset.regenerate) {

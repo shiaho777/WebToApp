@@ -707,11 +707,18 @@ class HtmlModeCreateButtonTests(unittest.TestCase):
         # button sat below the fold.
         self.assertIn("const WORKSPACE_REVEAL_VISIBILITY = 0.9;", self.js)
         self.assertNotIn("scheduleGentleScroll(workspace, { block: 'start', threshold: 0.55", self.js)
-        self.assertEqual(
-            self.js.count("threshold: WORKSPACE_REVEAL_VISIBILITY"),
-            3,
-            "every workspace reveal must use the shared threshold",
-        )
+        self.assertIn("function scheduleWorkspaceReveal(delay = 120) {", self.js)
+        reveals = self.js.count("scheduleWorkspaceReveal(120);") + self.js.count("scheduleWorkspaceReveal(80);")
+        self.assertEqual(reveals, 3, "every workspace reveal must use the shared helper")
+
+    def test_short_windows_still_show_the_generate_button(self):
+        # #339: aligning the panel top under the sticky nav can leave the
+        # generate button under the fold; the reveal must also bring it in.
+        reveal = self.js[self.js.index("function scheduleWorkspaceReveal"):]
+        reveal = reveal[:reveal.index("function sanitizeAndroidVersionName")]
+        self.assertIn("const buttonNeedsScroll = button.height > 0 && button.bottom > viewportH - 8;", reveal)
+        self.assertIn("const target = Math.max(panelTop, buttonTarget);", reveal)
+        self.assertIn("if (!panelNeedsScroll && !buttonNeedsScroll) return;", reveal)
 
     def test_failed_upload_keeps_the_file_and_explains_itself(self):
         self.assertIn('id="html-file-error"', self.html)
@@ -1288,7 +1295,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261209-htmlstart1", self.html)
-        self.assertIn("js/app.v5.js?v=20261210-quota1", self.html)
+        self.assertIn("js/app.v5.js?v=20261210-reveal1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
