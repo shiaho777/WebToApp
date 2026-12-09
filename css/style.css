@@ -2236,6 +2236,27 @@ section {
   line-height: 1.5;
 }
 
+/* Upload failure (#327): stays put until the next pick, so a rejected file
+   never looks like "nothing happened". */
+.html-file-error {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgba(var(--danger-rgb), 0.1);
+  color: var(--danger-text);
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+
+.html-file-error.hidden {
+  display: none;
+}
+
+.html-file-error strong {
+  display: block;
+  font-weight: 600;
+}
+
 .history-badge-html {
   display: inline-flex;
   align-items: center;
