@@ -2199,6 +2199,13 @@ section {
   display: none;
 }
 
+/* Public / private listing choice on the config panel (#343): the hero's
+   segmented control, kept to its natural width inside the field column. */
+.publish-scope .source-mode {
+  align-self: flex-start;
+  margin-bottom: 0;
+}
+
 .html-dropzone {
   display: flex;
   flex-direction: column;
