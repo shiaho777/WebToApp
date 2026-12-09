@@ -201,7 +201,56 @@ class AnnouncementTests(unittest.TestCase):
 
     def test_notice_script_is_cache_busted(self):
         html = _read("index.html")
-        self.assertIn("js/announcements.js?v=20261207-notice1", html)
+        self.assertIn("js/announcements.js?v=20261209-notice2", html)
+
+    DECEMBER_TITLES = {
+        "en": "The create page is back, and uploads are bigger and faster",
+        "zh": "创建页恢复熟悉的样子，上传更大更快",
+        "ja": "作成画面を元のレイアウトに戻し、アップロードはより大きく速く",
+        "ko": "생성 화면이 익숙한 모습으로 돌아왔고, 업로드는 더 크고 빠르게",
+        "ar": "عادت صفحة الإنشاء إلى شكلها المألوف، والرفع أكبر وأسرع",
+        "ru": "Страница создания вернулась к привычному виду, загрузка стала больше и быстрее",
+        "es": "La página de creación vuelve a su forma habitual y las subidas son mayores y más rápidas",
+        "pt": "A página de criação voltou ao formato de sempre, e os envios ficaram maiores e mais rápidos",
+        "fr": "La page de création retrouve sa forme habituelle, les envois sont plus grands et plus rapides",
+        "de": "Die Erstellungsseite ist zurück im gewohnten Look, Uploads sind größer und schneller",
+    }
+
+    def test_december_notice_is_newest_and_translated(self):
+        src = _read("js/announcements.js")
+        self.assertIn("2026-12-09-create-page-restored", src)
+        self.assertIn("2026-12-09T14:00:00Z", src)
+        self.assertLess(
+            src.index("2026-12-09-create-page-restored"),
+            src.index("2026-12-07-workspace-and-cloud"),
+        )
+        for lang, title in self.DECEMBER_TITLES.items():
+            self.assertIn(f'"{lang}": "{title}"', src, lang)
+
+    def test_december_notice_covers_the_round(self):
+        src = _read("js/announcements.js")
+        block = src[
+            src.index('"id": "2026-12-09-create-page-restored"'):
+            src.index('"id": "2026-12-07-workspace-and-cloud"')
+        ]
+        for marker in (
+            "Finish creating",
+            "expanded by default",
+            "50 MB",
+            "in chunks",
+            "three HTML apps over 50 MB",
+            "service worker",
+            "we were careless",
+            "完成创建",
+            "默认展开",
+            "分片上传",
+            "疏忽",
+        ):
+            self.assertIn(marker, block)
+        for lang in ("en", "zh", "ja", "ko", "ar", "ru", "es", "pt", "fr", "de"):
+            match = re.search(rf'"{lang}": \[\n(.*?)\n\s+\]', block, re.S)
+            self.assertIsNotNone(match, lang)
+            self.assertEqual(len(re.findall(r'^\s+"', match.group(1), re.M)), 8, lang)
 
     WORKSPACE_TITLES = {
         "en": "A new workspace, in-place updates and managed apps",
