@@ -202,6 +202,8 @@
   const htmlDropzone = document.getElementById('html-dropzone');
   const htmlFileLabel = document.getElementById('html-file-label');
   const htmlFileHint = document.getElementById('html-file-hint');
+  const htmlStartBtn = document.getElementById('html-start-btn');
+  const htmlStartBtnLabel = htmlStartBtn.querySelector('[data-i18n]');
   const htmlFileError = document.getElementById('html-file-error');
   const htmlFileErrorReason = document.getElementById('html-file-error-reason');
   let currentUrl = '';
@@ -1330,6 +1332,7 @@
     buildSettings.inert = locked;
     updateFields.inert = locked;
     distillBtn.disabled = locked;
+    htmlStartBtn.disabled = locked;
     modeUrlBtn.disabled = locked;
     modeHtmlBtn.disabled = locked;
     htmlFileInput.disabled = locked;
@@ -1876,8 +1879,10 @@
     if (creationDone === done) return;
     creationDone = done;
     const key = done ? 'hero.doneBtn' : 'hero.startBtn';
-    distillBtnLabel.dataset.i18n = key;
-    distillBtnLabel.textContent = t(key);
+    [distillBtnLabel, htmlStartBtnLabel].forEach((label) => {
+      label.dataset.i18n = key;
+      label.textContent = t(key);
+    });
   }
 
   // Everything a creation leaves on the page, cleared in place: reloading
@@ -1944,23 +1949,22 @@
       resetCreationWorkspace();
       return;
     }
-    if (inputMode === 'html') {
-      if (!htmlFile) {
-        notify(t('err.htmlNoFile'), 'error');
-        return;
-      }
-      scheduleGentleScroll(workspace, { block: 'start', threshold: WORKSPACE_REVEAL_VISIBILITY, delay: 120 });
+    startDistill();
+  });
+  htmlStartBtn.addEventListener('click', () => {
+    if (creationDone) {
+      resetCreationWorkspace();
       return;
     }
-    startDistill();
+    if (!htmlFile) {
+      notify(t('err.htmlNoFile'), 'error');
+      return;
+    }
+    startHtmlAnalyze(htmlFile);
   });
   urlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && inputMode === 'url') startDistill(); });
   modeUrlBtn.addEventListener('click', () => setInputMode('url'));
-  modeHtmlBtn.addEventListener('click', () => {
-    const switched = inputMode !== 'html';
-    setInputMode('html');
-    if (switched && htmlFile) startHtmlAnalyze(htmlFile);
-  });
+  modeHtmlBtn.addEventListener('click', () => setInputMode('html'));
 
   function refreshTagChips() {
     tagsPicker.querySelectorAll('.tag-chip').forEach((chip) => {
@@ -2011,15 +2015,17 @@
     if (file) selectHtmlFile(file);
   });
 
-  async function selectHtmlFile(file) {
+  // Picking a file only stages it; the analysis starts from the button, the
+  // same two-step rhythm as the URL row (#331).
+  function selectHtmlFile(file) {
     if (buildInFlight) return;
     clearAppUpdate();
+    setCreationDone(false);
     setHtmlFileError('');
     htmlFile = file;
     htmlFileLabel.textContent = file.name;
     htmlFileHint.textContent = `${formatBytes(file.size)} · ${t('mode.htmlHint')}`;
     htmlDropzone.classList.add('has-file');
-    await startHtmlAnalyze(file);
   }
 
   async function startHtmlAnalyze(file) {

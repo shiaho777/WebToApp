@@ -2257,6 +2257,12 @@ section {
   font-weight: 600;
 }
 
+/* Two-step HTML flow (#331): pick a file, then start the analysis — the
+   same rhythm as the URL row. */
+#html-start-btn {
+  margin-top: var(--space-3);
+}
+
 .history-badge-html {
   display: inline-flex;
   align-items: center;

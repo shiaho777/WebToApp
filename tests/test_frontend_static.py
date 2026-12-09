@@ -639,7 +639,7 @@ class CreationDoneButtonTests(unittest.TestCase):
     def test_button_becomes_finish_once_a_build_is_done(self):
         self.assertIn('<span data-i18n="hero.startBtn">', self.html)
         self.assertIn("const key = done ? 'hero.doneBtn' : 'hero.startBtn';", self.js)
-        self.assertIn("distillBtnLabel.dataset.i18n = key;", self.js)
+        self.assertIn("[distillBtnLabel, htmlStartBtnLabel].forEach((label) => {", self.js)
         build = self.js[self.js.index("async function runBuildRequest()"):]
         self.assertIn("resultPanel.classList.remove('hidden');\n    setCreationDone(true);", build)
 
@@ -708,7 +708,7 @@ class HtmlModeCreateButtonTests(unittest.TestCase):
         self.assertNotIn("scheduleGentleScroll(workspace, { block: 'start', threshold: 0.55", self.js)
         self.assertEqual(
             self.js.count("threshold: WORKSPACE_REVEAL_VISIBILITY"),
-            4,
+            3,
             "every workspace reveal must use the shared threshold",
         )
 
@@ -726,7 +726,7 @@ class HtmlModeCreateButtonTests(unittest.TestCase):
         self.assertIn("function resetHtmlFile() {", self.js)
         reset = self.js[self.js.index("function resetHtmlFile() {"):self.js.index("async function attachHistoryItem")]
         self.assertIn("setHtmlFileError('');", reset)
-        self.assertIn("async function selectHtmlFile(file) {\n    if (buildInFlight) return;\n    clearAppUpdate();\n    setHtmlFileError('');", self.js)
+        self.assertIn("function selectHtmlFile(file) {\n    if (buildInFlight) return;\n    clearAppUpdate();\n    setCreationDone(false);\n    setHtmlFileError('');", self.js)
 
     def test_server_upload_errors_are_translated(self):
         self.assertIn("function htmlUploadErrorMessage(detail) {", self.js)
@@ -792,6 +792,44 @@ class HtmlIconEmptyStateTests(unittest.TestCase):
             block = _read(f"js/i18n.{lang}.js")
             for key in self.KEYS:
                 self.assertEqual(block.count(f"'{key}'"), 1, f"{lang}: {key}")
+
+
+class HtmlStartButtonTests(unittest.TestCase):
+    """Guards for issue #331: HTML mode starts from a button, like URL mode."""
+
+    def setUp(self):
+        self.html = _read("index.html")
+        self.js = _read("js/app.v5.js")
+
+    def test_html_mode_has_its_own_start_button(self):
+        self.assertIn('id="html-start-btn"', self.html)
+        start = self.html[self.html.index('id="html-start-btn"') - 200:self.html.index('id="html-start-btn"') + 400]
+        self.assertIn('data-i18n="hero.startBtn"', start)
+        self.assertIn("const htmlStartBtn = document.getElementById('html-start-btn');", self.js)
+
+    def test_picking_a_file_only_stages_it(self):
+        pick = self.js[self.js.index("function selectHtmlFile(file) {"):]
+        pick = pick[:pick.index("async function startHtmlAnalyze")]
+        self.assertIn("htmlFile = file;", pick)
+        self.assertNotIn("startHtmlAnalyze", pick)
+        # Switching source modes must not kick off an analysis either.
+        self.assertIn("modeHtmlBtn.addEventListener('click', () => setInputMode('html'));", self.js)
+
+    def test_start_button_runs_the_analysis_and_needs_a_file(self):
+        click = self.js[self.js.index("htmlStartBtn.addEventListener('click'"):]
+        click = click[:click.index("urlInput.addEventListener('keydown'")]
+        self.assertIn("if (!htmlFile) {", click)
+        self.assertIn("notify(t('err.htmlNoFile'), 'error');", click)
+        self.assertIn("startHtmlAnalyze(htmlFile);", click)
+
+    def test_done_state_swaps_both_labels(self):
+        self.assertIn("[distillBtnLabel, htmlStartBtnLabel].forEach((label) => {", self.js)
+        self.assertIn("htmlStartBtn.disabled = locked;", self.js)
+
+    def test_start_button_is_styled(self):
+        css = _read("css/style.css")
+        self.assertIn("#html-start-btn {", css)
+        self.assertIn('id="html-start-btn" class="btn-primary"', self.html)
 
 
 class NavAndMarketCentringTests(unittest.TestCase):
@@ -1180,8 +1218,8 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("promise.catch(function () {})", self.html)
 
     def test_streaming_assets_are_cache_busted(self):
-        self.assertIn("css/style.css?v=20261209-html1", self.html)
-        self.assertIn("js/app.v5.js?v=20261209-icon1", self.html)
+        self.assertIn("css/style.css?v=20261209-htmlstart1", self.html)
+        self.assertIn("js/app.v5.js?v=20261209-htmlstart1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
