@@ -1,0 +1,154 @@
+/* Create page restored to the November design (#345).
+   The December "compact creator" moved the market up and split the form;
+   the screenshots the maintainer wants back show the centred hero with the
+   badge card, the analysis panel on the left and the full configuration
+   panel (description, about, colour, icon, platform settings, link
+   visibility, tags) on the right. These rules are scoped to the create
+   screen so the rest of the site keeps its current look. */
+
+#hero {
+  max-width: 1232px;
+  margin-inline: auto;
+  padding-block: clamp(36px, 7vh, 88px) clamp(28px, 5vh, 56px);
+}
+
+.hero-center {
+  width: min(860px, 100%);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.hero-kicker {
+  margin-bottom: 14px;
+  color: var(--ink-faint);
+  font-size: var(--text-sm);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+#hero h1 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 5.6vw, 4.4rem);
+  line-height: 1.06;
+  letter-spacing: 0;
+}
+
+#hero h1 span:last-child {
+  color: inherit;
+}
+
+.hero-card {
+  margin-top: clamp(22px, 3.6vw, 40px);
+  padding: clamp(20px, 3vw, 32px);
+  text-align: start;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 1px 2px rgba(var(--shadow-rgb), 0.04);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--paper-strong);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.hero-intro {
+  max-width: 42rem;
+  margin-top: 14px;
+  color: var(--ink-soft);
+  line-height: 1.6;
+}
+
+.hero-card .hero-form {
+  margin-top: 18px;
+}
+
+.hero-card .source-mode {
+  margin-bottom: 14px;
+}
+
+#hero .mode-btn.active,
+#workspace .visibility-toggle .mode-btn.active {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: none;
+}
+
+#hero .mode-btn.active:hover,
+#workspace .visibility-toggle .mode-btn.active:hover {
+  background: var(--accent-warm);
+  color: #fff;
+}
+
+#hero .hero-stats {
+  display: flex;
+  justify-content: flex-start;
+  gap: clamp(18px, 4vw, 48px);
+  margin-top: 24px;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+
+/* ——— Workspace: analysis left, configuration right ——— */
+
+#workspace .panel-head {
+  border-bottom: 1px solid var(--line);
+}
+
+#analysis-panel .platform-overview {
+  padding: 0 var(--space-5) var(--space-5);
+}
+
+#analysis-panel .platform-overview h3 {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 400;
+}
+
+.platform-overview-sub {
+  margin-top: 6px;
+  color: var(--ink-faint);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+#analysis-panel .platform-list {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* ——— Link visibility + tags ——— */
+
+.visibility-row {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.visibility-control {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.visibility-label {
+  color: var(--ink-soft);
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.visibility-toggle {
+  align-self: flex-start;
+  margin-bottom: 0;
+}

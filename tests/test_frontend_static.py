@@ -600,9 +600,8 @@ class AppUpdateOutcomeTests(unittest.TestCase):
         # The build request reads #app-update-html; the top dropzone must not
         # stay on screen inviting a file that is then silently dropped.
         self.assertIn("const formFile = sourceType === 'html' ? (update ? updateHtml.files[0] : htmlFile) : null;", self.js)
-        self.assertIn("if (createSource) createSource.classList.toggle('hidden', Boolean(editingApp));", self.js)
         self.assertIn("resetHtmlFile();", self.js)
-        self.assertIn('class="create-source"', self.html)
+        self.assertIn('id="app-update-html-field"', self.html)
 
     def test_update_reports_the_real_outcome(self):
         self.assertIn("note.id = 'update-outcome-note';", self.js)
@@ -639,7 +638,7 @@ class CreationDoneButtonTests(unittest.TestCase):
     def test_button_becomes_finish_once_a_build_is_done(self):
         self.assertIn('<span data-i18n="hero.startBtn">', self.html)
         self.assertIn("const key = done ? 'hero.doneBtn' : 'hero.startBtn';", self.js)
-        self.assertIn("[distillBtnLabel, htmlStartBtnLabel].forEach((label) => {", self.js)
+        self.assertIn("distillBtnLabel.dataset.i18n = key;", self.js)
         build = self.js[self.js.index("async function runBuildRequest()"):]
         self.assertIn("resultPanel.classList.remove('hidden');\n    setCreationDone(true);", build)
 
@@ -909,42 +908,21 @@ class HtmlIconEmptyStateTests(unittest.TestCase):
                 self.assertEqual(block.count(f"'{key}'"), 1, f"{lang}: {key}")
 
 
-class HtmlStartButtonTests(unittest.TestCase):
-    """Guards for issue #331: HTML mode starts from a button, like URL mode."""
+class HtmlAutoAnalyzeTests(unittest.TestCase):
+    """#345: the restored create page analyses an HTML file as soon as it is picked."""
 
     def setUp(self):
         self.html = _read("index.html")
         self.js = _read("js/app.v5.js")
 
-    def test_html_mode_has_its_own_start_button(self):
-        self.assertIn('id="html-start-btn"', self.html)
-        start = self.html[self.html.index('id="html-start-btn"') - 200:self.html.index('id="html-start-btn"') + 400]
-        self.assertIn('data-i18n="hero.startBtn"', start)
-        self.assertIn("const htmlStartBtn = document.getElementById('html-start-btn');", self.js)
-
-    def test_picking_a_file_only_stages_it(self):
-        pick = self.js[self.js.index("function selectHtmlFile(file) {"):]
+    def test_picking_a_file_starts_the_analysis(self):
+        pick = self.js[self.js.index("async function selectHtmlFile(file) {"):]
         pick = pick[:pick.index("async function startHtmlAnalyze")]
-        self.assertIn("htmlFile = file;", pick)
-        self.assertNotIn("startHtmlAnalyze", pick)
-        # Switching source modes must not kick off an analysis either.
-        self.assertIn("modeHtmlBtn.addEventListener('click', () => setInputMode('html'));", self.js)
+        self.assertIn("await startHtmlAnalyze(file);", pick)
+        self.assertNotIn('id="html-start-btn"', self.html)
 
-    def test_start_button_runs_the_analysis_and_needs_a_file(self):
-        click = self.js[self.js.index("htmlStartBtn.addEventListener('click'"):]
-        click = click[:click.index("urlInput.addEventListener('keydown'")]
-        self.assertIn("if (!htmlFile) {", click)
-        self.assertIn("notify(t('err.htmlNoFile'), 'error');", click)
-        self.assertIn("startHtmlAnalyze(htmlFile);", click)
-
-    def test_done_state_swaps_both_labels(self):
-        self.assertIn("[distillBtnLabel, htmlStartBtnLabel].forEach((label) => {", self.js)
-        self.assertIn("htmlStartBtn.disabled = locked;", self.js)
-
-    def test_start_button_is_styled(self):
-        css = _read("css/style.css")
-        self.assertIn("#html-start-btn {", css)
-        self.assertIn('id="html-start-btn" class="btn-primary"', self.html)
+    def test_switching_back_to_html_reanalyses_a_picked_file(self):
+        self.assertIn("if (switched && htmlFile) startHtmlAnalyze(htmlFile);", self.js)
 
 
 class NavAndMarketCentringTests(unittest.TestCase):
@@ -1146,20 +1124,21 @@ class HomeHistoryMarketRedesignTests(unittest.TestCase):
         self.strings = _strings_src()
         self.server = _read("server/main.py") + _read("server/market.py")
 
-    def test_create_page_shows_supported_outputs_next_to_the_input(self):
-        self.assertIn('class="create-layout"', self.html)
-        self.assertIn('aria-labelledby="platform-title"', self.html)
-        self.assertNotIn('class="hero-grid"', self.html)
+    def test_create_page_shows_supported_outputs(self):
+        self.assertIn('class="hero-card"', self.html)
+        self.assertIn('<div class="platform-overview">', self.html)
+        self.assertIn('data-i18n="platforms.title"', self.html)
         self.assertNotIn('hero-preview', self.html)
-        self.assertNotIn('hero-stage', self.html)
         self.assertNotIn('/api/live-preview', self.html + self.js)
-        self.assertIn(".create-layout", _read("css/workspace.css"))
+        self.assertIn(".hero-card", _read("css/create.css"))
 
-    def test_home_drops_the_old_prose_and_platform_pills(self):
-        for marker in ('class="badge"', 'class="hero-platforms"', "hero-platform-list"):
-            self.assertNotIn(marker, self.html)
-        self.assertIn('class="hero-points"', self.html)
-        self.assertIn('class="hero-stats"', self.html)
+    def test_hero_is_the_badge_card_design(self):
+        # #345: the November hero — kicker, serif headline and the card with
+        # the badge, intro, source toggle, URL row and stats.
+        for marker in ('class="badge"', 'class="hero-card"', 'class="hero-kicker"', 'class="hero-stats"'):
+            self.assertIn(marker, self.html)
+        self.assertNotIn('class="hero-grid"', self.html)
+        self.assertNotIn('class="create-layout"', self.html)
 
     def test_history_has_search_sort_and_overflow_menu(self):
         for marker in (
@@ -1237,37 +1216,35 @@ class HomeHistoryMarketRedesignTests(unittest.TestCase):
         for cls in (".market-card-time", ".market-card-stat", ".market-card-stats"):
             self.assertIn(cls, self.css)
 
-    def test_language_picker_and_market_filter_are_wired(self):
-        for code in ("en", "zh", "ja", "ko", "ar", "ru", "es", "pt", "fr", "de"):
-            self.assertIn(f'data-lang="{code}"', self.html)
-            self.assertIn(f'data-add-lang="{code}"', self.html)
-        for marker in (
-            'id="lang-primary-grid"',
-            'id="lang-multilingual"',
-            'id="lang-additional-grid"',
-            'id="market-language"',
-            'data-lang="other"',
-            'data-lang="und"',
-        ):
-            self.assertIn(marker, self.html)
-        self.assertIn("languages: currentLanguages()", self.js)
+    def test_market_filter_and_build_languages_are_wired(self):
+        # #345: the configuration panel no longer duplicates the language
+        # picker; the build reports the app language from state and the
+        # market keeps its own filter.
+        self.assertIn('id="market-language"', self.html)
+        self.assertIn("options['language'] = primaryLanguage;", self.js)
+        self.assertIn("options['languages'] = currentLanguages();", self.js)
         self.assertIn("marketLanguageSelect", self.js)
         self.assertIn("params.set('language'", self.js)
 
-    def test_creation_and_market_publication_have_separate_controls(self):
+    def test_create_form_owns_visibility_and_tags(self):
+        # #345: link visibility and tags live in the configuration panel and
+        # travel with the build; there is no separate publish dialog.
         create_start = self.html.index('id="config-panel"')
         generate = self.html.index('id="generate-btn"', create_start)
-        advanced = self.html.index('class="build-settings"', generate)
-        analysis = self.html.index('id="analysis-panel"', advanced)
-        publish = self.html.index('id="publish-dialog"', analysis)
         self.assertLess(self.html.index('id="app-name"', create_start), generate)
-        self.assertLess(publish, self.html.index('id="tags-picker"'))
+        self.assertLess(self.html.index('id="visibility-public-btn"'), generate)
+        self.assertLess(self.html.index('id="tags-picker"'), generate)
+        self.assertNotIn('id="publish-dialog"', self.html)
+        self.assertIn("options['visibility'] = currentVisibility;", self.js)
+        self.assertIn("if (selectedTags.size > 0) options['tags'] = Array.from(selectedTags);", self.js)
+        self.assertIn("data-visibility-toggle", self.js)
         self.assertIn('id="result-download"', self.html)
-        self.assertIn('id="result-publish"', self.html)
         self.assertIn('id="pending-builds"', self.html)
 
-    def test_analysis_panel_is_open_by_default(self):
-        self.assertIn('<details class="panel" id="analysis-panel" data-motion-fold open>', self.html)
+    def test_analysis_panel_is_always_open(self):
+        self.assertIn('<div class="panel" id="analysis-panel">', self.html)
+        self.assertNotIn('<details class="panel" id="analysis-panel"', self.html)
+        self.assertIn('id="analysis-status"', self.html)
 
     def test_new_components_have_styles(self):
         for cls in (
@@ -1334,7 +1311,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261210-scope1", self.html)
-        self.assertIn("js/app.v5.js?v=20261210-scope1", self.html)
+        self.assertIn("js/app.v5.js?v=20261210-create1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
