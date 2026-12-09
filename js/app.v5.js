@@ -621,20 +621,41 @@
     'Archive must contain index.html at its root': 'htmlUpload.err.noIndex',
     'Only .html, .htm and .zip uploads are supported': 'htmlUpload.err.type',
     'Uploaded file is empty': 'htmlUpload.err.empty',
-    'Uploaded file is too large': 'htmlUpload.tooLarge',
+    'Uploaded file is too large': 'htmlUpload.err.tooLarge',
     'File is not a valid zip archive': 'htmlUpload.err.notZip',
     'Archive is empty': 'htmlUpload.err.emptyArchive',
   };
 
-  function htmlUploadErrorMessage(detail) {
+  // Returns the translated reason plus whether the "single .html / zip with
+  // index.html" hint applies. A size or gateway rejection is not about the
+  // file's shape, so that hint would be wrong there (#333).
+  function htmlUploadFailure(detail, status) {
+    if (detail && typeof detail === 'object' && detail.code === 'htmlUpload.tooLarge') {
+      const limit = Number(detail.limit);
+      return {
+        message: Number.isFinite(limit) && limit > 0
+          ? t('htmlUpload.tooLarge', { limit: formatBytes(limit) })
+          : t('htmlUpload.err.tooLarge'),
+        hint: false,
+      };
+    }
+    // nginx answers an oversized body with its own HTML page, so the JSON
+    // parse failed but the status still says why.
+    if (status === 413) return { message: t('htmlUpload.err.tooLarge'), hint: false };
     const raw = detail && typeof detail === 'object' ? String(detail.message || '') : '';
-    const key = HTML_UPLOAD_ERRORS[raw];
-    return key ? t(key) : apiErrorMessage(detail, 'err.generateFailed');
+    const key = raw ? HTML_UPLOAD_ERRORS[raw] : '';
+    if (!key && !detail && status >= 500) {
+      // A gateway timeout on a slow upload looks like a failed request here.
+      return { message: t('err.network'), hint: false };
+    }
+    return { message: key ? t(key) : apiErrorMessage(detail, 'err.generateFailed'), hint: true };
   }
 
-  function setHtmlFileError(message) {
+  function setHtmlFileError(message, options = {}) {
     if (!htmlFileError) return;
     htmlFileErrorReason.textContent = message || '';
+    const hint = htmlFileError.querySelector('[data-i18n]');
+    if (hint) hint.classList.toggle('hidden', !message || options.hint === false);
     htmlFileError.classList.toggle('hidden', !message);
   }
 
@@ -2033,7 +2054,7 @@
     analysisPending = true;
     generateBtn.disabled = true;
     let data = null;
-    let uploadError = null;
+    let uploadFailure = null;
     try {
       const form = new FormData();
       form.append('file', file, file.name);
@@ -2046,7 +2067,7 @@
         data = await res.json();
       } else {
         const err = await res.json().catch(() => null);
-        uploadError = htmlUploadErrorMessage(err && err.detail);
+        uploadFailure = htmlUploadFailure(err && err.detail, res.status);
       }
     } catch (_err) {
       // Network failure: fall through to a local, file-name-only prefill.
@@ -2054,10 +2075,10 @@
     if (sequence !== analysisSequence) return;
     analysisPending = false;
     generateBtn.disabled = buildInFlight;
-    if (uploadError) {
+    if (uploadFailure) {
       // Keep the file and say why in place — dropping it silently left the
       // page looking exactly as it did before the upload (#327).
-      setHtmlFileError(uploadError);
+      setHtmlFileError(uploadFailure.message, { hint: uploadFailure.hint });
       workspace.classList.add('hidden');
       return;
     }

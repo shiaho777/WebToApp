@@ -1162,7 +1162,8 @@ async def _read_upload_capped(file: UploadFile) -> bytes:
     if len(data) > cap:
         raise HTTPException(
             status_code=413,
-            detail={"code": "htmlUpload.tooLarge", "message": "Uploaded file is too large"},
+            # The client renders ``limit`` so the user sees the real ceiling.
+            detail={"code": "htmlUpload.tooLarge", "message": "Uploaded file is too large", "limit": cap},
         )
     if not data:
         raise HTTPException(

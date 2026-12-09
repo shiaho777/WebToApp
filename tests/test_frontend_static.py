@@ -693,6 +693,7 @@ class HtmlModeCreateButtonTests(unittest.TestCase):
         "htmlUpload.err.empty",
         "htmlUpload.err.notZip",
         "htmlUpload.err.emptyArchive",
+        "htmlUpload.err.tooLarge",
         "htmlUpload.hint",
     )
 
@@ -716,8 +717,8 @@ class HtmlModeCreateButtonTests(unittest.TestCase):
         self.assertIn('id="html-file-error"', self.html)
         self.assertIn('id="html-file-error-reason"', self.html)
         self.assertIn(".html-file-error", self.css)
-        failed = self.js[self.js.index("if (uploadError) {"):self.js.index("function showHtmlAnalysisResults")]
-        self.assertIn("setHtmlFileError(uploadError);", failed)
+        failed = self.js[self.js.index("if (uploadFailure) {"):self.js.index("function showHtmlAnalysisResults")]
+        self.assertIn("setHtmlFileError(uploadFailure.message, { hint: uploadFailure.hint });", failed)
         # The file must stay selected, and the toast alone is not enough.
         self.assertNotIn("resetHtmlFile()", failed)
         self.assertNotIn("notify(", failed)
@@ -729,7 +730,7 @@ class HtmlModeCreateButtonTests(unittest.TestCase):
         self.assertIn("function selectHtmlFile(file) {\n    if (buildInFlight) return;\n    clearAppUpdate();\n    setCreationDone(false);\n    setHtmlFileError('');", self.js)
 
     def test_server_upload_errors_are_translated(self):
-        self.assertIn("function htmlUploadErrorMessage(detail) {", self.js)
+        self.assertIn("function htmlUploadFailure(detail, status) {", self.js)
         for message in (
             "Archive must contain index.html at its root",
             "Only .html, .htm and .zip uploads are supported",
@@ -745,6 +746,40 @@ class HtmlModeCreateButtonTests(unittest.TestCase):
             block = _read(f"js/i18n.{lang}.js")
             for key in self.ERROR_KEYS:
                 self.assertEqual(block.count(f"'{key}'"), 1, f"{lang}: {key}")
+
+
+class HtmlUploadSizeErrorTests(unittest.TestCase):
+    """Guards for issue #333: a body the proxy rejects for size must say so,
+    not fall back to "generation failed" with a file-shape hint."""
+
+    def setUp(self):
+        self.html = _read("index.html")
+        self.js = _read("js/app.v5.js")
+        self.server = _read("server/main.py")
+
+    def test_server_reports_the_limit_with_the_413(self):
+        self.assertIn('"code": "htmlUpload.tooLarge", "message": "Uploaded file is too large", "limit": cap', self.server)
+
+    def test_bare_413_and_gateway_failures_get_their_own_messages(self):
+        failure = self.js[self.js.index("function htmlUploadFailure(detail, status) {"):]
+        failure = failure[:failure.index("function setHtmlFileError")]
+        self.assertIn("if (status === 413) return { message: t('htmlUpload.err.tooLarge'), hint: false };", failure)
+        self.assertIn("return { message: t('err.network'), hint: false };", failure)
+        self.assertIn("t('htmlUpload.tooLarge', { limit: formatBytes(limit) })", failure)
+
+    def test_size_errors_hide_the_shape_hint(self):
+        # The "single .html / zip with index.html" hint is wrong for a size
+        # rejection — the file already had the right shape.
+        self.assertIn("document.getElementById('html-file-error-reason')", self.js)
+        self.assertIn("hint.classList.toggle('hidden', !message || options.hint === false);", self.js)
+        self.assertIn("setHtmlFileError(uploadFailure.message, { hint: uploadFailure.hint });", self.js)
+
+    def test_size_strings_exist_in_every_language(self):
+        for lang in LANGS:
+            block = _read(f"js/i18n.{lang}.js")
+            self.assertEqual(block.count("'htmlUpload.tooLarge'"), 1, lang)
+            self.assertEqual(block.count("'htmlUpload.err.tooLarge'"), 1, lang)
+            self.assertIn("{limit}", block, lang)
 
 
 class HtmlIconEmptyStateTests(unittest.TestCase):
@@ -1219,7 +1254,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261209-htmlstart1", self.html)
-        self.assertIn("js/app.v5.js?v=20261209-htmlstart1", self.html)
+        self.assertIn("js/app.v5.js?v=20261209-size1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
