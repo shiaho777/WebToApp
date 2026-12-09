@@ -469,7 +469,65 @@ def _stage_update_upload(data: bytes, filename: str) -> dict:
     except Exception:
         shutil.rmtree(upload_dir, ignore_errors=True)
         raise
-    return {"update_upload": upload_dir.name, "content_hash": info["content_hash"]}
+    return {
+        "update_upload": upload_dir.name,
+        "content_hash": info["content_hash"],
+        "site_bytes": info["total_bytes"],
+    }
+
+
+def _site_dir_bytes(site_dir: Path) -> int:
+    total = 0
+    try:
+        for path in site_dir.rglob("*"):
+            if path.is_file():
+                total += path.stat().st_size
+    except OSError:
+        pass
+    return total
+
+
+def _large_html_app_count(identity: str, threshold: int, exclude: str = "") -> int:
+    """How many HTML apps this device already keeps above ``threshold``.
+
+    Ownership comes from the device history; builds made without a device
+    fingerprint cannot be attributed and therefore do not count."""
+    count = 0
+    for item in history_store.list_history(identity, APPS_DIR):
+        app_id = str(item.get("app_id") or "")
+        if not app_id or app_id == exclude:
+            continue
+        try:
+            recipe = json.loads((APPS_DIR / app_id / "recipe.json").read_text())
+        except (OSError, ValueError):
+            continue
+        if recipe.get("source_type") != "html":
+            continue
+        if _site_dir_bytes(APPS_DIR / app_id / "site") > threshold:
+            count += 1
+    return count
+
+
+def _enforce_large_html_quota(identity: str, size_bytes: int, exclude: str = "") -> None:
+    """One device may keep at most N HTML apps above the size threshold (#335).
+
+    ``size_bytes`` is the app's uncompressed stored size, so a zip that
+    expands past the threshold counts even when the upload itself is small.
+    """
+    threshold = config.html_large_app_threshold_bytes()
+    if size_bytes <= threshold:
+        return
+    limit = config.html_large_app_limit()
+    if _large_html_app_count(identity, threshold, exclude) >= limit:
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "code": "htmlUpload.largeQuota",
+                "message": "Too many large HTML apps",
+                "limit": limit,
+                "threshold": threshold,
+            },
+        )
 
 
 def _record_app_build(payload: dict, recipe: dict, build_meta: dict) -> None:
@@ -1212,6 +1270,11 @@ async def analyze_html_upload(request: Request, file: UploadFile = File(...)):
             status_code=400,
             detail={"code": "htmlUpload.invalid", "message": str(exc)},
         )
+    # Reject a large app early, before the creator configures it (#335).
+    _enforce_large_html_quota(
+        _quota_identity(request, _device_fingerprint(request)),
+        int(result.get("totalBytes") or 0),
+    )
     log_event(
         "analyze_html_done",
         filename=str(file.filename or ""),
@@ -1283,9 +1346,23 @@ async def distill_html_app(
         try:
             async with _upload_slots:
                 if previous:
-                    payload.update(await asyncio.to_thread(_stage_update_upload, data, file.filename))
+                    upload_info = await asyncio.to_thread(_stage_update_upload, data, file.filename)
+                    try:
+                        _enforce_large_html_quota(identity, upload_info["site_bytes"], exclude=app_id)
+                    except Exception:
+                        shutil.rmtree(_update_upload_dir(upload_info["update_upload"]), ignore_errors=True)
+                        raise
+                    payload.update(upload_info)
                 else:
-                    staged = await asyncio.to_thread(html_site.stage_html_app, data, file.filename, name, APPS_DIR)
+                    # The check runs after extraction but before the app's site
+                    # directory is replaced, so a rejected upload leaves any
+                    # existing app untouched (#335).
+                    def _quota_check(info):
+                        _enforce_large_html_quota(identity, info["total_bytes"])
+
+                    staged = await asyncio.to_thread(
+                        html_site.stage_html_app, data, file.filename, name, APPS_DIR, _quota_check
+                    )
                     payload.update(app_id=staged["app_id"], name=staged["name"],
                                    content_hash=staged["content_hash"], site_index=staged["index_name"])
         except html_site.HtmlUploadError as exc:

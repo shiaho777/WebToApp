@@ -157,6 +157,7 @@ R('en', {
     'htmlUpload.invalid': 'Invalid upload: {msg}',
     'htmlUpload.err.noIndex': 'The zip must contain index.html at its root.',
     'htmlUpload.err.tooLarge': 'File is too large — it exceeds the upload limit. Compress or split it and try again.',
+    'htmlUpload.largeQuota': 'Too many large apps: one device can keep at most {limit} HTML apps over {size} at a time. Delete one first, or shrink this file below {size}.',
     'htmlUpload.err.type': 'Only .html, .htm and .zip files are supported.',
     'htmlUpload.err.empty': 'That file is empty.',
     'htmlUpload.err.notZip': 'That file is not a valid zip archive.',

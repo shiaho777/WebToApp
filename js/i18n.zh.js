@@ -157,6 +157,7 @@ R('zh', {
     'htmlUpload.invalid': '文件无效：{msg}',
     'htmlUpload.err.noIndex': '压缩包的根目录必须包含 index.html。',
     'htmlUpload.err.tooLarge': '文件太大，超过了上传上限。请压缩或拆分后再试。',
+    'htmlUpload.largeQuota': '大文件应用名额已满：每个设备最多同时拥有 {limit} 个超过 {size} 的 HTML 应用。请先删除其中一个，或把文件缩到 {size} 以内。',
     'htmlUpload.err.type': '只支持 .html、.htm 和 .zip 文件。',
     'htmlUpload.err.empty': '这个文件是空的。',
     'htmlUpload.err.notZip': '这不是一个有效的 zip 压缩包。',

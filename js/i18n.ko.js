@@ -157,6 +157,7 @@ R('ko', {
     'htmlUpload.invalid': '잘못된 업로드: {msg}',
     'htmlUpload.err.noIndex': 'zip의 최상위 폴더에 index.html이 있어야 합니다.',
     'htmlUpload.err.tooLarge': '파일이 너무 커서 업로드 한도를 초과했습니다. 압축하거나 나눠서 다시 시도하세요.',
+    'htmlUpload.largeQuota': '대용량 앱 한도에 도달했습니다. 한 기기에서 {size}를 넘는 HTML 앱을 동시에 최대 {limit}개까지 보관할 수 있습니다. 하나를 삭제하거나 파일을 {size} 미만으로 줄이세요.',
     'htmlUpload.err.type': '.html, .htm, .zip 파일만 업로드할 수 있습니다.',
     'htmlUpload.err.empty': '이 파일은 비어 있습니다.',
     'htmlUpload.err.notZip': '유효한 zip 압축 파일이 아닙니다.',

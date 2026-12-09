@@ -157,6 +157,7 @@ R('pt', {
     'htmlUpload.invalid': 'Envio inválido: {msg}',
     'htmlUpload.err.noIndex': 'O zip precisa conter index.html na raiz.',
     'htmlUpload.err.tooLarge': 'O arquivo é muito grande e excede o limite de envio. Compacte ou divida e tente novamente.',
+    'htmlUpload.largeQuota': 'Limite de apps grandes atingido: um dispositivo pode manter no máximo {limit} apps HTML acima de {size} ao mesmo tempo. Exclua um ou reduza este arquivo para menos de {size}.',
     'htmlUpload.err.type': 'Apenas arquivos .html, .htm e .zip são aceitos.',
     'htmlUpload.err.empty': 'Esse arquivo está vazio.',
     'htmlUpload.err.notZip': 'Esse arquivo não é um arquivo zip válido.',

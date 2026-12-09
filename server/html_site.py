@@ -277,12 +277,16 @@ def app_id_for(content_hash: str, name: str) -> str:
     return hashlib.md5(f"{content_hash}:{name}".encode()).hexdigest()[:8]
 
 
-def stage_html_app(data: bytes, filename: str, name: str, apps_dir: Path) -> dict:
+def stage_html_app(data: bytes, filename: str, name: str, apps_dir: Path, on_validated=None) -> dict:
     """Stage an upload under ``apps_dir/<app_id>/site/`` and return staging info.
 
     On validation failure nothing is left behind. On success a pre-existing
     site directory (a rebuild of the same app) is replaced atomically enough
     for our purposes: extract to a sibling temp dir, then swap.
+
+    ``on_validated(info)`` runs after extraction but before the app's site
+    directory is touched, so a caller can reject an upload (e.g. a storage
+    quota) without replacing or deleting anything that already exists.
     """
     fallback_name = re.sub(r"[^A-Za-z0-9._-]+", " ", Path(str(filename or "app")).stem).strip() or "app"
     clean_name = str(name or "").strip() or fallback_name
@@ -291,6 +295,8 @@ def stage_html_app(data: bytes, filename: str, name: str, apps_dir: Path) -> dic
         shutil.rmtree(probe, ignore_errors=True)
     try:
         info = validate_and_extract(data, filename, probe)
+        if on_validated is not None:
+            on_validated(info)
         app_id = app_id_for(info["content_hash"], clean_name)
         site_dir = apps_dir / app_id / "site"
         if site_dir.exists():

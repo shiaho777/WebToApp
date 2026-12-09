@@ -230,6 +230,22 @@ def html_site_max_file_count() -> int:
         return 500
 
 
+def html_large_app_threshold_bytes() -> int:
+    """Stored site bytes above which an HTML app counts as "large". Default 50 MB."""
+    try:
+        return max(1024, int(os.environ.get("HTML_LARGE_APP_BYTES", str(50 * 1024 * 1024)).strip()))
+    except ValueError:
+        return 50 * 1024 * 1024
+
+
+def html_large_app_limit() -> int:
+    """How many large HTML apps one device may keep at once. Default 3."""
+    try:
+        return max(1, int(os.environ.get("HTML_LARGE_APP_LIMIT", "3").strip() or "3"))
+    except ValueError:
+        return 3
+
+
 def site_public_base_url() -> str:
     """Public origin that serves uploaded HTML-app content (/a/<id>/site/).
 

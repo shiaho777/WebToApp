@@ -543,7 +543,10 @@
   function apiErrorMessage(detail, fallbackKey) {
     if (detail && typeof detail === 'object') {
       if (detail.code) {
-        const translated = t(detail.code, { msg: detail.message || '' });
+        const params = { msg: detail.message || '' };
+        if (detail.limit != null) params.limit = detail.limit;
+        if (detail.threshold != null) params.size = formatBytes(Number(detail.threshold) || 0);
+        const translated = t(detail.code, params);
         if (translated !== detail.code) return translated;
       }
       if (detail.message) return String(detail.message);
@@ -638,6 +641,9 @@
           : t('htmlUpload.err.tooLarge'),
         hint: false,
       };
+    }
+    if (detail && typeof detail === 'object' && detail.code === 'htmlUpload.largeQuota') {
+      return { message: apiErrorMessage(detail, 'err.generateFailed'), hint: false };
     }
     // nginx answers an oversized body with its own HTML page, so the JSON
     // parse failed but the status still says why.

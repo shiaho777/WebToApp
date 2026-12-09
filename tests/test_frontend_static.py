@@ -782,6 +782,40 @@ class HtmlUploadSizeErrorTests(unittest.TestCase):
             self.assertIn("{limit}", block, lang)
 
 
+class LargeHtmlAppQuotaTests(unittest.TestCase):
+    """Guards for issue #335: one device keeps at most 3 HTML apps over 50 MB."""
+
+    def setUp(self):
+        self.js = _read("js/app.v5.js")
+        self.server = _read("server/main.py")
+
+    def test_server_sends_the_quota_numbers(self):
+        self.assertIn('"code": "htmlUpload.largeQuota"', self.server)
+        self.assertIn('"limit": limit', self.server)
+        self.assertIn('"threshold": threshold', self.server)
+        self.assertIn("def _enforce_large_html_quota(identity: str, size_bytes: int, exclude: str = \"\") -> None:", self.server)
+        # The check must run before an existing app's site directory is replaced.
+        staging = self.server[self.server.index("staged = await asyncio.to_thread("):]
+        self.assertIn("html_site.stage_html_app, data, file.filename, name, APPS_DIR, _quota_check", staging)
+
+    def test_api_errors_render_the_quota_params(self):
+        self.assertIn("params.limit = detail.limit;", self.js)
+        self.assertIn("params.size = formatBytes(Number(detail.threshold) || 0);", self.js)
+
+    def test_quota_error_hides_the_shape_hint(self):
+        failure = self.js[self.js.index("function htmlUploadFailure(detail, status) {"):]
+        failure = failure[:failure.index("function setHtmlFileError")]
+        self.assertIn("detail.code === 'htmlUpload.largeQuota'", failure)
+        self.assertIn("hint: false", failure)
+
+    def test_quota_strings_exist_in_every_language(self):
+        for lang in LANGS:
+            block = _read(f"js/i18n.{lang}.js")
+            self.assertEqual(block.count("'htmlUpload.largeQuota'"), 1, lang)
+            self.assertIn("{limit}", block, lang)
+            self.assertIn("{size}", block, lang)
+
+
 class HtmlIconEmptyStateTests(unittest.TestCase):
     """Guards for issue #329: an HTML bundle without an icon must not look
     like the upload failed — the icon area says so in its own words."""
@@ -1254,7 +1288,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261209-htmlstart1", self.html)
-        self.assertIn("js/app.v5.js?v=20261209-size1", self.html)
+        self.assertIn("js/app.v5.js?v=20261210-quota1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
