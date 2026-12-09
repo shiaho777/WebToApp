@@ -209,6 +209,11 @@
   let currentUrl = '';
   let inputMode = 'url'; // 'url' | 'html'
   let htmlFile = null;
+  // Chunked-upload session (#341): one staged upload feeds both the
+  // analysis and the build, so a large file is streamed only once.
+  let htmlUploadSession = null;
+  const HTML_CHUNK_BYTES = 1024 * 1024;
+  const HTML_CHUNK_THRESHOLD = 4 * 1024 * 1024;
   let editingApp = null;
   let pendingAutoScrollTimer = null;
   let customIconDataUrl = '';
@@ -689,6 +694,7 @@
 
   function resetHtmlFile() {
     htmlFile = null;
+    htmlUploadSession = null;
     htmlFileInput.value = '';
     htmlDropzone.classList.remove('has-file');
     htmlFileLabel.textContent = t('mode.htmlPick');
@@ -1669,6 +1675,9 @@
     const formName = appNameInput.value;
     const formColor = appColorInput.value;
     const formFile = sourceType === 'html' ? (update ? updateHtml.files[0] : htmlFile) : null;
+    // Large HTML uploads stream once (analysis) and the build reuses the
+    // staged session; expired sessions are re-uploaded here (#341).
+    const stagedUploadId = !update && formFile ? await prepareHtmlUpload(formFile) : '';
     const formUrl = update && sourceType === 'url' ? normalizedUpdateUrl() : currentUrl;
     if (update && sourceType === 'url' && !formUrl) throw new Error(t('update.invalidUrl'));
     if (sourceType === 'html' && !formFile && !update) throw new Error(t('err.htmlNoFile'));
@@ -1688,7 +1697,8 @@
     let submitRes;
     if (sourceType === 'html') {
       const form = new FormData();
-      if (formFile) form.append('file', formFile, formFile.name);
+      if (stagedUploadId) form.append('upload_id', stagedUploadId);
+      else if (formFile) form.append('file', formFile, formFile.name);
       const fields = { name: formName, color: formColor, options: JSON.stringify(options), ...buildDefaults, ...updateCredentials, ...powFields };
       for (const [name, value] of Object.entries(fields)) form.append(name, value);
       submitRes = await postBuild('/api/distill/html', {
@@ -1712,6 +1722,7 @@
     }
     if (!submitRes.ok) {
       const err = await submitRes.json().catch(() => null);
+      if (err && err.detail && err.detail.code === 'upload.expired') htmlUploadSession = null;
       throw new Error(apiErrorMessage(err && err.detail, 'err.generateFailed'));
     }
     const task = await submitRes.json();
@@ -1724,6 +1735,7 @@
     };
     try { localStorage.setItem(pendingBuildPrefix + record.id, JSON.stringify(record)); } catch (_err) {}
     const data = await trackBuild(record, updateBuildProgress);
+    if (stagedUploadId) htmlUploadSession = null;
     const resultLabel = update ? 'update.done' : 'result.title';
     resultTitle.dataset.i18n = resultLabel;
     resultTitle.textContent = t(resultLabel);
@@ -2071,10 +2083,75 @@
     clearAppUpdate();
     setCreationDone(false);
     setHtmlFileError('');
+    htmlUploadSession = null;
     htmlFile = file;
     htmlFileLabel.textContent = file.name;
     htmlFileHint.textContent = `${formatBytes(file.size)} · ${t('mode.htmlHint')}`;
     htmlDropzone.classList.add('has-file');
+  }
+
+  function htmlFileKey(file) {
+    return `${file.name}:${file.size}:${file.lastModified || 0}`;
+  }
+
+  function setHtmlUploadProgress(percent) {
+    if (!htmlFile) return;
+    const suffix = percent > 0 && percent < 100
+      ? t('mode.htmlUploading', { percent })
+      : t('mode.htmlHint');
+    htmlFileHint.textContent = `${formatBytes(htmlFile.size)} · ${suffix}`;
+  }
+
+  // Files too large for one POST go up in chunks (#341): a single 4+ MB body
+  // can outlive the proxy's 100-second timeout on a slow link. The staged
+  // session is reused by the build so the bytes cross the network once.
+  async function prepareHtmlUpload(file) {
+    if (!file || file.size <= HTML_CHUNK_THRESHOLD) return '';
+    const key = htmlFileKey(file);
+    if (htmlUploadSession && htmlUploadSession.key === key) return htmlUploadSession.uploadId;
+    const fail = (message) => {
+      const error = new Error(message);
+      error.htmlUploadFailure = { message, hint: false };
+      return error;
+    };
+    let startRes;
+    try {
+      startRes = await fetch('/api/upload/html', {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({ filename: file.name, size: file.size }),
+      });
+    } catch (_err) {
+      throw fail(t('err.network'));
+    }
+    const start = await startRes.json().catch(() => null);
+    if (!startRes.ok || !start || !start.upload_id) {
+      throw fail(apiErrorMessage(start && start.detail, 'err.generateFailed'));
+    }
+    const uploadId = start.upload_id;
+    const chunkBytes = Math.min(Math.max(1, Number(start.chunk_max_bytes) || HTML_CHUNK_BYTES), HTML_CHUNK_BYTES);
+    const total = Math.ceil(file.size / chunkBytes);
+    for (let index = 0; index < total; index += 1) {
+      const blob = file.slice(index * chunkBytes, Math.min(file.size, (index + 1) * chunkBytes));
+      let res;
+      try {
+        res = await fetch(`/api/upload/html/${uploadId}/${index}`, {
+          method: 'PUT',
+          headers: apiUploadHeaders(),
+          body: blob,
+        });
+      } catch (_err) {
+        throw fail(t('err.network'));
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        throw fail(apiErrorMessage(err && err.detail, 'err.network'));
+      }
+      setHtmlUploadProgress(Math.round(((index + 1) / total) * 100));
+    }
+    setHtmlUploadProgress(0);
+    htmlUploadSession = { key, uploadId };
+    return uploadId;
   }
 
   async function startHtmlAnalyze(file) {
@@ -2084,8 +2161,10 @@
     let data = null;
     let uploadFailure = null;
     try {
+      const uploadId = await prepareHtmlUpload(file);
       const form = new FormData();
-      form.append('file', file, file.name);
+      if (uploadId) form.append('upload_id', uploadId);
+      else form.append('file', file, file.name);
       const res = await fetch('/api/analyze/html', {
         method: 'POST',
         headers: apiUploadHeaders(),
@@ -2097,8 +2176,11 @@
         const err = await res.json().catch(() => null);
         uploadFailure = htmlUploadFailure(err && err.detail, res.status);
       }
-    } catch (_err) {
-      // Network failure: fall through to a local, file-name-only prefill.
+    } catch (err) {
+      // A chunked upload that failed must say so; the old silent fall-through
+      // could only prefill a name from a file the server never received.
+      if (err && err.htmlUploadFailure) uploadFailure = err.htmlUploadFailure;
+      // Otherwise a network failure falls through to a local prefill.
     }
     if (sequence !== analysisSequence) return;
     analysisPending = false;

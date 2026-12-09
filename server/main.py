@@ -37,6 +37,7 @@ from server.build_queue import DistillTaskQueue, QueueFullError, distill_app_id
 from server.rate_limit import IPRateLimiter
 from server import config, cloud_releases
 from server import html_site
+from server import upload_sessions
 from server import pow as pow_gate
 from server.engine.analyzer import SiteAnalyzer
 from server.engine.distiller import Distiller, android_download_filename
@@ -54,7 +55,7 @@ from server.market_dedupe import conflicts_with_newer, dedupe_creator, dedupe_pu
 from server.logging_util import log_event, setup_logging
 from server.schemas import (
     AnalyzeRequest, CommentPayload, DistillRequest, HistoryBulkDeletePayload, HistoryImportPayload,
-    ProfileUpdatePayload, ReportPayload, UpdateUrlRequest, VisibilityPayload,
+    HtmlUploadStartRequest, ProfileUpdatePayload, ReportPayload, UpdateUrlRequest, VisibilityPayload,
 )
 from server.task_store import TaskStore
 from server.cloud_store import CloudStore
@@ -754,6 +755,9 @@ import_rate_limiter = IPRateLimiter(max_requests=10, window_seconds=60, idle_ttl
 # /api/analyze performs outbound fetches — cap it so the service can't be
 # used as a free probing oracle.
 analyze_rate_limiter = IPRateLimiter(max_requests=20, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
+# Chunked HTML uploads (#341): one chunk per ~1 MiB, so a 50 MB file needs a
+# few dozen quick requests; keep them well away from the build submission cap.
+upload_chunk_rate_limiter = IPRateLimiter(max_requests=240, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
 # Comments are unauthenticated (fingerprint identity) — cap writes.
 comment_rate_limiter = IPRateLimiter(max_requests=10, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
 # Abuse reports are unauthenticated too — cap them so the queue can't be
@@ -1242,6 +1246,27 @@ async def _read_upload_capped(file: UploadFile) -> bytes:
     return data
 
 
+def _upload_sessions_root() -> Path:
+    return APPS_DIR / "_uploads"
+
+
+def _staged_upload_bytes(upload_id: str, identity: str) -> tuple:
+    """Bytes + filename of a completed chunked upload (#341)."""
+    if not upload_id:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "upload.missing", "message": "An HTML file is required"},
+        )
+    try:
+        return upload_sessions.read_bytes(
+            _upload_sessions_root(), upload_id, identity, config.html_upload_max_bytes()
+        )
+    except upload_sessions.UploadSessionError as exc:
+        raise HTTPException(
+            status_code=exc.status, detail={"code": exc.code, "message": exc.message}
+        ) from exc
+
+
 def _analyze_html_bytes(data: bytes, filename: str) -> dict:
     """Local-only analysis of an uploaded HTML app: title, theme color and a
     favicon preview. Stages into a throwaway temp dir; nothing persists."""
@@ -1262,8 +1287,70 @@ def _analyze_html_bytes(data: bytes, filename: str) -> dict:
     }
 
 
+@app.post("/api/upload/html")
+async def start_html_upload(request: Request, body: HtmlUploadStartRequest):
+    """Open a chunked-upload session (#341).
+
+    One session feeds both the analysis and the build, so a large file is
+    streamed once even on links where a single 50 MB POST would outlive the
+    proxy's 100-second timeout."""
+    if not await upload_chunk_rate_limiter.allow(_client_ip(request)):
+        raise HTTPException(status_code=429, detail="提交太频繁，请稍后再试。")
+    if _disk_budget_exceeded():
+        raise HTTPException(
+            status_code=503,
+            detail="存储空间紧张，HTML 上传暂停，请稍后再试。",
+            headers={"Retry-After": "600"},
+        )
+    identity = _quota_identity(request, _device_fingerprint(request))
+    try:
+        upload_id = await asyncio.to_thread(
+            upload_sessions.create,
+            _upload_sessions_root(),
+            body.filename,
+            int(body.size or 0),
+            identity,
+            config.html_upload_max_bytes(),
+        )
+    except upload_sessions.UploadSessionError as exc:
+        detail = {"code": exc.code, "message": exc.message}
+        if exc.code == "htmlUpload.tooLarge":
+            detail["limit"] = config.html_upload_max_bytes()
+        raise HTTPException(status_code=exc.status, detail=detail) from exc
+    return {"upload_id": upload_id, "chunk_max_bytes": upload_sessions.CHUNK_MAX_BYTES}
+
+
+@app.put("/api/upload/html/{upload_id}/{index}")
+async def upload_html_chunk(upload_id: str, index: int, request: Request):
+    if not await upload_chunk_rate_limiter.allow(_client_ip(request)):
+        raise HTTPException(status_code=429, detail="提交太频繁，请稍后再试。")
+    identity = _quota_identity(request, _device_fingerprint(request))
+    pieces: List[bytes] = []
+    size = 0
+    async for piece in request.stream():
+        size += len(piece)
+        if size > upload_sessions.CHUNK_MAX_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail={"code": "upload.chunkTooLarge", "message": "Chunk is too large"},
+            )
+        pieces.append(piece)
+    try:
+        return await asyncio.to_thread(
+            upload_sessions.append_chunk, _upload_sessions_root(), upload_id, identity, index, b"".join(pieces)
+        )
+    except upload_sessions.UploadSessionError as exc:
+        raise HTTPException(
+            status_code=exc.status, detail={"code": exc.code, "message": exc.message}
+        ) from exc
+
+
 @app.post("/api/analyze/html")
-async def analyze_html_upload(request: Request, file: UploadFile = File(...)):
+async def analyze_html_upload(
+    request: Request,
+    file: Optional[UploadFile] = File(None),
+    upload_id: str = Form(""),
+):
     if not await distill_rate_limiter.allow(_client_ip(request)):
         raise HTTPException(status_code=429, detail="提交太频繁，请稍后再试。")
     if _disk_budget_exceeded():
@@ -1272,10 +1359,16 @@ async def analyze_html_upload(request: Request, file: UploadFile = File(...)):
             detail="存储空间紧张，HTML 上传暂停，请稍后再试。",
             headers={"Retry-After": "600"},
         )
-    data = await _read_upload_capped(file)
+    if file is not None:
+        data = await _read_upload_capped(file)
+        filename = str(file.filename or "")
+    else:
+        data, filename = await asyncio.to_thread(
+            _staged_upload_bytes, upload_id, _quota_identity(request, _device_fingerprint(request))
+        )
     try:
         async with _upload_slots:
-            result = await asyncio.to_thread(_analyze_html_bytes, data, file.filename)
+            result = await asyncio.to_thread(_analyze_html_bytes, data, filename)
     except html_site.HtmlUploadError as exc:
         raise HTTPException(
             status_code=400,
@@ -1288,7 +1381,7 @@ async def analyze_html_upload(request: Request, file: UploadFile = File(...)):
     )
     log_event(
         "analyze_html_done",
-        filename=str(file.filename or ""),
+        filename=filename,
         name=result.get("name"),
         file_count=result.get("fileCount"),
     )
@@ -1308,6 +1401,7 @@ async def distill_html_app(
     pow_solution: str = Form(""),
     app_id: str = Form(""),
     edit_token: str = Form(""),
+    upload_id: str = Form(""),
 ):
     """Build an app from uploaded HTML content (single .html or .zip bundle).
 
@@ -1321,11 +1415,12 @@ async def distill_html_app(
     _enforce_daily_quota(identity)
     proof = _update_proof(edit_token)
     previous = await asyncio.to_thread(_owned_update_recipe, app_id, proof, "html") if app_id else {}
-    if file is None and not previous:
+    has_upload = file is not None or bool(upload_id)
+    if not has_upload and not previous:
         raise HTTPException(422, "An HTML file is required")
-    if file is None and not (APPS_DIR / app_id / "site").is_dir():
+    if not has_upload and not (APPS_DIR / app_id / "site").is_dir():
         raise HTTPException(409, detail={"code": "update.htmlMissing", "message": "Choose a replacement HTML file"})
-    target = app_id or name or (file.filename if file else "")
+    target = app_id or name or (file.filename if file else upload_id)
     await _enforce_build_budgets(request, f"html:{target}")
     _require_pow(pow_challenge, pow_solution)
     if _disk_budget_exceeded():
@@ -1352,12 +1447,16 @@ async def distill_html_app(
     }
     if previous:
         payload.update(app_id=app_id, update_proof=proof)
-    if file is not None:
-        data = await _read_upload_capped(file)
+    if has_upload:
+        if file is not None:
+            data = await _read_upload_capped(file)
+            filename = str(file.filename or "")
+        else:
+            data, filename = await asyncio.to_thread(_staged_upload_bytes, upload_id, identity)
         try:
             async with _upload_slots:
                 if previous:
-                    upload_info = await asyncio.to_thread(_stage_update_upload, data, file.filename)
+                    upload_info = await asyncio.to_thread(_stage_update_upload, data, filename)
                     try:
                         _enforce_large_html_quota(identity, upload_info["site_bytes"], exclude=app_id)
                     except Exception:
@@ -1372,7 +1471,7 @@ async def distill_html_app(
                         _enforce_large_html_quota(identity, info["total_bytes"])
 
                     staged = await asyncio.to_thread(
-                        html_site.stage_html_app, data, file.filename, name, APPS_DIR, _quota_check
+                        html_site.stage_html_app, data, filename, name, APPS_DIR, _quota_check
                     )
                     payload.update(app_id=staged["app_id"], name=staged["name"],
                                    content_hash=staged["content_hash"], site_index=staged["index_name"],
@@ -1412,11 +1511,14 @@ async def distill_html_app(
     finally:
         if task is None and payload.get("update_upload"):
             await asyncio.to_thread(shutil.rmtree, _update_upload_dir(payload["update_upload"]), ignore_errors=True)
+    if upload_id:
+        # The build reads from the staged site; the session is no longer needed.
+        await asyncio.to_thread(upload_sessions.consume, _upload_sessions_root(), upload_id)
     log_event(
         "distill_html_submitted",
         task_id=task.get("task_id"),
         app_id=task.get("app_id"),
-        filename=str(file.filename or "") if file is not None else "",
+        filename=filename if has_upload else "",
         client_ip=_client_ip(request),
     )
     return JSONResponse(task, status_code=202)

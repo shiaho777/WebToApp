@@ -7,6 +7,13 @@ class AnalyzeRequest(BaseModel):
     url: str
 
 
+class HtmlUploadStartRequest(BaseModel):
+    """Open a chunked-upload session (#341) before streaming the pieces."""
+
+    filename: str = ""
+    size: int = 0
+
+
 class DistillRequest(BaseModel):
     url: str = ""
     name: Optional[str] = None
