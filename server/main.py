@@ -488,14 +488,15 @@ def _site_dir_bytes(site_dir: Path) -> int:
 
 
 def _large_html_app_count(identity: str, threshold: int, exclude: str = "") -> int:
-    """How many HTML apps this device already keeps above ``threshold``.
+    """Distinct HTML apps above ``threshold`` this device keeps or is building.
 
-    Ownership comes from the device history; builds made without a device
-    fingerprint cannot be attributed and therefore do not count."""
-    count = 0
+    Completed apps come from the device history; queued or running builds are
+    counted from the distiller queue, because a task is not in the history
+    until its build finishes. The same app_id in both places counts once."""
+    large: set[str] = set()
     for item in history_store.list_history(identity, APPS_DIR):
         app_id = str(item.get("app_id") or "")
-        if not app_id or app_id == exclude:
+        if not app_id:
             continue
         try:
             recipe = json.loads((APPS_DIR / app_id / "recipe.json").read_text())
@@ -504,8 +505,18 @@ def _large_html_app_count(identity: str, threshold: int, exclude: str = "") -> i
         if recipe.get("source_type") != "html":
             continue
         if _site_dir_bytes(APPS_DIR / app_id / "site") > threshold:
-            count += 1
-    return count
+            large.add(app_id)
+    for payload in distill_queue.active_payloads():
+        if payload.get("source_type") != "html":
+            continue
+        if str(payload.get("device_fingerprint") or "") != identity:
+            continue
+        app_id = str(payload.get("app_id") or "")
+        if not app_id or int(payload.get("site_bytes") or 0) <= threshold:
+            continue
+        large.add(app_id)
+    large.discard(exclude)
+    return len(large)
 
 
 def _enforce_large_html_quota(identity: str, size_bytes: int, exclude: str = "") -> None:
@@ -1364,17 +1375,40 @@ async def distill_html_app(
                         html_site.stage_html_app, data, file.filename, name, APPS_DIR, _quota_check
                     )
                     payload.update(app_id=staged["app_id"], name=staged["name"],
-                                   content_hash=staged["content_hash"], site_index=staged["index_name"])
+                                   content_hash=staged["content_hash"], site_index=staged["index_name"],
+                                   site_bytes=staged["total_bytes"], fresh_stage=True)
         except html_site.HtmlUploadError as exc:
             raise HTTPException(
                 status_code=400,
                 detail={"code": "htmlUpload.invalid", "message": str(exc)},
             ) from exc
     task = None
+
+    def _quota_guard(submitted: dict) -> None:
+        # Re-runs the size check inside the queue lock; between staging and
+        # enqueue another submission from this device may have taken the last
+        # slot (#337).
+        if submitted.get("source_type") != "html":
+            return
+        _enforce_large_html_quota(
+            identity,
+            int(submitted.get("site_bytes") or 0),
+            exclude=str(submitted.get("app_id") or ""),
+        )
+
     try:
-        task = await distill_queue.submit(payload)
+        task = await distill_queue.submit(payload, guard=_quota_guard)
     except QueueFullError:
         raise HTTPException(status_code=429, detail="生成队列繁忙，请稍后再试。")
+    except Exception:
+        # A guard rejection happens after staging wrote the site; drop a
+        # freshly created app directory, but never one that already has a
+        # recipe (a same-content app can predate this submission).
+        if payload.get("fresh_stage"):
+            app_dir = APPS_DIR / str(payload.get("app_id") or "")
+            if app_dir.is_dir() and not (app_dir / "recipe.json").exists():
+                await asyncio.to_thread(shutil.rmtree, app_dir, True)
+        raise
     finally:
         if task is None and payload.get("update_upload"):
             await asyncio.to_thread(shutil.rmtree, _update_upload_dir(payload["update_upload"]), ignore_errors=True)

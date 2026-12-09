@@ -5,6 +5,7 @@ import json
 import os
 import tempfile
 import unittest
+import uuid
 import zipfile
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
@@ -381,7 +382,9 @@ class HtmlAppEndpointTests(unittest.TestCase):
     def test_distill_html_stages_and_submits(self):
         submitted = {}
 
-        async def fake_submit(payload):
+        async def fake_submit(payload, guard=None):
+            if guard is not None:
+                guard(payload)
             submitted.update(payload)
             return {"task_id": "t1", "app_id": payload.get("app_id"), "status": "pending"}
 
@@ -489,15 +492,15 @@ class LargeHtmlQuotaTests(unittest.TestCase):
         self._limit = patch.object(main.config, "html_large_app_limit", return_value=self.LIMIT)
         self._limit.start()
         self.entries = []
-        fake_history = patch.object(main, "history_store")
-        self._history = fake_history.start()
+        self._history_patcher = patch.object(main, "history_store")
+        self._history = self._history_patcher.start()
         self._history.list_history.side_effect = lambda *_: list(self.entries)
         self._history.count_recent_builds.return_value = 0
 
     def tearDown(self):
         self._limit.stop()
         self._threshold.stop()
-        self._history.stop()
+        self._history_patcher.stop()
         self.main.APPS_DIR = self._apps_dir
         self.main.distill_rate_limiter.allow = self._allow
         self._env.stop()
@@ -514,15 +517,19 @@ class LargeHtmlQuotaTests(unittest.TestCase):
         self.entries.append({"app_id": app_id})
 
     def _post_build(self, size):
-        async def fake_submit(payload):
+        async def fake_submit(payload, guard=None):
+            if guard is not None:
+                guard(payload)
             return {"task_id": "t1", "app_id": payload.get("app_id"), "status": "pending"}
 
         body = b"<html>" + b"y" * size + b"</html>"
         with patch.object(self.main.distill_queue, "submit", side_effect=fake_submit):
+            # A unique name keeps the per-target daily budget out of the way
+            # (it keys on the build target, not the device).
             return self.client.post(
                 "/api/distill/html",
                 files={"file": ("big.html", body, "text/html")},
-                data={"name": "Big", "options": "{}"},
+                data={"name": "Big %s" % uuid.uuid4().hex[:8], "options": "{}"},
                 cookies={"webtoapp_device_fingerprint": "device-1"},
             )
 
@@ -575,7 +582,9 @@ class LargeHtmlQuotaTests(unittest.TestCase):
             return [] if identity == "device-2" else list(self.entries)
 
         self._history.list_history.side_effect = only_device_two
-        async def fake_submit(payload):
+        async def fake_submit(payload, guard=None):
+            if guard is not None:
+                guard(payload)
             return {"task_id": "t2", "app_id": payload.get("app_id"), "status": "pending"}
 
         body = b"<html>" + b"y" * (self.THRESHOLD + 1) + b"</html>"
@@ -583,10 +592,36 @@ class LargeHtmlQuotaTests(unittest.TestCase):
             resp = self.client.post(
                 "/api/distill/html",
                 files={"file": ("big.html", body, "text/html")},
-                data={"name": "Big", "options": "{}"},
+                data={"name": "Big %s" % uuid.uuid4().hex[:8], "options": "{}"},
                 cookies={"webtoapp_device_fingerprint": "device-2"},
             )
         self.assertEqual(resp.status_code, 202)
+
+    def test_queued_large_build_counts_against_the_quota(self):
+        # #337: two completed large apps plus a third still in the queue must
+        # already fill the quota, so the build endpoint rejects the next one.
+        self._add_app("aaa11111", self.THRESHOLD + 1)
+        self._add_app("bbb22222", self.THRESHOLD + 1)
+        queued = [
+            {"source_type": "html", "device_fingerprint": "device-1",
+             "app_id": "queue001", "site_bytes": self.THRESHOLD + 1},
+        ]
+        with patch.object(self.main.distill_queue, "active_payloads", return_value=queued):
+            self.assertEqual(self.main._large_html_app_count("device-1", self.THRESHOLD), 3)
+            self.assertEqual(self._post_build(self.THRESHOLD + 1).status_code, 429)
+
+    def test_queued_payload_does_not_double_count_a_known_app(self):
+        self._add_app("aaa11111", self.THRESHOLD + 1)
+        queued = [
+            {"source_type": "html", "device_fingerprint": "device-1",
+             "app_id": "aaa11111", "site_bytes": self.THRESHOLD + 1},
+            {"source_type": "html", "device_fingerprint": "device-2",
+             "app_id": "other001", "site_bytes": self.THRESHOLD + 1},
+            {"source_type": "url", "device_fingerprint": "device-1",
+             "app_id": "url00001", "site_bytes": self.THRESHOLD + 1},
+        ]
+        with patch.object(self.main.distill_queue, "active_payloads", return_value=queued):
+            self.assertEqual(self.main._large_html_app_count("device-1", self.THRESHOLD), 1)
 
 
 class BuildResponseAndImportTests(unittest.TestCase):
