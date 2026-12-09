@@ -131,6 +131,7 @@
   const customIconPreview = document.getElementById('custom-icon-preview');
   const customIconPlaceholder = document.getElementById('custom-icon-placeholder');
   const customIconClearBtn = document.getElementById('custom-icon-clear');
+  const iconMissingNote = document.getElementById('icon-missing-note');
   const androidVersionNameInput = document.getElementById('android-version-name');
   const androidVersionCodeInput = document.getElementById('android-version-code');
   const androidPackagePrefixInput = document.getElementById('android-package-prefix');
@@ -694,22 +695,28 @@
     if (wrap) wrap.classList.toggle('needs-icon', visible);
   }
 
-  function fillIconPreview(dataUrl, label) {
+  function setIconMissingNote(visible) {
+    if (!iconMissingNote) return;
+    iconMissingNote.classList.toggle('hidden', !visible);
+  }
+
+  function fillIconPreview(dataUrl, label, emptyPlaceholder) {
     if (dataUrl) {
       customIconDataUrl = dataUrl;
       customIconPreview.src = dataUrl;
       customIconPreview.parentElement.classList.add('has-image');
       customIconPlaceholder.textContent = label || t('icon.refilled');
       setIconRequiredNote(false);
+      setIconMissingNote(false);
       syncRestoreIconButton();
       return;
     }
     customIconDataUrl = '';
     customIconInput.value = '';
-    if (customIconFileName) customIconFileName.textContent = t('config.noFileChosen');
+    if (customIconFileName) customIconFileName.textContent = t('icon.notUploaded');
     customIconPreview.removeAttribute('src');
     customIconPreview.parentElement.classList.remove('has-image');
-    customIconPlaceholder.textContent = t('config.iconAutoFetch');
+    customIconPlaceholder.textContent = emptyPlaceholder || t('config.iconAutoFetch');
     syncRestoreIconButton();
   }
 
@@ -1238,6 +1245,7 @@
       sanitizeAndroidPackagePrefix(item.android_package_prefix || recipe.android_package_prefix || 'com.webtoapp')
     );
     applyFeatureOptionsToForm(featureOptions);
+    setIconMissingNote(false);
     if (item.icon_url) {
       try {
         const iconRes = await fetch(item.icon_url);
@@ -1746,6 +1754,7 @@
       customIconPreview.parentElement.classList.add('has-image');
       customIconPlaceholder.textContent = file.name;
       setIconRequiredNote(false);
+      setIconMissingNote(false);
       syncRestoreIconButton();
     } catch (_err) {
       customIconDataUrl = '';
@@ -1901,6 +1910,7 @@
     detectedIconDataUrl = '';
     setRestoreIconState('', {});
     fillIconPreview('', '');
+    setIconMissingNote(false);
     syncInputValue(androidVersionNameInput, '1.0.0');
     syncInputValue(androidVersionCodeInput, '');
     androidVersionCodeInput.placeholder = t('config.versionCodePlaceholder');
@@ -2087,7 +2097,10 @@
     } else {
       detectedIconDataUrl = '';
       setRestoreIconState('', {});
-      fillIconPreview('', '');
+      // Nothing to auto-fetch from an uploaded bundle — say so instead of
+      // leaving the icon area looking like the upload never happened (#329).
+      fillIconPreview('', '', t('config.iconNone'));
+      setIconMissingNote(true);
     }
     analysisBody.innerHTML = `
       <div class="analysis-results">
@@ -2280,6 +2293,7 @@
     updateAppNameSourceNote(suggestedNameSource, suggestedName);
     syncInputValue(appColorInput, themeColor);
     colorHex.textContent = themeColor.toUpperCase();
+    setIconMissingNote(false);
     if (data.faviconDataUrl) {
       detectedIconDataUrl = String(data.faviconDataUrl);
       setRestoreIconState(detectedIconDataUrl, {

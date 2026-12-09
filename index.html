@@ -56,8 +56,8 @@
   <link rel="stylesheet" href="/css/board.css?v=20261206-scale1">
   <link rel="stylesheet" href="/css/theme.css?v=20261206-select1">
   <link rel="stylesheet" href="/css/motion.css?v=20261201-workspace">
-  <script src="/js/i18n.js?v=20261209-html1"></script>
-  <script src="/js/i18n.en.js?v=20261209-html1"></script>
+  <script src="/js/i18n.js?v=20261209-icon1"></script>
+  <script src="/js/i18n.en.js?v=20261209-icon1"></script>
 </head>
 <body>
   <header id="nav">
@@ -277,10 +277,11 @@
                     <div class="file-picker-row">
                       <input id="custom-icon-input" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,image/vnd.microsoft.icon">
                       <label for="custom-icon-input" class="file-picker-btn" data-i18n="config.chooseFile">Choose file</label>
-                      <span id="custom-icon-file-name" class="file-picker-name" data-i18n="config.noFileChosen">No file chosen</span>
+                      <span id="custom-icon-file-name" class="file-picker-name" data-i18n="icon.notUploaded">No icon uploaded</span>
                     </div>
                     <button id="custom-icon-clear" class="icon-upload-clear" type="button" data-i18n="config.restoreAutoFetch">Restore auto-fetch</button>
                     <small class="field-note" data-i18n="config.iconFormatsNote">Supports PNG, JPG, WEBP, ICO. Uploaded icons are normalized to a cross-platform PNG.</small>
+                    <p id="icon-missing-note" class="field-note hidden" data-i18n="config.iconMissing">The uploaded file contains no icon, so the app will use a default one — you can still generate it. Choose an image above to use your own.</p>
                     <p id="icon-required-note" class="icon-required-note hidden" data-i18n="config.iconRequiredNote">No usable icon yet — upload a picture with a real design. A usable icon is required to publish on the market.</p>
                   </div>
                 </div>
@@ -872,7 +873,7 @@
   <script src="/js/board.js?v=20261201-workspace"></script>
   <link rel="stylesheet" href="/css/cloud.css?v=20261206-scale1">
   <script src="/js/cloud.js?v=20261201-console"></script>
-  <script src="/js/app.v5.js?v=20261209-html1"></script>
+  <script src="/js/app.v5.js?v=20261209-icon1"></script>
   <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
