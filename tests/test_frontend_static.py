@@ -1333,8 +1333,8 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("promise.catch(function () {})", self.html)
 
     def test_streaming_assets_are_cache_busted(self):
-        self.assertIn("css/style.css?v=20261209-htmlstart1", self.html)
-        self.assertIn("js/app.v5.js?v=20261210-chunk1", self.html)
+        self.assertIn("css/style.css?v=20261210-scope1", self.html)
+        self.assertIn("js/app.v5.js?v=20261210-scope1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

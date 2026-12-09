@@ -193,6 +193,9 @@
   const historyCancelSelectBtn = document.getElementById('history-cancel-select-btn');
   const historyToggleBtn = document.getElementById('history-toggle-btn');
   const historyStats = document.getElementById('history-stats');
+  const publishScopeField = document.getElementById('publish-scope-field');
+  const scopePublicBtn = document.getElementById('scope-public-btn');
+  const scopePrivateBtn = document.getElementById('scope-private-btn');
   const modeUrlBtn = document.getElementById('mode-url-btn');
   const modeHtmlBtn = document.getElementById('mode-html-btn');
   const createSource = document.querySelector('.create-source');
@@ -236,6 +239,9 @@
   // A finished build turns the hero button into "finish creating", which
   // resets the page in place instead of forcing a reload (#325).
   let creationDone = false;
+  // New creations list in the market unless the creator picks the private
+  // chain (#343).
+  let publishScope = 'public';
   const pendingBuilds = new Map();
   const pendingBuildPrefix = 'webtoapp-build:';
   const pendingBuildMaxAge = 24 * 60 * 60 * 1000;
@@ -582,6 +588,17 @@
     if (typeof detail === 'string' && detail) return detail;
     return t(fallbackKey);
   }
+
+  function setPublishScope(scope) {
+    publishScope = scope === 'private' ? 'private' : 'public';
+    scopePublicBtn.classList.toggle('active', publishScope === 'public');
+    scopePrivateBtn.classList.toggle('active', publishScope === 'private');
+    scopePublicBtn.setAttribute('aria-pressed', String(publishScope === 'public'));
+    scopePrivateBtn.setAttribute('aria-pressed', String(publishScope === 'private'));
+  }
+  scopePublicBtn.addEventListener('click', () => setPublishScope('public'));
+  scopePrivateBtn.addEventListener('click', () => setPublishScope('private'));
+  setPublishScope('public');
 
   function setInputMode(mode) {
     clearAppUpdate();
@@ -1226,6 +1243,7 @@
     // top source picker on screen let a creator drop the new file into an
     // input that was then silently ignored (#307).
     if (createSource) createSource.classList.toggle('hidden', Boolean(editingApp));
+    if (publishScopeField) publishScopeField.classList.toggle('hidden', Boolean(editingApp));
     androidPackagePrefixInput.disabled = Boolean(editingApp);
     generateBtn.dataset.i18n = editingApp ? 'update.action' : 'config.generateBtn';
     generateBtn.textContent = t(generateBtn.dataset.i18n);
@@ -1385,6 +1403,7 @@
       configGrid.setAttribute('aria-busy', locked ? 'true' : 'false');
     }
     buildSettings.inert = locked;
+    if (publishScopeField) publishScopeField.inert = locked;
     updateFields.inert = locked;
     distillBtn.disabled = locked;
     htmlStartBtn.disabled = locked;
@@ -1798,6 +1817,7 @@
       solidNote.classList.add('hidden');
       setIconRequiredNote(false);
     }
+    await maybeAutoPublishNewApp(Boolean(update));
     await loadHistory();
     scheduleGentleScroll(resultPanel, { block: 'nearest', threshold: 0.45, delay: 180 });
     return data;
@@ -2002,6 +2022,7 @@
     workspace.classList.add('hidden');
 
     setCreationDone(false);
+    setPublishScope('public');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -2571,6 +2592,25 @@
     setLanguageSelection(languages?.some((code) => code !== 'und') ? languages : [defaultLanguage]);
     publishError.hidden = true;
     publishDialog.showModal();
+  }
+
+  // New creations default to the public chain (#343): list the app right
+  // after a successful build. A failure (no usable icon, duplicate public
+  // app) keeps it private and leaves the publish button available.
+  async function maybeAutoPublishNewApp(update) {
+    if (update || publishScope !== 'public' || !resultApp) return;
+    if (resultApp.visibility === 'public') return;
+    if (!editTokens[resultApp.app_id]) return;
+    try {
+      await savePublication(resultApp.app_id, {
+        visibility: 'public',
+        tags: selectedTags.size ? Array.from(selectedTags) : ['other'],
+        languages: currentLanguages(),
+      });
+      notify(t('publish.autoListed'), 'success');
+    } catch (err) {
+      notify(err && err.message ? err.message : t('err.visibilityRetry'), 'error');
+    }
   }
 
   async function savePublication(appId, options) {
