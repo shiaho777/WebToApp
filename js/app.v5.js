@@ -201,6 +201,8 @@
   const htmlDropzone = document.getElementById('html-dropzone');
   const htmlFileLabel = document.getElementById('html-file-label');
   const htmlFileHint = document.getElementById('html-file-hint');
+  const htmlFileError = document.getElementById('html-file-error');
+  const htmlFileErrorReason = document.getElementById('html-file-error-reason');
   let currentUrl = '';
   let inputMode = 'url'; // 'url' | 'html'
   let htmlFile = null;
@@ -451,6 +453,10 @@
     return (visibleHeight / targetHeight) >= threshold;
   }
 
+  // A freshly revealed workspace must land at the top of the viewport, or the
+  // generate button below the fold goes unnoticed (#327).
+  const WORKSPACE_REVEAL_VISIBILITY = 0.9;
+
   function scheduleGentleScroll(el, options = {}) {
     cancelPendingAutoScroll();
     const delay = options.delay || 0;
@@ -547,6 +553,7 @@
   function setInputMode(mode) {
     clearAppUpdate();
     setCreationDone(false);
+    setHtmlFileError('');
     const nextMode = mode === 'html' ? 'html' : 'url';
     if (nextMode !== inputMode) {
       urlInputWrap.classList.add('is-mode-switched');
@@ -605,12 +612,36 @@
     return `${n} B`;
   }
 
+  // The server reports HtmlUploadError in English; map the ones a creator can
+  // actually hit so the inline message reads in their own language (#327).
+  const HTML_UPLOAD_ERRORS = {
+    'Archive must contain index.html at its root': 'htmlUpload.err.noIndex',
+    'Only .html, .htm and .zip uploads are supported': 'htmlUpload.err.type',
+    'Uploaded file is empty': 'htmlUpload.err.empty',
+    'Uploaded file is too large': 'htmlUpload.tooLarge',
+    'File is not a valid zip archive': 'htmlUpload.err.notZip',
+    'Archive is empty': 'htmlUpload.err.emptyArchive',
+  };
+
+  function htmlUploadErrorMessage(detail) {
+    const raw = detail && typeof detail === 'object' ? String(detail.message || '') : '';
+    const key = HTML_UPLOAD_ERRORS[raw];
+    return key ? t(key) : apiErrorMessage(detail, 'err.generateFailed');
+  }
+
+  function setHtmlFileError(message) {
+    if (!htmlFileError) return;
+    htmlFileErrorReason.textContent = message || '';
+    htmlFileError.classList.toggle('hidden', !message);
+  }
+
   function resetHtmlFile() {
     htmlFile = null;
     htmlFileInput.value = '';
     htmlDropzone.classList.remove('has-file');
     htmlFileLabel.textContent = t('mode.htmlPick');
     htmlFileHint.textContent = t('mode.htmlHint');
+    setHtmlFileError('');
   }
 
   async function attachHistoryItem(appId) {
@@ -1908,7 +1939,7 @@
         notify(t('err.htmlNoFile'), 'error');
         return;
       }
-      scheduleGentleScroll(workspace, { block: 'start', threshold: 0.55, delay: 120 });
+      scheduleGentleScroll(workspace, { block: 'start', threshold: WORKSPACE_REVEAL_VISIBILITY, delay: 120 });
       return;
     }
     startDistill();
@@ -1973,6 +2004,7 @@
   async function selectHtmlFile(file) {
     if (buildInFlight) return;
     clearAppUpdate();
+    setHtmlFileError('');
     htmlFile = file;
     htmlFileLabel.textContent = file.name;
     htmlFileHint.textContent = `${formatBytes(file.size)} · ${t('mode.htmlHint')}`;
@@ -1998,7 +2030,7 @@
         data = await res.json();
       } else {
         const err = await res.json().catch(() => null);
-        uploadError = apiErrorMessage(err && err.detail, 'err.generateFailed');
+        uploadError = htmlUploadErrorMessage(err && err.detail);
       }
     } catch (_err) {
       // Network failure: fall through to a local, file-name-only prefill.
@@ -2007,8 +2039,9 @@
     analysisPending = false;
     generateBtn.disabled = buildInFlight;
     if (uploadError) {
-      notify(uploadError, 'error');
-      resetHtmlFile();
+      // Keep the file and say why in place — dropping it silently left the
+      // page looking exactly as it did before the upload (#327).
+      setHtmlFileError(uploadError);
       workspace.classList.add('hidden');
       return;
     }
@@ -2025,7 +2058,7 @@
     workspace.classList.remove('hidden');
     resultPanel.classList.add('hidden');
     showHtmlAnalysisResults(data);
-    scheduleGentleScroll(workspace, { block: 'start', threshold: 0.55, delay: 120 });
+    scheduleGentleScroll(workspace, { block: 'start', threshold: WORKSPACE_REVEAL_VISIBILITY, delay: 120 });
   }
 
   function showHtmlAnalysisResults(data) {
@@ -2106,7 +2139,7 @@
     analysisStatus.textContent = t('analysis.statusAnalyzing');
     analysisStatus.className = 'status-badge';
     analysisBody.innerHTML = `<div class="analysis-loader"><div class="loader-bar"></div><p id="loader-text">${escapeHtml(t('analysis.fetching'))}</p></div>`;
-    scheduleGentleScroll(workspace, { block: 'start', threshold: 0.55, delay: 120 });
+    scheduleGentleScroll(workspace, { block: 'start', threshold: WORKSPACE_REVEAL_VISIBILITY, delay: 120 });
 
     const steps = [
       t('analysis.stepFetch'),
@@ -2614,7 +2647,7 @@
     if (target.dataset.edit) {
       if (!item) return;
       if (!(await applyHistoryItemToForm(item))) return;
-      scheduleGentleScroll(workspace, { block: 'start', threshold: 0.55, delay: 80 });
+      scheduleGentleScroll(workspace, { block: 'start', threshold: WORKSPACE_REVEAL_VISIBILITY, delay: 80 });
       return;
     }
     if (target.dataset.regenerate) {

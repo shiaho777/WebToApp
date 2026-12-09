@@ -683,6 +683,70 @@ class CreationDoneButtonTests(unittest.TestCase):
             self.assertEqual(block.count("'hero.doneBtn'"), 1, f"{lang}: hero.doneBtn")
 
 
+class HtmlModeCreateButtonTests(unittest.TestCase):
+    """Guards for issue #327: a chosen HTML file must lead to a visible
+    generate button, and a rejected one must say why instead of vanishing."""
+
+    ERROR_KEYS = (
+        "htmlUpload.err.noIndex",
+        "htmlUpload.err.type",
+        "htmlUpload.err.empty",
+        "htmlUpload.err.notZip",
+        "htmlUpload.err.emptyArchive",
+        "htmlUpload.hint",
+    )
+
+    def setUp(self):
+        self.html = _read("index.html")
+        self.js = _read("js/app.v5.js")
+        self.css = _read("css/style.css")
+
+    def test_revealed_workspace_scrolls_unless_it_is_fully_visible(self):
+        # 0.55 let the panel count as "already visible" while the generate
+        # button sat below the fold.
+        self.assertIn("const WORKSPACE_REVEAL_VISIBILITY = 0.9;", self.js)
+        self.assertNotIn("scheduleGentleScroll(workspace, { block: 'start', threshold: 0.55", self.js)
+        self.assertEqual(
+            self.js.count("threshold: WORKSPACE_REVEAL_VISIBILITY"),
+            4,
+            "every workspace reveal must use the shared threshold",
+        )
+
+    def test_failed_upload_keeps_the_file_and_explains_itself(self):
+        self.assertIn('id="html-file-error"', self.html)
+        self.assertIn('id="html-file-error-reason"', self.html)
+        self.assertIn(".html-file-error", self.css)
+        failed = self.js[self.js.index("if (uploadError) {"):self.js.index("function showHtmlAnalysisResults")]
+        self.assertIn("setHtmlFileError(uploadError);", failed)
+        # The file must stay selected, and the toast alone is not enough.
+        self.assertNotIn("resetHtmlFile()", failed)
+        self.assertNotIn("notify(", failed)
+
+    def test_upload_error_is_cleared_on_the_next_pick(self):
+        self.assertIn("function resetHtmlFile() {", self.js)
+        reset = self.js[self.js.index("function resetHtmlFile() {"):self.js.index("async function attachHistoryItem")]
+        self.assertIn("setHtmlFileError('');", reset)
+        self.assertIn("async function selectHtmlFile(file) {\n    if (buildInFlight) return;\n    clearAppUpdate();\n    setHtmlFileError('');", self.js)
+
+    def test_server_upload_errors_are_translated(self):
+        self.assertIn("function htmlUploadErrorMessage(detail) {", self.js)
+        for message in (
+            "Archive must contain index.html at its root",
+            "Only .html, .htm and .zip uploads are supported",
+            "Uploaded file is empty",
+            "Uploaded file is too large",
+            "File is not a valid zip archive",
+            "Archive is empty",
+        ):
+            self.assertIn(f"'{message}'", self.js)
+
+    def test_upload_error_strings_exist_in_every_language(self):
+        for lang in LANGS:
+            block = _read(f"js/i18n.{lang}.js")
+            for key in self.ERROR_KEYS:
+                self.assertEqual(block.count(f"'{key}'"), 1, f"{lang}: {key}")
+
+
 class NavAndMarketCentringTests(unittest.TestCase):
     """Guards for issue #309: the nav pill and market header sit on the midline."""
 
@@ -1069,8 +1133,8 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("promise.catch(function () {})", self.html)
 
     def test_streaming_assets_are_cache_busted(self):
-        self.assertIn("css/style.css?v=20261206-align1", self.html)
-        self.assertIn("js/app.v5.js?v=20261208-done1", self.html)
+        self.assertIn("css/style.css?v=20261209-html1", self.html)
+        self.assertIn("js/app.v5.js?v=20261209-html1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

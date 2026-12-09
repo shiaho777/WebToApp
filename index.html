@@ -50,14 +50,14 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="/css/style.css?v=20261206-align1">
+  <link rel="stylesheet" href="/css/style.css?v=20261209-html1">
   <link rel="stylesheet" href="/css/library.css?v=20261206-select1">
   <link rel="stylesheet" href="/css/workspace.css?v=20261206-openbtn1">
   <link rel="stylesheet" href="/css/board.css?v=20261206-scale1">
   <link rel="stylesheet" href="/css/theme.css?v=20261206-select1">
   <link rel="stylesheet" href="/css/motion.css?v=20261201-workspace">
-  <script src="/js/i18n.js?v=20261208-done1"></script>
-  <script src="/js/i18n.en.js?v=20261208-done1"></script>
+  <script src="/js/i18n.js?v=20261209-html1"></script>
+  <script src="/js/i18n.en.js?v=20261209-html1"></script>
 </head>
 <body>
   <header id="nav">
@@ -219,6 +219,10 @@
                 <span class="html-dropzone-label" id="html-file-label" data-i18n="mode.htmlPick">Choose .html or .zip file</span>
                 <small class="html-dropzone-hint" id="html-file-hint" data-i18n="mode.htmlHint">A single HTML file, or a zip containing index.html</small>
               </label>
+              <p id="html-file-error" class="html-file-error hidden" role="alert">
+                <strong id="html-file-error-reason"></strong>
+                <span data-i18n="htmlUpload.hint">Upload a single .html file, or a .zip whose root contains index.html.</span>
+              </p>
             </div>
           </div>
         </div>
@@ -868,7 +872,7 @@
   <script src="/js/board.js?v=20261201-workspace"></script>
   <link rel="stylesheet" href="/css/cloud.css?v=20261206-scale1">
   <script src="/js/cloud.js?v=20261201-console"></script>
-  <script src="/js/app.v5.js?v=20261208-done1"></script>
+  <script src="/js/app.v5.js?v=20261209-html1"></script>
   <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
