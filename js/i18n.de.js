@@ -157,6 +157,7 @@ R('de', {
     'htmlUpload.invalid': 'Ungültiger Upload: {msg}',
     'htmlUpload.err.noIndex': 'Die zip-Datei muss index.html im Hauptordner enthalten.',
     'htmlUpload.err.tooLarge': 'Die Datei ist zu groß und überschreitet das Upload-Limit. Komprimiere oder teile sie und versuche es erneut.',
+    'htmlUpload.largeQuota': 'Limit für große Apps erreicht: Ein Gerät kann höchstens {limit} HTML-Apps über {size} gleichzeitig behalten. Lösche eine davon oder verkleinere diese Datei auf unter {size}.',
     'htmlUpload.err.type': 'Es werden nur .html-, .htm- und .zip-Dateien unterstützt.',
     'htmlUpload.err.empty': 'Diese Datei ist leer.',
     'htmlUpload.err.notZip': 'Diese Datei ist kein gültiges zip-Archiv.',

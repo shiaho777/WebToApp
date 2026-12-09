@@ -157,6 +157,7 @@ R('ja', {
     'htmlUpload.invalid': '無効なアップロードです：{msg}',
     'htmlUpload.err.noIndex': 'zip のルートに index.html が必要です。',
     'htmlUpload.err.tooLarge': 'ファイルが大きすぎてアップロード上限を超えています。圧縮または分割してお試しください。',
+    'htmlUpload.largeQuota': '大容量アプリの上限に達しました。1 つのデバイスで {size} を超える HTML アプリは同時に {limit} 個までです。1 つ削除するか、ファイルを {size} 未満に圧縮してください。',
     'htmlUpload.err.type': '.html、.htm、.zip ファイルのみアップロードできます。',
     'htmlUpload.err.empty': 'このファイルは空です。',
     'htmlUpload.err.notZip': '有効な zip アーカイブではありません。',

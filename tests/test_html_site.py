@@ -464,6 +464,131 @@ class HtmlAppEndpointTests(unittest.TestCase):
         self.assertEqual(resp.status_code, 409)
 
 
+class LargeHtmlQuotaTests(unittest.TestCase):
+    """Guards for issue #335: one device keeps at most 3 large HTML apps."""
+
+    THRESHOLD = 1024
+    LIMIT = 3
+
+    def setUp(self):
+        from server import main
+
+        self.main = main
+        self._env = patch.dict(os.environ, {"SITE_ALLOW_SAME_ORIGIN": "1"})
+        self._env.start()
+        self.client = TestClient(main.app)
+        self.tmp = Path(tempfile.mkdtemp())
+        self._apps_dir = main.APPS_DIR
+        main.APPS_DIR = self.tmp
+        self._allow = main.distill_rate_limiter.allow
+        main.distill_rate_limiter.allow = AsyncMock(return_value=True)
+        self._threshold = patch.object(
+            main.config, "html_large_app_threshold_bytes", return_value=self.THRESHOLD
+        )
+        self._threshold.start()
+        self._limit = patch.object(main.config, "html_large_app_limit", return_value=self.LIMIT)
+        self._limit.start()
+        self.entries = []
+        fake_history = patch.object(main, "history_store")
+        self._history = fake_history.start()
+        self._history.list_history.side_effect = lambda *_: list(self.entries)
+        self._history.count_recent_builds.return_value = 0
+
+    def tearDown(self):
+        self._limit.stop()
+        self._threshold.stop()
+        self._history.stop()
+        self.main.APPS_DIR = self._apps_dir
+        self.main.distill_rate_limiter.allow = self._allow
+        self._env.stop()
+        import shutil
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _add_app(self, app_id, size):
+        site = self.tmp / app_id / "site"
+        site.mkdir(parents=True)
+        (site / "index.html").write_bytes(b"x" * size)
+        (self.tmp / app_id / "recipe.json").write_text(
+            json.dumps({"id": app_id, "source_type": "html"})
+        )
+        self.entries.append({"app_id": app_id})
+
+    def _post_build(self, size):
+        async def fake_submit(payload):
+            return {"task_id": "t1", "app_id": payload.get("app_id"), "status": "pending"}
+
+        body = b"<html>" + b"y" * size + b"</html>"
+        with patch.object(self.main.distill_queue, "submit", side_effect=fake_submit):
+            return self.client.post(
+                "/api/distill/html",
+                files={"file": ("big.html", body, "text/html")},
+                data={"name": "Big", "options": "{}"},
+                cookies={"webtoapp_device_fingerprint": "device-1"},
+            )
+
+    def test_fourth_large_app_is_rejected_before_staging(self):
+        for app_id in ("aaa11111", "bbb22222", "ccc33333"):
+            self._add_app(app_id, self.THRESHOLD + 1)
+        resp = self._post_build(self.THRESHOLD + 1)
+        self.assertEqual(resp.status_code, 429)
+        detail = resp.json()["detail"]
+        self.assertEqual(detail["code"], "htmlUpload.largeQuota")
+        self.assertEqual(detail["limit"], self.LIMIT)
+        self.assertEqual(detail["threshold"], self.THRESHOLD)
+        # Nothing was staged for the rejected upload.
+        leftovers = [p.name for p in self.tmp.iterdir() if p.name not in
+                     {"aaa11111", "bbb22222", "ccc33333", "_history.json"}]
+        self.assertEqual(leftovers, [])
+
+    def test_three_large_apps_leave_no_room_but_two_do(self):
+        self._add_app("aaa11111", self.THRESHOLD + 1)
+        self._add_app("bbb22222", self.THRESHOLD + 1)
+        self.assertEqual(self._post_build(self.THRESHOLD + 1).status_code, 202)
+
+    def test_small_apps_do_not_count_against_the_quota(self):
+        for app_id in ("aaa11111", "bbb22222", "ccc33333"):
+            self._add_app(app_id, self.THRESHOLD)
+        self.assertEqual(self._post_build(self.THRESHOLD + 1).status_code, 202)
+
+    def test_small_upload_is_allowed_when_the_quota_is_full(self):
+        for app_id in ("aaa11111", "bbb22222", "ccc33333"):
+            self._add_app(app_id, self.THRESHOLD + 1)
+        self.assertEqual(self._post_build(16).status_code, 202)
+
+    def test_analyze_rejects_early_when_the_quota_is_full(self):
+        for app_id in ("aaa11111", "bbb22222", "ccc33333"):
+            self._add_app(app_id, self.THRESHOLD + 1)
+        body = b"<html>" + b"y" * (self.THRESHOLD + 1) + b"</html>"
+        resp = self.client.post(
+            "/api/analyze/html",
+            files={"file": ("big.html", body, "text/html")},
+            cookies={"webtoapp_device_fingerprint": "device-1"},
+        )
+        self.assertEqual(resp.status_code, 429)
+        self.assertEqual(resp.json()["detail"]["code"], "htmlUpload.largeQuota")
+
+    def test_other_devices_are_counted_separately(self):
+        for app_id in ("aaa11111", "bbb22222", "ccc33333"):
+            self._add_app(app_id, self.THRESHOLD + 1)
+
+        def only_device_two(identity, apps_dir):
+            return [] if identity == "device-2" else list(self.entries)
+
+        self._history.list_history.side_effect = only_device_two
+        async def fake_submit(payload):
+            return {"task_id": "t2", "app_id": payload.get("app_id"), "status": "pending"}
+
+        body = b"<html>" + b"y" * (self.THRESHOLD + 1) + b"</html>"
+        with patch.object(self.main.distill_queue, "submit", side_effect=fake_submit):
+            resp = self.client.post(
+                "/api/distill/html",
+                files={"file": ("big.html", body, "text/html")},
+                data={"name": "Big", "options": "{}"},
+                cookies={"webtoapp_device_fingerprint": "device-2"},
+            )
+        self.assertEqual(resp.status_code, 202)
+
+
 class BuildResponseAndImportTests(unittest.TestCase):
     def test_build_distill_response_derives_html_url(self):
         from server import main

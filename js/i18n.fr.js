@@ -157,6 +157,7 @@ R('fr', {
     'htmlUpload.invalid': 'Téléversement invalide : {msg}',
     'htmlUpload.err.noIndex': 'Le zip doit contenir index.html à sa racine.',
     'htmlUpload.err.tooLarge': 'Fichier trop volumineux : il dépasse la limite de téléversement. Compressez-le ou divisez-le puis réessayez.',
+    'htmlUpload.largeQuota': 'Limite d’applications volumineuses atteint : un appareil peut conserver au plus {limit} applications HTML de plus de {size} à la fois. Supprimez-en une ou réduisez ce fichier sous {size}.',
     'htmlUpload.err.type': 'Seuls les fichiers .html, .htm et .zip sont acceptés.',
     'htmlUpload.err.empty': 'Ce fichier est vide.',
     'htmlUpload.err.notZip': 'Ce fichier n\'est pas une archive zip valide.',

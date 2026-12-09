@@ -157,6 +157,7 @@ R('ar', {
     'htmlUpload.invalid': 'تحميل غير صالح: {msg}',
     'htmlUpload.err.noIndex': 'يجب أن يحتوي ملف zip على index.html في جذره.',
     'htmlUpload.err.tooLarge': 'الملف كبير جدًا ويتجاوز حد الرفع. اضغطه أو قسّمه ثم أعد المحاولة.',
+    'htmlUpload.largeQuota': 'بلغت حد التطبيقات الكبيرة: يمكن للجهاز الواحد الاحتفاظ بما لا يزيد على {limit} تطبيقات HTML يتجاوز حجمها {size} في الوقت نفسه. احذف واحدًا أولًا أو قلّص الملف إلى أقل من {size}.',
     'htmlUpload.err.type': 'يُدعم فقط ملفات .html و .htm و .zip.',
     'htmlUpload.err.empty': 'هذا الملف فارغ.',
     'htmlUpload.err.notZip': 'هذا الملف ليس أرشيف zip صالحًا.',
