@@ -747,6 +747,53 @@ class HtmlModeCreateButtonTests(unittest.TestCase):
                 self.assertEqual(block.count(f"'{key}'"), 1, f"{lang}: {key}")
 
 
+class HtmlIconEmptyStateTests(unittest.TestCase):
+    """Guards for issue #329: an HTML bundle without an icon must not look
+    like the upload failed — the icon area says so in its own words."""
+
+    KEYS = ("icon.notUploaded", "config.iconNone", "config.iconMissing")
+
+    def setUp(self):
+        self.html = _read("index.html")
+        self.js = _read("js/app.v5.js")
+
+    def _function(self, name):
+        start = self.js.index(name)
+        end = self.js.index("function ", start + len(name))
+        return self.js[start:end]
+
+    def test_icon_picker_says_icon_not_file(self):
+        # The old label was the generic "No file chosen" — right below the
+        # HTML dropzone it read as "your upload did not register".
+        self.assertIn('id="custom-icon-file-name" class="file-picker-name" data-i18n="icon.notUploaded"', self.html)
+        self.assertIn("customIconFileName.textContent = t('icon.notUploaded');", self.js)
+
+    def test_html_bundle_without_icon_explains_itself(self):
+        self.assertIn('id="icon-missing-note"', self.html)
+        self.assertIn('data-i18n="config.iconMissing"', self.html)
+        html_flow = self._function("function showHtmlAnalysisResults")
+        self.assertIn("fillIconPreview('', '', t('config.iconNone'));", html_flow)
+        self.assertIn("setIconMissingNote(true);", html_flow)
+        self.assertNotIn("config.iconAutoFetch", html_flow)
+
+    def test_note_clears_outside_the_html_empty_state(self):
+        # URL analysis, history recovery, a picked icon and the done-reset
+        # all end the HTML-empty state.
+        self.assertIn("setIconMissingNote(false);", self._function("function showAnalysisResults"))
+        reset = self.js[self.js.index("function resetCreationWorkspace"):]
+        reset = reset[:reset.index("distillBtn.addEventListener('click'")]
+        self.assertIn("setIconMissingNote(false);", reset)
+        picker = self.js[self.js.index("customIconInput.addEventListener('change'"):]
+        picker = picker[:picker.index("customIconClearBtn.addEventListener")]
+        self.assertIn("setIconMissingNote(false);", picker)
+
+    def test_icon_empty_state_strings_exist_in_every_language(self):
+        for lang in LANGS:
+            block = _read(f"js/i18n.{lang}.js")
+            for key in self.KEYS:
+                self.assertEqual(block.count(f"'{key}'"), 1, f"{lang}: {key}")
+
+
 class NavAndMarketCentringTests(unittest.TestCase):
     """Guards for issue #309: the nav pill and market header sit on the midline."""
 
@@ -1134,7 +1181,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261209-html1", self.html)
-        self.assertIn("js/app.v5.js?v=20261209-html1", self.html)
+        self.assertIn("js/app.v5.js?v=20261209-icon1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
