@@ -52,9 +52,10 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="/css/style.css?v=20261210-scope1">
   <link rel="stylesheet" href="/css/library.css?v=20261206-select1">
-  <link rel="stylesheet" href="/css/workspace.css?v=20261206-openbtn1">
+  <link rel="stylesheet" href="/css/workspace.css?v=20261210-create1">
   <link rel="stylesheet" href="/css/board.css?v=20261206-scale1">
   <link rel="stylesheet" href="/css/theme.css?v=20261206-select1">
+  <link rel="stylesheet" href="/css/create.css?v=20261210-create1">
   <link rel="stylesheet" href="/css/motion.css?v=20261201-workspace">
   <script src="/js/i18n.js?v=20261210-scope1"></script>
   <script src="/js/i18n.en.js?v=20261210-scope1"></script>
@@ -156,48 +157,12 @@
     <!-- ===== HERO ===== -->
     <div data-screen="create">
     <section id="hero">
-      <div class="create-layout">
-        <div class="create-intro">
-          <h1><span data-i18n="hero.titleLine1">Turn websites</span> <span data-i18n="hero.titleLine2">into apps.</span></h1>
-          <p class="subtitle" data-i18n="hero.subtitle">Paste a link. Get an installable app for iPhone, Android, Windows, macOS and Linux.</p>
-
-          <details class="platform-overview" aria-labelledby="platform-title" data-motion-fold>
-            <summary id="platform-title" data-i18n="platforms.title">One build, five apps</summary>
-            <ul class="platform-list">
-              <li>
-                <span class="p-icon p-icon-android" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></svg></span>
-                <div><strong>Android</strong><span data-i18n="platforms.androidDetail">Signed WebView APK · ~21 KB</span></div>
-              </li>
-              <li>
-                <span class="p-icon p-icon-apple" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span>
-                <div><strong>iOS / iPadOS</strong><span data-i18n="platforms.iosDetail">Web Clip profile · ~4 KB</span></div>
-              </li>
-              <li>
-                <span class="p-icon p-icon-apple" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span>
-                <div><strong>macOS</strong><span data-i18n="platforms.macosDetail">Standalone .app window · ~135 KB</span></div>
-              </li>
-              <li>
-                <span class="p-icon p-icon-windows" aria-hidden="true"><svg viewBox="0 0 88 88"><path d="M0 12.402 35.687 7.542l.016 34.423-35.67.203zm35.67 33.529.028 34.453L.028 75.48.026 45.7zm4.326-39.025L87.314 0v41.527l-47.318.376zm47.329 39.349-.011 41.34-47.318-6.678-.066-34.739z"/></svg></span>
-                <div><strong>Windows</strong><span data-i18n="platforms.windowsDetail">Launcher .zip · ~1.2 KB</span></div>
-              </li>
-              <li>
-                <span class="p-icon p-icon-linux p-icon-outline" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg></span>
-                <div><strong>Linux</strong><span data-i18n="platforms.linuxDetail">Desktop entry .tar.gz · ~0.7 KB</span></div>
-              </li>
-            </ul>
-            <ul class="hero-points">
-              <li>
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-                <span data-i18n="hero.pointFree">Free, open source, no sign-up</span>
-              </li>
-              <li>
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
-                <span data-i18n="hero.pointSize">Kilobyte-sized packages</span>
-              </li>
-            </ul>
-          </details>
-        </div>
-        <div class="create-source">
+      <div class="hero-center">
+        <p class="hero-kicker" data-i18n="hero.kicker">WEBTOAPP / WEBSITE TO APP</p>
+        <h1><span data-i18n="hero.titleLine1">Turn websites</span><br><span data-i18n="hero.titleLine2">into apps.</span></h1>
+        <div class="hero-card">
+          <div class="badge" data-i18n="hero.badge">Open source · Free · No sign-up</div>
+          <p class="hero-intro" data-i18n="hero.subtitle">Enter a link. Seconds later it can be installed, shared and used like an app. From iPhone to desktop, it is the same generated result.</p>
           <div class="hero-form">
             <div class="source-mode" role="group" data-i18n-aria-label="nav.create" aria-label="Create">
               <button aria-pressed="true" id="mode-url-btn" class="mode-btn active" type="button" data-i18n="mode.url">Website URL</button>
@@ -223,304 +188,343 @@
                 <strong id="html-file-error-reason"></strong>
                 <span data-i18n="htmlUpload.hint">Upload a single .html file, or a .zip whose root contains index.html.</span>
               </p>
-              <button id="html-start-btn" class="btn-primary" type="button">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
-                <span data-i18n="hero.startBtn">Get started</span>
-              </button>
             </div>
           </div>
+          <div class="hero-stats">
+            <div class="stat"><strong id="stat-generated-apps" data-count="0">0</strong><span data-i18n="stats.generated">apps generated</span></div>
+            <div class="stat"><strong id="stat-downloads" data-count="0">0</strong><span data-i18n="stats.downloads">downloads</span></div>
+            <div class="stat"><strong id="stat-views" data-count="0">0</strong><span data-i18n="stats.views">page views</span></div>
+          </div>
         </div>
-      </div>
-
-      <div class="hero-stats">
-        <div class="stat"><strong id="stat-generated-apps" data-count="0">0</strong><span data-i18n="stats.generated">apps generated</span></div>
-        <div class="stat"><strong id="stat-downloads" data-count="0">0</strong><span data-i18n="stats.downloads">downloads</span></div>
-        <div class="stat"><strong id="stat-views" data-count="0">0</strong><span data-i18n="stats.views">page views</span></div>
       </div>
     </section>
 
     <!-- ===== WORKSPACE ===== -->
     <section id="workspace" class="hidden">
       <div class="workspace-grid">
-        <!-- Config -->
-        <div class="panel" id="config-panel">
-          <div class="panel-head"><h2 data-i18n="config.title">App configuration</h2></div>
-          <div class="panel-body">
-            <div id="app-update-fields" class="app-update-fields hidden">
-              <div class="app-update-heading">
-                <div>
-                  <strong data-i18n="update.action">Update this app</strong>
-                  <p class="field-note" data-i18n="update.hint">Keep this app's download link and Android package.</p>
-                </div>
-                <button id="app-update-cancel" class="btn-secondary" type="button" data-i18n="ui.cancel">Cancel</button>
-              </div>
-              <label id="app-update-url-field" class="field" hidden>
-                <span data-i18n="mode.url">Website URL</span>
-                <input id="app-update-url" type="url" autocomplete="off" spellcheck="false">
-              </label>
-              <label id="app-update-html-field" class="field" hidden>
-                <span data-i18n="update.html">Replace HTML or ZIP (optional)</span>
-                <input id="app-update-html" type="file" accept=".html,.htm,.zip">
-                <small class="field-note" data-i18n="update.htmlHint">Leave this empty to reuse the hosted files.</small>
-              </label>
-            </div>
-            <div class="config-grid">
-              <label class="field field-full">
-                <span data-i18n="config.appName">App name</span>
-                <input id="app-name" type="text" data-i18n-placeholder="config.appNamePlaceholder" placeholder="Auto-detecting...">
-                <small id="app-name-source-note" class="field-note field-note-inline" data-i18n="config.appNameNote">Name and source are filled in automatically after analysis</small>
-              </label>
-              <label class="field field-full">
-                <span data-i18n="config.appIcon">App icon</span>
-                <div class="icon-upload">
-                  <div class="icon-upload-preview">
-                    <img id="custom-icon-preview" data-i18n-alt="config.iconPreviewAlt" alt="App icon preview">
-                    <span id="custom-icon-placeholder" data-i18n="config.iconAutoFetch">Auto-fetch</span>
-                  </div>
-                  <div class="icon-upload-meta">
-                    <div class="file-picker-row">
-                      <input id="custom-icon-input" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,image/vnd.microsoft.icon">
-                      <label for="custom-icon-input" class="file-picker-btn" data-i18n="config.chooseFile">Choose file</label>
-                      <span id="custom-icon-file-name" class="file-picker-name" data-i18n="icon.notUploaded">No icon uploaded</span>
-                    </div>
-                    <button id="custom-icon-clear" class="icon-upload-clear" type="button" data-i18n="config.restoreAutoFetch">Restore auto-fetch</button>
-                    <small class="field-note" data-i18n="config.iconFormatsNote">Supports PNG, JPG, WEBP, ICO. Uploaded icons are normalized to a cross-platform PNG.</small>
-                    <p id="icon-missing-note" class="field-note hidden" data-i18n="config.iconMissing">The uploaded file contains no icon, so the app will use a default one — you can still generate it. Choose an image above to use your own.</p>
-                    <p id="icon-required-note" class="icon-required-note hidden" data-i18n="config.iconRequiredNote">No usable icon yet — upload a picture with a real design. A usable icon is required to publish on the market.</p>
-                  </div>
-                </div>
-              </label>
-            </div>
-
-            <div id="publish-scope-field" class="field field-full publish-scope">
-              <span data-i18n="publish.scope">Visibility</span>
-              <div class="source-mode" role="group" data-i18n-aria-label="publish.scope" aria-label="Visibility">
-                <button id="scope-public-btn" class="mode-btn active" type="button" aria-pressed="true" data-i18n="publish.scopePublic">Public</button>
-                <button id="scope-private-btn" class="mode-btn" type="button" aria-pressed="false" data-i18n="publish.scopePrivate">Private</button>
-              </div>
-              <small class="field-note" data-i18n="publish.scopeHint">Public publishes this app to the WebToApp market; private keeps it off the market while the link still works.</small>
-            </div>
-
-            <button id="generate-btn" class="btn-primary" type="button" data-i18n="config.generateBtn">Generate app</button>
-            <div id="build-progress" class="build-progress hidden">
-              <span id="build-progress-live" class="sr-only" role="status" aria-live="polite"></span>
-              <div class="build-progress-head">
-                <span class="build-progress-title" id="build-progress-title" data-i18n="build.title">Building your app</span>
-                <span class="build-progress-elapsed" id="build-progress-elapsed">0s</span>
-              </div>
-              <div class="build-progress-bar" aria-hidden="true"><span id="build-progress-fill"></span></div>
-              <ol class="build-steps" id="build-steps">
-                <li data-step="queued"><span class="build-dot"></span><span data-i18n="build.step.queued">Queued</span></li>
-                <li data-step="fetching_icon"><span class="build-dot"></span><span data-i18n="build.step.icon">Fetching icon</span></li>
-                <li data-step="writing_shell"><span class="build-dot"></span><span data-i18n="build.step.shell">Writing app shell</span></li>
-                <li data-step="building_platforms"><span class="build-dot"></span><span data-i18n="build.step.platforms">Building platforms</span></li>
-                <li data-step="uploading_cdn"><span class="build-dot"></span><span data-i18n="build.step.publish">Publishing downloads</span></li>
-              </ol>
-              <ul class="build-platforms" id="build-platforms">
-                <li data-platform="android" data-state="pending"><span class="build-dot"></span>Android</li>
-                <li data-platform="ios" data-state="pending"><span class="build-dot"></span>iOS</li>
-                <li data-platform="windows" data-state="pending"><span class="build-dot"></span>Windows</li>
-                <li data-platform="macos" data-state="pending"><span class="build-dot"></span>macOS</li>
-                <li data-platform="linux" data-state="pending"><span class="build-dot"></span>Linux</li>
-              </ul>
-              <div class="build-error hidden" id="build-error" role="alert">
-                <p id="build-error-text"></p>
-                <button id="build-retry-btn" class="btn-secondary" type="button" data-i18n="build.retry">Try again</button>
-              </div>
-            </div>
-            <details class="build-settings" data-motion-fold>
-              <summary data-i18n="config.moreSettings">Advanced settings</summary>
-              <div class="config-grid">
-                <label class="field field-full">
-                  <span data-i18n="config.aboutLabel">About section (optional)</span>
-                  <textarea id="about-text" rows="3" maxlength="2000" data-i18n-placeholder="config.aboutPlaceholder" placeholder="Intro shown inside the About fold on the app page"></textarea>
-                </label>
-                <div class="field field-full">
-                  <span data-i18n="config.aboutImagesLabel">About images (optional)</span>
-                  <div class="file-picker-row">
-                    <input id="about-images-input" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
-                    <label for="about-images-input" class="file-picker-btn" data-i18n="config.chooseFile">Choose file</label>
-                    <span id="about-images-name" class="file-picker-name" data-i18n="config.noFileChosen">No file chosen</span>
-                    <button id="about-images-clear" class="icon-upload-clear" type="button" data-i18n="config.aboutImagesClear">Clear</button>
-                  </div>
-                  <div id="about-images-preview" class="about-images-preview"></div>
-                  <small class="field-note" data-i18n="config.aboutImagesNote">Up to 3 images; anything over 800KB is auto-compressed near-losslessly.</small>
-                </div>
-                <label class="field">
-                  <span data-i18n="config.themeColor">Theme color</span>
-                  <div class="color-wrap">
-                    <input id="app-color" type="color" value="#7c3aed">
-                    <span id="color-hex">#7c3aed</span>
-                  </div>
-                </label>
-              </div>
-              <div class="platform-config">
-                <div class="platform-config-head">
-                  <span data-i18n="config.platformsTitle">Platform settings</span>
-                  <small data-i18n="config.platformsSub">One build covers all five — pick a tab to inspect</small>
-                </div>
-                <div class="platform-tabs" role="tablist" data-i18n-aria-label="config.tabsLabel" aria-label="Platform settings tabs">
-                  <button class="platform-tab active" type="button" role="tab" aria-selected="true" aria-controls="panel-android" id="tab-android" data-platform-tab="android">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></svg>
-                    <span>Android</span>
-                  </button>
-                  <button class="platform-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-ios" id="tab-ios" data-platform-tab="ios" tabindex="-1">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
-                    <span>iOS</span>
-                  </button>
-                  <button class="platform-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-macos" id="tab-macos" data-platform-tab="macos" tabindex="-1">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
-                    <span>macOS</span>
-                  </button>
-                  <button class="platform-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-windows" id="tab-windows" data-platform-tab="windows" tabindex="-1">
-                    <svg viewBox="0 0 88 88" aria-hidden="true"><path d="M0 12.402 35.687 7.542l.016 34.423-35.67.203zm35.67 33.529.028 34.453L.028 75.48.026 45.7zm4.326-39.025L87.314 0v41.527l-47.318.376zm47.329 39.349-.011 41.34-47.318-6.678-.066-34.739z"/></svg>
-                    <span>Windows</span>
-                  </button>
-                  <button class="platform-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-linux" id="tab-linux" data-platform-tab="linux" tabindex="-1">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg>
-                    <span>Linux</span>
-                  </button>
-                </div>
-                <div class="platform-panels">
-                  <section class="platform-panel" role="tabpanel" id="panel-android" aria-labelledby="tab-android" data-platform-panel="android" tabindex="0">
-                    <div class="feature-grid">
-                      <section class="feature-card">
-                        <div class="feature-copy">
-                          <div class="feature-heading-row">
-                            <strong data-i18n="config.immersiveTitle">Immersive fullscreen</strong>
-                            <span class="feature-tag">Android</span>
-                          </div>
-                          <p data-i18n="config.immersiveDesc">Hide the Android status and navigation bars so content fills the screen. iPhone apps already launch fullscreen by default.</p>
-                        </div>
-                        <label class="switch" data-i18n-aria-label="config.immersiveTitle" aria-label="Immersive fullscreen">
-                          <input id="feature-immersive-fullscreen" type="checkbox" checked>
-                          <span class="switch-ui"></span>
-                        </label>
-                      </section>
-
-                      <section class="feature-card">
-                        <div class="feature-copy">
-                          <div class="feature-heading-row">
-                            <strong data-i18n="config.desktopTitle">Desktop mode</strong>
-                            <span class="feature-tag">Android</span>
-                          </div>
-                          <p data-i18n="config.desktopDesc">Visit the site with a desktop browser identity. Good for dashboards, consoles and some video pages.</p>
-                        </div>
-                        <label class="switch" data-i18n-aria-label="config.desktopTitle" aria-label="Desktop mode">
-                          <input id="feature-desktop-mode" type="checkbox">
-                          <span class="switch-ui"></span>
-                        </label>
-                      </section>
-                    </div>
-                    <details class="advanced-panel" data-motion-fold>
-                      <summary>
-                        <span data-i18n="config.advancedTitle">Advanced settings</span>
-                        <small data-i18n="config.advancedSub">Android version and package name</small>
-                      </summary>
-                      <div class="advanced-grid">
-                        <label class="field">
-                          <span data-i18n="config.versionName">Android version name</span>
-                          <input id="android-version-name" type="text" placeholder="1.0.0" value="1.0.0">
-                          <small class="field-note" data-i18n="config.versionNameNote">Only letters, digits, dots, underscores and hyphens are kept</small>
-                        </label>
-                        <label class="field">
-                          <span data-i18n="config.versionCode">Android version code</span>
-                          <input id="android-version-code" type="number" min="1" step="1" data-i18n-placeholder="config.versionCodePlaceholder" placeholder="Leave blank to auto-increment">
-                          <small class="field-note" data-i18n="config.versionCodeNote">Auto-increments by default; a manual value takes priority</small>
-                        </label>
-                        <label class="field field-full">
-                          <span data-i18n="config.packagePrefix">Android package prefix</span>
-                          <input id="android-package-prefix" type="text" placeholder="com.webtoapp" value="com.webtoapp">
-                          <small class="field-note" data-i18n="config.packagePrefixNote">e.g. com.company.product; the app ID is appended automatically</small>
-                        </label>
-                      </div>
-                    </details>
-                  </section>
-                  <section class="platform-panel" role="tabpanel" id="panel-ios" aria-labelledby="tab-ios" data-platform-panel="ios" tabindex="0" hidden>
-                    <div class="platform-note">
-                      <strong data-i18n="config.noExtraTitle">No extra options</strong>
-                      <p data-i18n="platformPanel.iosDesc">Web Clip profile installed via Safari; the home-screen icon launches fullscreen. It points at /launch, so the URL can be hot-swapped without reinstalling.</p>
-                      <p class="field-note" data-i18n="config.sharedNote">Reuses the shared name, icon and theme above — nothing else to set.</p>
-                    </div>
-                  </section>
-                  <section class="platform-panel" role="tabpanel" id="panel-macos" aria-labelledby="tab-macos" data-platform-panel="macos" tabindex="0" hidden>
-                    <div class="platform-note">
-                      <strong data-i18n="config.noExtraTitle">No extra options</strong>
-                      <p data-i18n="platformPanel.macosDesc">Native .app bundle opening a standalone WKWebView window — no address bar, no third-party browser needed.</p>
-                      <p data-i18n="platformPanel.macosSize">Opens centered at 1280 × 800; resize freely afterwards.</p>
-                      <p class="field-note" data-i18n="config.sharedNote">Reuses the shared name, icon and theme above — nothing else to set.</p>
-                    </div>
-                  </section>
-                  <section class="platform-panel" role="tabpanel" id="panel-windows" aria-labelledby="tab-windows" data-platform-panel="windows" tabindex="0" hidden>
-                    <p class="platform-panel-intro" data-i18n="platformPanel.windowsDesc">Launcher plus desktop-shortcut helper; opens the system browser in app mode.</p>
-                    <div class="window-size-grid">
-                      <label class="field">
-                        <span data-i18n="window.width">Width</span>
-                        <input id="windows-window-width" type="number" min="320" max="7680" step="1" inputmode="numeric" placeholder="1280">
-                      </label>
-                      <label class="field">
-                        <span data-i18n="window.height">Height</span>
-                        <input id="windows-window-height" type="number" min="320" max="7680" step="1" inputmode="numeric" placeholder="800">
-                      </label>
-                    </div>
-                    <p class="field-note" data-i18n="window.sizeDesc">Suggested initial window size in pixels. Blank = browser default (it may restore your last window).</p>
-                    <section class="feature-card">
-                      <div class="feature-copy">
-                        <div class="feature-heading-row">
-                          <strong data-i18n="window.maxTitle">Launch maximized</strong>
-                        </div>
-                        <p data-i18n="window.maxDesc">Open maximized instead of a sized window. Takes priority over the size above.</p>
-                      </div>
-                      <label class="switch" data-i18n-aria-label="window.maxTitle" aria-label="Launch maximized">
-                        <input id="windows-window-maximized" type="checkbox">
-                        <span class="switch-ui"></span>
-                      </label>
-                    </section>
-                  </section>
-                  <section class="platform-panel" role="tabpanel" id="panel-linux" aria-labelledby="tab-linux" data-platform-panel="linux" tabindex="0" hidden>
-                    <p class="platform-panel-intro" data-i18n="platformPanel.linuxDesc">Desktop entry plus install script; opens the system browser in app mode with the app icon.</p>
-                    <div class="window-size-grid">
-                      <label class="field">
-                        <span data-i18n="window.width">Width</span>
-                        <input id="linux-window-width" type="number" min="320" max="7680" step="1" inputmode="numeric" placeholder="1280">
-                      </label>
-                      <label class="field">
-                        <span data-i18n="window.height">Height</span>
-                        <input id="linux-window-height" type="number" min="320" max="7680" step="1" inputmode="numeric" placeholder="800">
-                      </label>
-                    </div>
-                    <p class="field-note" data-i18n="window.sizeDesc">Suggested initial window size in pixels. Blank = browser default (it may restore your last window).</p>
-                    <section class="feature-card">
-                      <div class="feature-copy">
-                        <div class="feature-heading-row">
-                          <strong data-i18n="window.maxTitle">Launch maximized</strong>
-                        </div>
-                        <p data-i18n="window.maxDesc">Open maximized instead of a sized window. Takes priority over the size above.</p>
-                      </div>
-                      <label class="switch" data-i18n-aria-label="window.maxTitle" aria-label="Launch maximized">
-                        <input id="linux-window-maximized" type="checkbox">
-                        <span class="switch-ui"></span>
-                      </label>
-                    </section>
-                  </section>
-                </div>
-              </div>
-            </details>
-            <small class="field-note create-note" data-i18n="config.retentionNote">A generated app link is cleaned up automatically after 30 days with no visits, to avoid holding system resources long-term.</small>
-          </div>
-        </div>
-        <details class="panel" id="analysis-panel" data-motion-fold open>
-          <summary class="panel-head">
-            <span data-i18n="analysis.title">Site analysis</span>
+        <!-- Analysis -->
+        <div class="panel" id="analysis-panel">
+          <div class="panel-head">
+            <h2 data-i18n="analysis.title">Site analysis</h2>
             <span id="analysis-status" class="status-badge" role="status" data-i18n="analysis.statusAnalyzing">Analyzing</span>
-          </summary>
+          </div>
           <div id="analysis-body" class="panel-body">
             <div class="analysis-loader">
               <div class="loader-bar"></div>
               <p id="loader-text" data-i18n="analysis.fetching">Fetching page...</p>
             </div>
           </div>
-        </details>
+          <div class="platform-overview">
+            <h3 data-i18n="platforms.title">One build, five apps</h3>
+            <p class="platform-overview-sub" data-i18n="platforms.sub">Every generation produces all five installers at once — no extra ticks, no rebuilds.</p>
+            <ul class="platform-list">
+              <li>
+                <span class="p-icon p-icon-android" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></svg></span>
+                <div><strong>Android</strong><span data-i18n="platforms.androidDetail">Signed WebView APK · ~21 KB</span></div>
+              </li>
+              <li>
+                <span class="p-icon p-icon-apple" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span>
+                <div><strong>iOS / iPadOS</strong><span data-i18n="platforms.iosDetail">Web Clip profile · ~4 KB</span></div>
+              </li>
+              <li>
+                <span class="p-icon p-icon-apple" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span>
+                <div><strong>macOS</strong><span data-i18n="platforms.macosDetail">Standalone .app window · ~135 KB</span></div>
+              </li>
+              <li>
+                <span class="p-icon p-icon-windows" aria-hidden="true"><svg viewBox="0 0 88 88"><path d="M0 12.402 35.687 7.542l.016 34.423-35.67.203zm35.67 33.529.028 34.453L.028 75.48.026 45.7zm4.326-39.025L87.314 0v41.527l-47.318.376zm47.329 39.349-.011 41.34-47.318-6.678-.066-34.739z"/></svg></span>
+                <div><strong>Windows</strong><span data-i18n="platforms.windowsDetail">Launcher .zip · ~1.2 KB</span></div>
+              </li>
+              <li>
+                <span class="p-icon p-icon-linux p-icon-outline" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg></span>
+                <div><strong>Linux</strong><span data-i18n="platforms.linuxDetail">Desktop entry .tar.gz · ~0.7 KB</span></div>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Config -->
+        <div class="panel" id="config-panel">
+          <div class="panel-head"><h2 data-i18n="config.title">App configuration</h2></div>
+          <div class="panel-body">
+            <div id="app-update-fields" class="app-update-fields hidden">
+                          <div class="app-update-heading">
+                            <div>
+                              <strong data-i18n="update.action">Update this app</strong>
+                              <p class="field-note" data-i18n="update.hint">Keep this app's download link and Android package.</p>
+                            </div>
+                            <button id="app-update-cancel" class="btn-secondary" type="button" data-i18n="ui.cancel">Cancel</button>
+                          </div>
+                          <label id="app-update-url-field" class="field" hidden>
+                            <span data-i18n="mode.url">Website URL</span>
+                            <input id="app-update-url" type="url" autocomplete="off" spellcheck="false">
+                          </label>
+                          <label id="app-update-html-field" class="field" hidden>
+                            <span data-i18n="update.html">Replace HTML or ZIP (optional)</span>
+                            <input id="app-update-html" type="file" accept=".html,.htm,.zip">
+                            <small class="field-note" data-i18n="update.htmlHint">Leave this empty to reuse the hosted files.</small>
+                          </label>
+                        </div>
+            <div class="config-grid">
+              <label class="field field-full">
+                              <span data-i18n="config.appName">App name</span>
+                              <input id="app-name" type="text" data-i18n-placeholder="config.appNamePlaceholder" placeholder="Auto-detecting...">
+                              <small id="app-name-source-note" class="field-note field-note-inline" data-i18n="config.appNameNote">Name and source are filled in automatically after analysis</small>
+                            </label>
+            <label class="field field-full">
+              <span data-i18n="config.appDesc">App description (optional)</span>
+              <input id="app-desc" type="text" maxlength="80" data-i18n-placeholder="config.appDescPlaceholder" placeholder="One line shown on the market card and app page">
+            </label>
+              <label class="field field-full">
+                                <span data-i18n="config.aboutLabel">About section (optional)</span>
+                                <textarea id="about-text" rows="3" maxlength="2000" data-i18n-placeholder="config.aboutPlaceholder" placeholder="Intro shown inside the About fold on the app page"></textarea>
+                              </label>
+              <div class="field field-full">
+                                <span data-i18n="config.aboutImagesLabel">About images (optional)</span>
+                                <div class="file-picker-row">
+                                  <input id="about-images-input" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+                                  <label for="about-images-input" class="file-picker-btn" data-i18n="config.chooseFile">Choose file</label>
+                                  <span id="about-images-name" class="file-picker-name" data-i18n="config.noFileChosen">No file chosen</span>
+                                  <button id="about-images-clear" class="icon-upload-clear" type="button" data-i18n="config.aboutImagesClear">Clear</button>
+                                </div>
+                                <div id="about-images-preview" class="about-images-preview"></div>
+                                <small class="field-note" data-i18n="config.aboutImagesNote">Up to 3 images; anything over 800KB is auto-compressed near-losslessly.</small>
+                              </div>
+              <label class="field">
+                                <span data-i18n="config.themeColor">Theme color</span>
+                                <div class="color-wrap">
+                                  <input id="app-color" type="color" value="#7c3aed">
+                                  <span id="color-hex">#7c3aed</span>
+                                </div>
+                              </label>
+              <label class="field field-full">
+                              <span data-i18n="config.appIcon">App icon</span>
+                              <div class="icon-upload">
+                                <div class="icon-upload-preview">
+                                  <img id="custom-icon-preview" data-i18n-alt="config.iconPreviewAlt" alt="App icon preview">
+                                  <span id="custom-icon-placeholder" data-i18n="config.iconAutoFetch">Auto-fetch</span>
+                                </div>
+                                <div class="icon-upload-meta">
+                                  <div class="file-picker-row">
+                                    <input id="custom-icon-input" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,image/vnd.microsoft.icon">
+                                    <label for="custom-icon-input" class="file-picker-btn" data-i18n="config.chooseFile">Choose file</label>
+                                    <span id="custom-icon-file-name" class="file-picker-name" data-i18n="icon.notUploaded">No icon uploaded</span>
+                                  </div>
+                                  <button id="custom-icon-clear" class="icon-upload-clear" type="button" data-i18n="config.restoreAutoFetch">Restore auto-fetch</button>
+                                  <small class="field-note" data-i18n="config.iconFormatsNote">Supports PNG, JPG, WEBP, ICO. Uploaded icons are normalized to a cross-platform PNG.</small>
+                                  <p id="icon-missing-note" class="field-note hidden" data-i18n="config.iconMissing">The uploaded file contains no icon, so the app will use a default one — you can still generate it. Choose an image above to use your own.</p>
+                                  <p id="icon-required-note" class="icon-required-note hidden" data-i18n="config.iconRequiredNote">No usable icon yet — upload a picture with a real design. A usable icon is required to publish on the market.</p>
+                                </div>
+                              </div>
+                            </label>
+            </div>
+            <div class="platform-config">
+                            <div class="platform-config-head">
+                              <span data-i18n="config.platformsTitle">Platform settings</span>
+                              <small data-i18n="config.platformsSub">One build covers all five — pick a tab to inspect</small>
+                            </div>
+                            <div class="platform-tabs" role="tablist" data-i18n-aria-label="config.tabsLabel" aria-label="Platform settings tabs">
+                              <button class="platform-tab active" type="button" role="tab" aria-selected="true" aria-controls="panel-android" id="tab-android" data-platform-tab="android">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></svg>
+                                <span>Android</span>
+                              </button>
+                              <button class="platform-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-ios" id="tab-ios" data-platform-tab="ios" tabindex="-1">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+                                <span>iOS</span>
+                              </button>
+                              <button class="platform-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-macos" id="tab-macos" data-platform-tab="macos" tabindex="-1">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+                                <span>macOS</span>
+                              </button>
+                              <button class="platform-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-windows" id="tab-windows" data-platform-tab="windows" tabindex="-1">
+                                <svg viewBox="0 0 88 88" aria-hidden="true"><path d="M0 12.402 35.687 7.542l.016 34.423-35.67.203zm35.67 33.529.028 34.453L.028 75.48.026 45.7zm4.326-39.025L87.314 0v41.527l-47.318.376zm47.329 39.349-.011 41.34-47.318-6.678-.066-34.739z"/></svg>
+                                <span>Windows</span>
+                              </button>
+                              <button class="platform-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-linux" id="tab-linux" data-platform-tab="linux" tabindex="-1">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg>
+                                <span>Linux</span>
+                              </button>
+                            </div>
+                            <div class="platform-panels">
+                              <section class="platform-panel" role="tabpanel" id="panel-android" aria-labelledby="tab-android" data-platform-panel="android" tabindex="0">
+                                <div class="feature-grid">
+                                  <section class="feature-card">
+                                    <div class="feature-copy">
+                                      <div class="feature-heading-row">
+                                        <strong data-i18n="config.immersiveTitle">Immersive fullscreen</strong>
+                                        <span class="feature-tag">Android</span>
+                                      </div>
+                                      <p data-i18n="config.immersiveDesc">Hide the Android status and navigation bars so content fills the screen. iPhone apps already launch fullscreen by default.</p>
+                                    </div>
+                                    <label class="switch" data-i18n-aria-label="config.immersiveTitle" aria-label="Immersive fullscreen">
+                                      <input id="feature-immersive-fullscreen" type="checkbox" checked>
+                                      <span class="switch-ui"></span>
+                                    </label>
+                                  </section>
+
+                                  <section class="feature-card">
+                                    <div class="feature-copy">
+                                      <div class="feature-heading-row">
+                                        <strong data-i18n="config.desktopTitle">Desktop mode</strong>
+                                        <span class="feature-tag">Android</span>
+                                      </div>
+                                      <p data-i18n="config.desktopDesc">Visit the site with a desktop browser identity. Good for dashboards, consoles and some video pages.</p>
+                                    </div>
+                                    <label class="switch" data-i18n-aria-label="config.desktopTitle" aria-label="Desktop mode">
+                                      <input id="feature-desktop-mode" type="checkbox">
+                                      <span class="switch-ui"></span>
+                                    </label>
+                                  </section>
+                                </div>
+                                <details class="advanced-panel" data-motion-fold>
+                                  <summary>
+                                    <span data-i18n="config.advancedTitle">Advanced settings</span>
+                                    <small data-i18n="config.advancedSub">Android version and package name</small>
+                                  </summary>
+                                  <div class="advanced-grid">
+                                    <label class="field">
+                                      <span data-i18n="config.versionName">Android version name</span>
+                                      <input id="android-version-name" type="text" placeholder="1.0.0" value="1.0.0">
+                                      <small class="field-note" data-i18n="config.versionNameNote">Only letters, digits, dots, underscores and hyphens are kept</small>
+                                    </label>
+                                    <label class="field">
+                                      <span data-i18n="config.versionCode">Android version code</span>
+                                      <input id="android-version-code" type="number" min="1" step="1" data-i18n-placeholder="config.versionCodePlaceholder" placeholder="Leave blank to auto-increment">
+                                      <small class="field-note" data-i18n="config.versionCodeNote">Auto-increments by default; a manual value takes priority</small>
+                                    </label>
+                                    <label class="field field-full">
+                                      <span data-i18n="config.packagePrefix">Android package prefix</span>
+                                      <input id="android-package-prefix" type="text" placeholder="com.webtoapp" value="com.webtoapp">
+                                      <small class="field-note" data-i18n="config.packagePrefixNote">e.g. com.company.product; the app ID is appended automatically</small>
+                                    </label>
+                                  </div>
+                                </details>
+                              </section>
+                              <section class="platform-panel" role="tabpanel" id="panel-ios" aria-labelledby="tab-ios" data-platform-panel="ios" tabindex="0" hidden>
+                                <div class="platform-note">
+                                  <strong data-i18n="config.noExtraTitle">No extra options</strong>
+                                  <p data-i18n="platformPanel.iosDesc">Web Clip profile installed via Safari; the home-screen icon launches fullscreen. It points at /launch, so the URL can be hot-swapped without reinstalling.</p>
+                                  <p class="field-note" data-i18n="config.sharedNote">Reuses the shared name, icon and theme above — nothing else to set.</p>
+                                </div>
+                              </section>
+                              <section class="platform-panel" role="tabpanel" id="panel-macos" aria-labelledby="tab-macos" data-platform-panel="macos" tabindex="0" hidden>
+                                <div class="platform-note">
+                                  <strong data-i18n="config.noExtraTitle">No extra options</strong>
+                                  <p data-i18n="platformPanel.macosDesc">Native .app bundle opening a standalone WKWebView window — no address bar, no third-party browser needed.</p>
+                                  <p data-i18n="platformPanel.macosSize">Opens centered at 1280 × 800; resize freely afterwards.</p>
+                                  <p class="field-note" data-i18n="config.sharedNote">Reuses the shared name, icon and theme above — nothing else to set.</p>
+                                </div>
+                              </section>
+                              <section class="platform-panel" role="tabpanel" id="panel-windows" aria-labelledby="tab-windows" data-platform-panel="windows" tabindex="0" hidden>
+                                <p class="platform-panel-intro" data-i18n="platformPanel.windowsDesc">Launcher plus desktop-shortcut helper; opens the system browser in app mode.</p>
+                                <div class="window-size-grid">
+                                  <label class="field">
+                                    <span data-i18n="window.width">Width</span>
+                                    <input id="windows-window-width" type="number" min="320" max="7680" step="1" inputmode="numeric" placeholder="1280">
+                                  </label>
+                                  <label class="field">
+                                    <span data-i18n="window.height">Height</span>
+                                    <input id="windows-window-height" type="number" min="320" max="7680" step="1" inputmode="numeric" placeholder="800">
+                                  </label>
+                                </div>
+                                <p class="field-note" data-i18n="window.sizeDesc">Suggested initial window size in pixels. Blank = browser default (it may restore your last window).</p>
+                                <section class="feature-card">
+                                  <div class="feature-copy">
+                                    <div class="feature-heading-row">
+                                      <strong data-i18n="window.maxTitle">Launch maximized</strong>
+                                    </div>
+                                    <p data-i18n="window.maxDesc">Open maximized instead of a sized window. Takes priority over the size above.</p>
+                                  </div>
+                                  <label class="switch" data-i18n-aria-label="window.maxTitle" aria-label="Launch maximized">
+                                    <input id="windows-window-maximized" type="checkbox">
+                                    <span class="switch-ui"></span>
+                                  </label>
+                                </section>
+                              </section>
+                              <section class="platform-panel" role="tabpanel" id="panel-linux" aria-labelledby="tab-linux" data-platform-panel="linux" tabindex="0" hidden>
+                                <p class="platform-panel-intro" data-i18n="platformPanel.linuxDesc">Desktop entry plus install script; opens the system browser in app mode with the app icon.</p>
+                                <div class="window-size-grid">
+                                  <label class="field">
+                                    <span data-i18n="window.width">Width</span>
+                                    <input id="linux-window-width" type="number" min="320" max="7680" step="1" inputmode="numeric" placeholder="1280">
+                                  </label>
+                                  <label class="field">
+                                    <span data-i18n="window.height">Height</span>
+                                    <input id="linux-window-height" type="number" min="320" max="7680" step="1" inputmode="numeric" placeholder="800">
+                                  </label>
+                                </div>
+                                <p class="field-note" data-i18n="window.sizeDesc">Suggested initial window size in pixels. Blank = browser default (it may restore your last window).</p>
+                                <section class="feature-card">
+                                  <div class="feature-copy">
+                                    <div class="feature-heading-row">
+                                      <strong data-i18n="window.maxTitle">Launch maximized</strong>
+                                    </div>
+                                    <p data-i18n="window.maxDesc">Open maximized instead of a sized window. Takes priority over the size above.</p>
+                                  </div>
+                                  <label class="switch" data-i18n-aria-label="window.maxTitle" aria-label="Launch maximized">
+                                    <input id="linux-window-maximized" type="checkbox">
+                                    <span class="switch-ui"></span>
+                                  </label>
+                                </section>
+                              </section>
+                            </div>
+                          </div>
+            <div class="visibility-row">
+              <label class="visibility-control">
+                <span class="visibility-label" data-i18n="config.visibilityLabel">Link visibility</span>
+                <div class="source-mode visibility-toggle" role="group" aria-label="Link visibility">
+                  <button id="visibility-private-btn" class="mode-btn" type="button" aria-pressed="false" data-i18n="config.visibilityPrivate">Private</button>
+                  <button id="visibility-public-btn" class="mode-btn active" type="button" aria-pressed="true" data-i18n="config.visibilityPublic">Public</button>
+                </div>
+                <small class="field-note" data-i18n="config.visibilityNote">Private links work for anyone who has the link but are never listed. Public links appear in the app market.</small>
+              </label>
+            </div>
+            <div class="field field-full">
+              <span data-i18n="config.tagsLabel">Tags (required)</span>
+              <div class="tags-picker" id="tags-picker">
+                <div class="tags-builtins" role="group" aria-label="Built-in tags">
+                  <button type="button" class="tag-chip" data-tag="tools" data-i18n="tags.tools">Tools</button>
+                  <button type="button" class="tag-chip" data-tag="games" data-i18n="tags.games">Games</button>
+                  <button type="button" class="tag-chip" data-tag="social" data-i18n="tags.social">Social</button>
+                  <button type="button" class="tag-chip" data-tag="news" data-i18n="tags.news">News</button>
+                  <button type="button" class="tag-chip" data-tag="entertainment" data-i18n="tags.entertainment">Entertainment</button>
+                  <button type="button" class="tag-chip" data-tag="other" data-i18n="tags.other">Other</button>
+                </div>
+                <div class="tags-custom-row">
+                  <input id="tag-custom-input" type="text" maxlength="24" data-i18n-placeholder="config.tagsCustomPlaceholder" placeholder="Custom tag, press Enter">
+                </div>
+              </div>
+              <small class="field-note" data-i18n="config.tagsNote">Pick at least one tag — 5 built-ins or type your own. Tags show on the app page and in the market.</small>
+            </div>
+            <button id="generate-btn" class="btn-primary" type="button" data-i18n="config.generateBtn">Generate app</button>
+            <div id="build-progress" class="build-progress hidden">
+                          <span id="build-progress-live" class="sr-only" role="status" aria-live="polite"></span>
+                          <div class="build-progress-head">
+                            <span class="build-progress-title" id="build-progress-title" data-i18n="build.title">Building your app</span>
+                            <span class="build-progress-elapsed" id="build-progress-elapsed">0s</span>
+                          </div>
+                          <div class="build-progress-bar" aria-hidden="true"><span id="build-progress-fill"></span></div>
+                          <ol class="build-steps" id="build-steps">
+                            <li data-step="queued"><span class="build-dot"></span><span data-i18n="build.step.queued">Queued</span></li>
+                            <li data-step="fetching_icon"><span class="build-dot"></span><span data-i18n="build.step.icon">Fetching icon</span></li>
+                            <li data-step="writing_shell"><span class="build-dot"></span><span data-i18n="build.step.shell">Writing app shell</span></li>
+                            <li data-step="building_platforms"><span class="build-dot"></span><span data-i18n="build.step.platforms">Building platforms</span></li>
+                            <li data-step="uploading_cdn"><span class="build-dot"></span><span data-i18n="build.step.publish">Publishing downloads</span></li>
+                          </ol>
+                          <ul class="build-platforms" id="build-platforms">
+                            <li data-platform="android" data-state="pending"><span class="build-dot"></span>Android</li>
+                            <li data-platform="ios" data-state="pending"><span class="build-dot"></span>iOS</li>
+                            <li data-platform="windows" data-state="pending"><span class="build-dot"></span>Windows</li>
+                            <li data-platform="macos" data-state="pending"><span class="build-dot"></span>macOS</li>
+                            <li data-platform="linux" data-state="pending"><span class="build-dot"></span>Linux</li>
+                          </ul>
+                          <div class="build-error hidden" id="build-error" role="alert">
+                            <p id="build-error-text"></p>
+                            <button id="build-retry-btn" class="btn-secondary" type="button" data-i18n="build.retry">Try again</button>
+                          </div>
+                        </div>
+            <small class="field-note create-note" data-i18n="config.retentionNote">A generated app link is cleaned up automatically after 30 days with no visits, to avoid holding system resources long-term.</small>
+          </div>
+        </div>
       </div>
 
       <!-- Result -->
@@ -529,7 +533,6 @@
         <div class="result-actions">
           <a id="result-download" class="btn-primary" data-i18n="result.downloadPage">Open download page</a>
           <button id="copy-btn" class="btn-secondary" type="button" data-i18n="result.copyLink">Copy link</button>
-          <button id="result-publish" class="btn-secondary hidden" type="button" data-i18n="publish.action">Publish to market</button>
         </div>
         <p id="result-visibility" class="result-visibility" role="status"></p>
         <input id="app-link" class="result-url" type="text" readonly data-i18n-aria-label="result.linkLabel" aria-label="App link">
@@ -801,81 +804,6 @@
 
   </main>
   <script>window.I18n && window.I18n.setLanguage(window.I18n.current);</script>
-  <dialog id="publish-dialog" class="publish-dialog" aria-labelledby="publish-title">
-    <form id="publish-form">
-      <h2 id="publish-title" data-i18n="publish.action">Publish to market</h2>
-      <p id="publish-app-name" class="publish-app-name"></p>
-      <label class="field field-full">
-        <span data-i18n="config.appDesc">App description (optional)</span>
-        <input id="app-desc" type="text" maxlength="80" data-i18n-placeholder="config.appDescPlaceholder" placeholder="One line shown on the market card and app page">
-      </label>
-      <div class="field field-full">
-        <span data-i18n="config.tagsLabel">Tags (required)</span>
-        <div class="tags-picker" id="tags-picker">
-          <div class="tags-builtins" role="group" aria-label="Built-in tags">
-            <button type="button" class="tag-chip" data-tag="tools" data-i18n="tags.tools">Tools</button>
-            <button type="button" class="tag-chip" data-tag="games" data-i18n="tags.games">Games</button>
-            <button type="button" class="tag-chip" data-tag="social" data-i18n="tags.social">Social</button>
-            <button type="button" class="tag-chip" data-tag="news" data-i18n="tags.news">News</button>
-            <button type="button" class="tag-chip" data-tag="entertainment" data-i18n="tags.entertainment">Entertainment</button>
-            <button type="button" class="tag-chip" data-tag="other" data-i18n="tags.other">Other</button>
-          </div>
-          <div class="tags-custom-row">
-            <input id="tag-custom-input" type="text" maxlength="24" data-i18n-placeholder="config.tagsCustomPlaceholder" placeholder="Custom tag, press Enter">
-          </div>
-        </div>
-        <small class="field-note" data-i18n="config.tagsNote">Pick at least one tag — 5 built-ins or type your own. Tags show on the app page and in the market.</small>
-      </div>
-
-      <div class="field field-full language-field">
-        <span data-i18n="config.languageLabel">App language</span>
-        <div class="language-picker" id="language-picker">
-          <div class="lang-primary-grid" id="lang-primary-grid" role="group" data-i18n-aria-label="config.languagePrimary" aria-label="Primary language">
-              <button type="button" class="lang-chip" data-lang="en" aria-pressed="false">English</button>
-              <button type="button" class="lang-chip" data-lang="zh" aria-pressed="false">中文</button>
-              <button type="button" class="lang-chip" data-lang="ja" aria-pressed="false">日本語</button>
-              <button type="button" class="lang-chip" data-lang="ko" aria-pressed="false">한국어</button>
-              <button type="button" class="lang-chip" data-lang="ar" aria-pressed="false">العربية</button>
-              <button type="button" class="lang-chip" data-lang="ru" aria-pressed="false">Русский</button>
-              <button type="button" class="lang-chip" data-lang="es" aria-pressed="false">Español</button>
-              <button type="button" class="lang-chip" data-lang="pt" aria-pressed="false">Português</button>
-              <button type="button" class="lang-chip" data-lang="fr" aria-pressed="false">Français</button>
-              <button type="button" class="lang-chip" data-lang="de" aria-pressed="false">Deutsch</button>
-              <button type="button" class="lang-chip" data-lang="other" data-i18n="language.other" aria-pressed="false">Other</button>
-              <button type="button" class="lang-chip" data-lang="und" data-i18n="language.und" aria-pressed="false">Unspecified</button>
-          </div>
-          <label class="lang-multi-toggle">
-            <input id="lang-multilingual" type="checkbox">
-            <span class="switch-ui"></span>
-            <span data-i18n="config.languageMultilingual">Multilingual app</span>
-          </label>
-          <div class="lang-additional hidden" id="lang-additional-wrap">
-            <span class="lang-additional-label" data-i18n="config.languageAdditional">Additional languages</span>
-            <div class="lang-additional-grid" id="lang-additional-grid" role="group" data-i18n-aria-label="config.languageAdditional" aria-label="Additional languages">
-                <button type="button" class="lang-chip lang-chip-add" data-add-lang="en" aria-pressed="false">English</button>
-                <button type="button" class="lang-chip lang-chip-add" data-add-lang="zh" aria-pressed="false">中文</button>
-                <button type="button" class="lang-chip lang-chip-add" data-add-lang="ja" aria-pressed="false">日本語</button>
-                <button type="button" class="lang-chip lang-chip-add" data-add-lang="ko" aria-pressed="false">한국어</button>
-                <button type="button" class="lang-chip lang-chip-add" data-add-lang="ar" aria-pressed="false">العربية</button>
-                <button type="button" class="lang-chip lang-chip-add" data-add-lang="ru" aria-pressed="false">Русский</button>
-                <button type="button" class="lang-chip lang-chip-add" data-add-lang="es" aria-pressed="false">Español</button>
-                <button type="button" class="lang-chip lang-chip-add" data-add-lang="pt" aria-pressed="false">Português</button>
-                <button type="button" class="lang-chip lang-chip-add" data-add-lang="fr" aria-pressed="false">Français</button>
-                <button type="button" class="lang-chip lang-chip-add" data-add-lang="de" aria-pressed="false">Deutsch</button>
-                <button type="button" class="lang-chip lang-chip-add" data-add-lang="other" data-i18n="language.other" aria-pressed="false">Other</button>
-            </div>
-          </div>
-        </div>
-        <small class="field-note" data-i18n="config.languageNote">Choose the app's main language. Add more to mark it multilingual.</small>
-      </div>
-
-      <p id="publish-error" class="publish-error" role="alert" hidden></p>
-      <div class="publish-actions">
-        <button id="publish-cancel" class="btn-secondary" type="button" data-i18n="ui.cancel">Cancel</button>
-        <button id="publish-submit" class="btn-primary" type="submit" data-i18n="publish.submit">Publish</button>
-      </div>
-    </form>
-  </dialog>
 
   <script src="/js/motion.js?v=20261130-motion1"></script>
   <script src="/js/ui.js?v=20261130-motion1"></script>
@@ -888,7 +816,7 @@
   <script src="/js/board.js?v=20261201-workspace"></script>
   <link rel="stylesheet" href="/css/cloud.css?v=20261206-scale1">
   <script src="/js/cloud.js?v=20261201-console"></script>
-  <script src="/js/app.v5.js?v=20261210-scope1"></script>
+  <script src="/js/app.v5.js?v=20261210-create1"></script>
   <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {

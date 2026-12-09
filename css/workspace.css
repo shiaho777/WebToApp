@@ -423,28 +423,6 @@
   border-block: 1px solid var(--line);
 }
 
-#hero:has(+ #workspace:not(.hidden)) {
-  padding-block: var(--space-6);
-}
-
-#hero:has(+ #workspace:not(.hidden)) :is(.platform-overview, .hero-points, .hero-stats, .subtitle) {
-  display: none;
-}
-
-#hero:has(+ #workspace:not(.hidden)) .create-layout {
-  display: block;
-}
-
-#hero:has(+ #workspace:not(.hidden)) h1 {
-  font-size: var(--text-3xl);
-}
-
-#hero:has(+ #workspace:not(.hidden)) .hero-form {
-  margin-top: 16px;
-  max-width: 34rem;
-  margin-inline: auto;
-}
-
 #workspace, #history-section, #market-section {
   max-width: 1232px;
 }

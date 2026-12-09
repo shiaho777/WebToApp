@@ -159,13 +159,10 @@
   const resultDownload = document.getElementById('result-download');
   const resultPublish = document.getElementById('result-publish');
   const resultVisibility = document.getElementById('result-visibility');
-  const publishDialog = document.getElementById('publish-dialog');
-  const publishForm = document.getElementById('publish-form');
-  const publishError = document.getElementById('publish-error');
-  const publishSubmit = document.getElementById('publish-submit');
   const pendingBuildList = document.getElementById('pending-builds');
   const configPanel = document.getElementById('config-panel');
   const buildSettings = configPanel.querySelector('.build-settings');
+  const platformConfig = configPanel.querySelector('.platform-config');
   const configGrid = configPanel.querySelector('.config-grid');
   const buildProgress = document.getElementById('build-progress');
   const buildProgressFill = document.getElementById('build-progress-fill');
@@ -193,9 +190,8 @@
   const historyCancelSelectBtn = document.getElementById('history-cancel-select-btn');
   const historyToggleBtn = document.getElementById('history-toggle-btn');
   const historyStats = document.getElementById('history-stats');
-  const publishScopeField = document.getElementById('publish-scope-field');
-  const scopePublicBtn = document.getElementById('scope-public-btn');
-  const scopePrivateBtn = document.getElementById('scope-private-btn');
+  const visibilityPrivateBtn = document.getElementById('visibility-private-btn');
+  const visibilityPublicBtn = document.getElementById('visibility-public-btn');
   const modeUrlBtn = document.getElementById('mode-url-btn');
   const modeHtmlBtn = document.getElementById('mode-html-btn');
   const createSource = document.querySelector('.create-source');
@@ -205,8 +201,6 @@
   const htmlDropzone = document.getElementById('html-dropzone');
   const htmlFileLabel = document.getElementById('html-file-label');
   const htmlFileHint = document.getElementById('html-file-hint');
-  const htmlStartBtn = document.getElementById('html-start-btn');
-  const htmlStartBtnLabel = htmlStartBtn.querySelector('[data-i18n]');
   const htmlFileError = document.getElementById('html-file-error');
   const htmlFileErrorReason = document.getElementById('html-file-error-reason');
   let currentUrl = '';
@@ -235,13 +229,12 @@
   let analysisPending = false;
   let analysisSequence = 0;
   let resultApp = null;
-  let publishingApp = null;
   // A finished build turns the hero button into "finish creating", which
   // resets the page in place instead of forcing a reload (#325).
   let creationDone = false;
-  // New creations list in the market unless the creator picks the private
-  // chain (#343).
-  let publishScope = 'public';
+  // Link visibility for the build: Public lists in the market, Private keeps
+  // the link working without a listing. Public is the default (#345).
+  let currentVisibility = 'public';
   const pendingBuilds = new Map();
   const pendingBuildPrefix = 'webtoapp-build:';
   const pendingBuildMaxAge = 24 * 60 * 60 * 1000;
@@ -589,16 +582,16 @@
     return t(fallbackKey);
   }
 
-  function setPublishScope(scope) {
-    publishScope = scope === 'private' ? 'private' : 'public';
-    scopePublicBtn.classList.toggle('active', publishScope === 'public');
-    scopePrivateBtn.classList.toggle('active', publishScope === 'private');
-    scopePublicBtn.setAttribute('aria-pressed', String(publishScope === 'public'));
-    scopePrivateBtn.setAttribute('aria-pressed', String(publishScope === 'private'));
+  function setVisibility(scope) {
+    currentVisibility = scope === 'private' ? 'private' : 'public';
+    visibilityPublicBtn.classList.toggle('active', currentVisibility === 'public');
+    visibilityPrivateBtn.classList.toggle('active', currentVisibility === 'private');
+    visibilityPublicBtn.setAttribute('aria-pressed', String(currentVisibility === 'public'));
+    visibilityPrivateBtn.setAttribute('aria-pressed', String(currentVisibility === 'private'));
   }
-  scopePublicBtn.addEventListener('click', () => setPublishScope('public'));
-  scopePrivateBtn.addEventListener('click', () => setPublishScope('private'));
-  setPublishScope('public');
+  visibilityPublicBtn.addEventListener('click', () => setVisibility('public'));
+  visibilityPrivateBtn.addEventListener('click', () => setVisibility('private'));
+  setVisibility('public');
 
   function setInputMode(mode) {
     clearAppUpdate();
@@ -992,8 +985,7 @@
             <button type="button" role="menuitem" data-copy="${escapeHtml(publicPath)}">${escapeHtml(t('history.copyLink'))}</button>
             ${editTokens[appId] ? `<button type="button" role="menuitem" data-edit="${escapeHtml(appId)}">${escapeHtml(t('update.action'))}</button>
             <button type="button" role="menuitem" data-regenerate="${escapeHtml(appId)}">${escapeHtml(t('history.regenerate'))}</button>` : ''}
-            ${editTokens[appId] ? `<button type="button" role="menuitem" data-publish="${escapeHtml(appId)}">${escapeHtml(t(isPublic ? 'publish.edit' : 'publish.action'))}</button>` : ''}
-            ${isPublic && editTokens[appId] ? `<button type="button" role="menuitem" data-visibility-toggle="${escapeHtml(appId)}">${escapeHtml(t('publish.unlist'))}</button>` : ''}
+            ${editTokens[appId] ? `<button type="button" role="menuitem" data-visibility-toggle="${escapeHtml(appId)}">${escapeHtml(t(isPublic ? 'publish.unlist' : 'publish.action'))}</button>` : ''}
             <button type="button" role="menuitem" data-report="${escapeHtml(appId)}">${escapeHtml(t('history.report'))}</button>
             <button type="button" role="menuitem" class="danger" data-delete="${escapeHtml(appId)}">${escapeHtml(t('history.delete'))}</button>
           </div>
@@ -1243,7 +1235,6 @@
     // top source picker on screen let a creator drop the new file into an
     // input that was then silently ignored (#307).
     if (createSource) createSource.classList.toggle('hidden', Boolean(editingApp));
-    if (publishScopeField) publishScopeField.classList.toggle('hidden', Boolean(editingApp));
     androidPackagePrefixInput.disabled = Boolean(editingApp);
     generateBtn.dataset.i18n = editingApp ? 'update.action' : 'config.generateBtn';
     generateBtn.textContent = t(generateBtn.dataset.i18n);
@@ -1303,6 +1294,19 @@
       aboutImagesName.textContent = t('config.noFileChosen');
     }
     updateAppNameSourceNote('', item.name || recipe.name || '');
+    syncInputValue(appDescInput, recipe.description || item.description || '');
+    setVisibility(recipe.visibility || item.visibility || 'public');
+    tagsPicker.querySelectorAll('[data-custom-tag]').forEach((chip) => chip.remove());
+    selectedTags.clear();
+    (recipe.tags || item.tags || []).forEach((value) => {
+      selectedTags.add(value);
+      if (!tagsPicker.querySelector(`[data-tag="${CSS.escape(value)}"]`)) addCustomTag(value);
+    });
+    tagCustomInput.value = '';
+    refreshTagChips();
+    const storedLanguages = recipe.languages || item.languages;
+    const uiLanguage = window.I18n?.current || 'en';
+    setLanguageSelection(storedLanguages?.some((code) => code !== 'und') ? storedLanguages : [uiLanguage]);
     const color = item.color || recipe.color || '#7c3aed';
     syncInputValue(appColorInput, color);
     colorHex.textContent = color;
@@ -1402,11 +1406,12 @@
       configGrid.classList.toggle('is-locked', locked);
       configGrid.setAttribute('aria-busy', locked ? 'true' : 'false');
     }
-    buildSettings.inert = locked;
-    if (publishScopeField) publishScopeField.inert = locked;
+    if (buildSettings) buildSettings.inert = locked;
+    if (platformConfig) platformConfig.inert = locked;
     updateFields.inert = locked;
     distillBtn.disabled = locked;
-    htmlStartBtn.disabled = locked;
+    visibilityPrivateBtn.disabled = locked;
+    visibilityPublicBtn.disabled = locked;
     modeUrlBtn.disabled = locked;
     modeHtmlBtn.disabled = locked;
     htmlFileInput.disabled = locked;
@@ -1686,7 +1691,12 @@
     options['android-package-prefix'] = packagePrefix;
     if (customIconDataUrl) options['custom-icon-data-url'] = customIconDataUrl;
     Object.assign(options, collectFeatureOptions());
-    options['preserve-listing'] = true;
+    if (selectedTags.size > 0) options['tags'] = Array.from(selectedTags);
+    options['visibility'] = currentVisibility;
+    options['language'] = primaryLanguage;
+    options['languages'] = currentLanguages();
+    const formDescription = appDescInput.value.trim();
+    if (formDescription) options['description'] = formDescription;
     options['about-text'] = aboutTextInput.value || '';
     if (aboutImageDataUrls !== null) options['about-images'] = aboutImageDataUrls;
     const update = editingApp;
@@ -1817,7 +1827,6 @@
       solidNote.classList.add('hidden');
       setIconRequiredNote(false);
     }
-    await maybeAutoPublishNewApp(Boolean(update));
     await loadHistory();
     scheduleGentleScroll(resultPanel, { block: 'nearest', threshold: 0.45, delay: 180 });
     return data;
@@ -1960,10 +1969,8 @@
     if (creationDone === done) return;
     creationDone = done;
     const key = done ? 'hero.doneBtn' : 'hero.startBtn';
-    [distillBtnLabel, htmlStartBtnLabel].forEach((label) => {
-      label.dataset.i18n = key;
-      label.textContent = t(key);
-    });
+    distillBtnLabel.dataset.i18n = key;
+    distillBtnLabel.textContent = t(key);
   }
 
   // Everything a creation leaves on the page, cleared in place: reloading
@@ -2022,7 +2029,8 @@
     workspace.classList.add('hidden');
 
     setCreationDone(false);
-    setPublishScope('public');
+    setVisibility('public');
+    syncInputValue(appDescInput, '');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -2033,20 +2041,13 @@
     }
     startDistill();
   });
-  htmlStartBtn.addEventListener('click', () => {
-    if (creationDone) {
-      resetCreationWorkspace();
-      return;
-    }
-    if (!htmlFile) {
-      notify(t('err.htmlNoFile'), 'error');
-      return;
-    }
-    startHtmlAnalyze(htmlFile);
-  });
   urlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && inputMode === 'url') startDistill(); });
   modeUrlBtn.addEventListener('click', () => setInputMode('url'));
-  modeHtmlBtn.addEventListener('click', () => setInputMode('html'));
+  modeHtmlBtn.addEventListener('click', () => {
+    const switched = inputMode !== 'html';
+    setInputMode('html');
+    if (switched && htmlFile) startHtmlAnalyze(htmlFile);
+  });
 
   function refreshTagChips() {
     tagsPicker.querySelectorAll('.tag-chip').forEach((chip) => {
@@ -2097,9 +2098,7 @@
     if (file) selectHtmlFile(file);
   });
 
-  // Picking a file only stages it; the analysis starts from the button, the
-  // same two-step rhythm as the URL row (#331).
-  function selectHtmlFile(file) {
+  async function selectHtmlFile(file) {
     if (buildInFlight) return;
     clearAppUpdate();
     setCreationDone(false);
@@ -2109,6 +2108,7 @@
     htmlFileLabel.textContent = file.name;
     htmlFileHint.textContent = `${formatBytes(file.size)} · ${t('mode.htmlHint')}`;
     htmlDropzone.classList.add('has-file');
+    await startHtmlAnalyze(file);
   }
 
   function htmlFileKey(file) {
@@ -2553,10 +2553,12 @@
     if (!resultApp) return;
     const isPublic = resultApp.visibility === 'public';
     resultVisibility.textContent = t(isPublic ? 'publish.listed' : 'publish.unlisted');
-    const label = isPublic ? 'publish.edit' : 'publish.action';
-    resultPublish.textContent = t(label);
-    resultPublish.setAttribute('data-i18n', label);
-    resultPublish.classList.toggle('hidden', !editTokens[resultApp.app_id]);
+    if (resultPublish) {
+      const label = isPublic ? 'publish.edit' : 'publish.action';
+      resultPublish.textContent = t(label);
+      resultPublish.setAttribute('data-i18n', label);
+      resultPublish.classList.toggle('hidden', !editTokens[resultApp.app_id]);
+    }
   }
 
   function addCustomTag(value) {
@@ -2567,50 +2569,6 @@
     chip.dataset.customTag = '';
     chip.textContent = value;
     tagsPicker.querySelector('.tags-builtins').appendChild(chip);
-  }
-
-  function openPublication(item) {
-    if (!editTokens[item.app_id]) return;
-    const recipe = item.recipe || {};
-    publishingApp = item;
-    const label = item.visibility === 'public' ? 'publish.edit' : 'publish.action';
-    const title = document.getElementById('publish-title');
-    title.textContent = t(label);
-    title.setAttribute('data-i18n', label);
-    document.getElementById('publish-app-name').textContent = recipe.name || item.name || item.app_id;
-    appDescInput.value = recipe.description || item.description || '';
-    tagsPicker.querySelectorAll('[data-custom-tag]').forEach((chip) => chip.remove());
-    selectedTags.clear();
-    (recipe.tags || item.tags || []).forEach((value) => {
-      selectedTags.add(value);
-      if (!tagsPicker.querySelector(`[data-tag="${CSS.escape(value)}"]`)) addCustomTag(value);
-    });
-    tagCustomInput.value = '';
-    refreshTagChips();
-    const languages = recipe.languages || item.languages;
-    const defaultLanguage = window.I18n?.current || 'en';
-    setLanguageSelection(languages?.some((code) => code !== 'und') ? languages : [defaultLanguage]);
-    publishError.hidden = true;
-    publishDialog.showModal();
-  }
-
-  // New creations default to the public chain (#343): list the app right
-  // after a successful build. A failure (no usable icon, duplicate public
-  // app) keeps it private and leaves the publish button available.
-  async function maybeAutoPublishNewApp(update) {
-    if (update || publishScope !== 'public' || !resultApp) return;
-    if (resultApp.visibility === 'public') return;
-    if (!editTokens[resultApp.app_id]) return;
-    try {
-      await savePublication(resultApp.app_id, {
-        visibility: 'public',
-        tags: selectedTags.size ? Array.from(selectedTags) : ['other'],
-        languages: currentLanguages(),
-      });
-      notify(t('publish.autoListed'), 'success');
-    } catch (err) {
-      notify(err && err.message ? err.message : t('err.visibilityRetry'), 'error');
-    }
   }
 
   async function savePublication(appId, options) {
@@ -2640,46 +2598,6 @@
     loadMarket();
   }
 
-  resultPublish.addEventListener('click', () => {
-    if (resultApp) openPublication(resultApp);
-  });
-
-  document.getElementById('publish-cancel').addEventListener('click', () => publishDialog.close());
-  publishDialog.addEventListener('cancel', (event) => {
-    if (publishSubmit.disabled) event.preventDefault();
-  });
-  publishForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (publishSubmit.disabled || !publishingApp) return;
-    publishError.hidden = true;
-    if (!selectedTags.size || !hasValidLanguages()) {
-      const tagsMissing = !selectedTags.size;
-      publishError.textContent = t(tagsMissing ? 'publish.tagsRequired' : 'err.languageRequired');
-      publishError.hidden = false;
-      const picker = tagsMissing ? tagsPicker : languagePicker;
-      picker.querySelector('button:not(:disabled)').focus();
-      return;
-    }
-    const cancel = document.getElementById('publish-cancel');
-    publishSubmit.disabled = true;
-    cancel.disabled = true;
-    try {
-      await savePublication(publishingApp.app_id, {
-        visibility: 'public',
-        tags: Array.from(selectedTags),
-        languages: currentLanguages(),
-        description: appDescInput.value.trim(),
-      });
-      publishDialog.close();
-      notify(t('publish.listed'), 'success');
-    } catch (error) {
-      publishError.textContent = error.message || t('err.visibilityRetry');
-      publishError.hidden = false;
-    } finally {
-      publishSubmit.disabled = false;
-      cancel.disabled = false;
-    }
-  });
 
   const navMore = document.getElementById('nav-more-btn');
   const navSecondary = document.getElementById('nav-secondary');
@@ -2763,7 +2681,7 @@
       return;
     }
 
-    const target = event.target.closest('[data-cloud], [data-open], [data-copy], [data-edit], [data-regenerate], [data-publish], [data-visibility-toggle], [data-report], [data-delete]');
+    const target = event.target.closest('[data-cloud], [data-open], [data-copy], [data-edit], [data-regenerate], [data-visibility-toggle], [data-report], [data-delete]');
     if (!target) {
       closeRowMenus();
       return;
@@ -2816,14 +2734,12 @@
       }
       return;
     }
-    if (target.dataset.publish && item) {
-      openPublication(item);
-      return;
-    }
     if (target.dataset.visibilityToggle) {
       target.disabled = true;
       try {
-        await savePublication(target.dataset.visibilityToggle, { visibility: 'private' });
+        const next = (item && item.visibility === 'public') ? 'private' : 'public';
+        await savePublication(target.dataset.visibilityToggle, { visibility: next });
+        notify(t(next === 'public' ? 'publish.listed' : 'publish.unlist'), 'success');
       } catch (error) {
         notify(error.message || t('err.visibilityRetry'), 'error');
       } finally {

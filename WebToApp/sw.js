@@ -1,6 +1,8 @@
 'use strict';
 
-const CACHE_NAME = 'webtoapp-shell-v2';
+// v3 forces every installed worker to update so the network-first shell
+// (#298) replaces cache-first copies that pinned old HTML after deploys.
+const CACHE_NAME = 'webtoapp-shell-v3';
 const SHELL_KEY = new URL(self.registration.scope).pathname;
 const SHELL_ASSET_PREFIXES = ['/css/', '/js/', '/assets/'];
 const SHELL_ASSET_FILES = ['/manifest.webmanifest'];
