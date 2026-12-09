@@ -624,6 +624,116 @@ class LargeHtmlQuotaTests(unittest.TestCase):
             self.assertEqual(self.main._large_html_app_count("device-1", self.THRESHOLD), 1)
 
 
+class ChunkedUploadEndpointTests(unittest.TestCase):
+    """Guards for issue #341: chunk in, analyse and build from one session."""
+
+    def setUp(self):
+        from server import main
+
+        self.main = main
+        self._env = patch.dict(os.environ, {"SITE_ALLOW_SAME_ORIGIN": "1"})
+        self._env.start()
+        self.client = TestClient(main.app)
+        self.tmp = Path(tempfile.mkdtemp())
+        self._apps_dir = main.APPS_DIR
+        main.APPS_DIR = self.tmp
+        self._allow = main.distill_rate_limiter.allow
+        main.distill_rate_limiter.allow = AsyncMock(return_value=True)
+        self._chunk_allow = main.upload_chunk_rate_limiter.allow
+        main.upload_chunk_rate_limiter.allow = AsyncMock(return_value=True)
+
+    def tearDown(self):
+        self.main.APPS_DIR = self._apps_dir
+        self.main.distill_rate_limiter.allow = self._allow
+        self.main.upload_chunk_rate_limiter.allow = self._chunk_allow
+        self._env.stop()
+        import shutil
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _stage(self, payload=INDEX_HTML, filename="app.html", device="device-1"):
+        resp = self.client.post(
+            "/api/upload/html",
+            json={"filename": filename, "size": len(payload)},
+            cookies={"webtoapp_device_fingerprint": device},
+        )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        upload_id = resp.json()["upload_id"]
+        mid = max(1, len(payload) // 2)
+        for index, blob in enumerate((payload[:mid], payload[mid:])):
+            if not blob:
+                continue
+            put = self.client.put(
+                f"/api/upload/html/{upload_id}/{index}",
+                content=blob,
+                cookies={"webtoapp_device_fingerprint": device},
+            )
+            self.assertEqual(put.status_code, 200, put.text)
+        return upload_id
+
+    def test_analyze_reads_the_staged_session(self):
+        upload_id = self._stage()
+        resp = self.client.post(
+            "/api/analyze/html",
+            data={"upload_id": upload_id},
+            cookies={"webtoapp_device_fingerprint": "device-1"},
+        )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        self.assertEqual(resp.json()["name"], "My Html App")
+
+    def test_build_consumes_the_session(self):
+        upload_id = self._stage()
+
+        async def fake_submit(payload, guard=None):
+            if guard is not None:
+                guard(payload)
+            return {"task_id": "t9", "app_id": payload.get("app_id"), "status": "pending"}
+
+        with patch.object(self.main.distill_queue, "submit", side_effect=fake_submit):
+            resp = self.client.post(
+                "/api/distill/html",
+                data={"name": "Chunked %s" % uuid.uuid4().hex[:8], "options": "{}", "upload_id": upload_id},
+                cookies={"webtoapp_device_fingerprint": "device-1"},
+            )
+        self.assertEqual(resp.status_code, 202, resp.text)
+        self.assertFalse((self.tmp / "_uploads" / upload_id).exists())
+        app_id = resp.json()["app_id"]
+        self.assertTrue((self.tmp / app_id / "site" / "index.html").is_file())
+
+    def test_sessions_are_bound_to_the_device(self):
+        upload_id = self._stage(device="device-1")
+        resp = self.client.post(
+            "/api/analyze/html",
+            data={"upload_id": upload_id},
+            cookies={"webtoapp_device_fingerprint": "device-2"},
+        )
+        self.assertEqual(resp.status_code, 409)
+        self.assertEqual(resp.json()["detail"]["code"], "upload.expired")
+
+    def test_missing_upload_is_a_clear_error(self):
+        resp = self.client.post(
+            "/api/analyze/html",
+            data={},
+            cookies={"webtoapp_device_fingerprint": "device-1"},
+        )
+        self.assertEqual(resp.status_code, 422)
+        self.assertEqual(resp.json()["detail"]["code"], "upload.missing")
+
+    def test_out_of_order_chunks_are_rejected(self):
+        resp = self.client.post(
+            "/api/upload/html",
+            json={"filename": "app.html", "size": len(INDEX_HTML)},
+            cookies={"webtoapp_device_fingerprint": "device-1"},
+        )
+        upload_id = resp.json()["upload_id"]
+        put = self.client.put(
+            f"/api/upload/html/{upload_id}/1",
+            content=b"late",
+            cookies={"webtoapp_device_fingerprint": "device-1"},
+        )
+        self.assertEqual(put.status_code, 409)
+        self.assertEqual(put.json()["detail"]["code"], "upload.outOfOrder")
+
+
 class BuildResponseAndImportTests(unittest.TestCase):
     def test_build_distill_response_derives_html_url(self):
         from server import main

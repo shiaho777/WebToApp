@@ -803,7 +803,7 @@ class LargeHtmlAppQuotaTests(unittest.TestCase):
         self.assertIn("def _enforce_large_html_quota(identity: str, size_bytes: int, exclude: str = \"\") -> None:", self.server)
         # The check must run before an existing app's site directory is replaced.
         staging = self.server[self.server.index("staged = await asyncio.to_thread("):]
-        self.assertIn("html_site.stage_html_app, data, file.filename, name, APPS_DIR, _quota_check", staging)
+        self.assertIn("html_site.stage_html_app, data, filename, name, APPS_DIR, _quota_check", staging)
 
     def test_api_errors_render_the_quota_params(self):
         self.assertIn("params.limit = detail.limit;", self.js)
@@ -821,6 +821,45 @@ class LargeHtmlAppQuotaTests(unittest.TestCase):
             self.assertEqual(block.count("'htmlUpload.largeQuota'"), 1, lang)
             self.assertIn("{limit}", block, lang)
             self.assertIn("{size}", block, lang)
+
+
+class ChunkedHtmlUploadTests(unittest.TestCase):
+    """Guards for issue #341: large HTML files stream in chunks once."""
+
+    def setUp(self):
+        self.js = _read("js/app.v5.js")
+
+    def test_large_files_chunk_and_small_files_do_not(self):
+        self.assertIn("const HTML_CHUNK_BYTES = 1024 * 1024;", self.js)
+        self.assertIn("const HTML_CHUNK_THRESHOLD = 4 * 1024 * 1024;", self.js)
+        self.assertIn("if (!file || file.size <= HTML_CHUNK_THRESHOLD) return '';", self.js)
+        self.assertIn("await fetch(`/api/upload/html/${uploadId}/${index}`", self.js)
+
+    def test_analysis_and_build_share_one_upload(self):
+        self.assertIn("const uploadId = await prepareHtmlUpload(file);", self.js)
+        self.assertIn(
+            "const stagedUploadId = !update && formFile ? await prepareHtmlUpload(formFile) : '';", self.js
+        )
+        self.assertIn("if (stagedUploadId) form.append('upload_id', stagedUploadId);", self.js)
+        self.assertIn("if (uploadId) form.append('upload_id', uploadId);", self.js)
+
+    def test_sessions_are_dropped_when_the_file_changes(self):
+        reset = self.js[self.js.index("function resetHtmlFile() {"):self.js.index("async function attachHistoryItem")]
+        self.assertIn("htmlUploadSession = null;", reset)
+        pick = self.js[self.js.index("function selectHtmlFile(file) {"):self.js.index("async function startHtmlAnalyze")]
+        self.assertIn("htmlUploadSession = null;", pick)
+
+    def test_expired_sessions_are_forgotten(self):
+        self.assertIn(
+            "if (err && err.detail && err.detail.code === 'upload.expired') htmlUploadSession = null;", self.js
+        )
+
+    def test_upload_strings_exist_in_every_language(self):
+        for lang in LANGS:
+            block = _read(f"js/i18n.{lang}.js")
+            self.assertEqual(block.count("'mode.htmlUploading'"), 1, lang)
+            self.assertIn("{percent}", block, lang)
+            self.assertEqual(block.count("'upload.expired'"), 1, lang)
 
 
 class HtmlIconEmptyStateTests(unittest.TestCase):
@@ -1295,7 +1334,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261209-htmlstart1", self.html)
-        self.assertIn("js/app.v5.js?v=20261210-reveal1", self.html)
+        self.assertIn("js/app.v5.js?v=20261210-chunk1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
