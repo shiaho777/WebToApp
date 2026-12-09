@@ -671,12 +671,6 @@
   }
 }
 
-@media (min-width: 1181px) {
-  .workspace-grid {
-    grid-template-columns: minmax(0, 1.45fr) minmax(280px, .75fr);
-  }
-}
-
 .empty-create, #history-retry {
   margin-top: 12px;
 }
