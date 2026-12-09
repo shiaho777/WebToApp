@@ -49,10 +49,17 @@
 }
 
 /* The URL row and the HTML dropzone keep their content start-aligned even
-   though everything else in the card is centred. */
+   though everything else in the card is centred, and they sit as centred
+   blocks instead of stretching across the whole card (#351). */
 .hero-card .url-input-wrap,
 .hero-card .html-dropzone {
   text-align: start;
+}
+
+.hero-card .url-input-wrap,
+.hero-card .html-input-wrap {
+  max-width: 40rem;
+  margin-inline: auto;
 }
 
 .badge {
