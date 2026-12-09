@@ -948,8 +948,9 @@ class NavAndMarketCentringTests(unittest.TestCase):
         # At 1101px the action group is wider than the side track, so the pill
         # has to move to its own row before that width.
         self.assertRegex(self.workspace, r"@media \(max-width: 1180px\)\s*\{\s*#nav \{")
-        self.assertRegex(self.workspace, r"@media \(min-width: 1181px\)\s*\{\s*\.workspace-grid \{")
         self.assertRegex(self.style, r"@media \(max-width: 1180px\)\s*\{\s*\.workspace-grid \{")
+        # #347: the two workspace panels are equal width at every breakpoint.
+        self.assertNotIn("1.45fr", self.workspace + self.style)
         self.assertNotIn("1100px", self.style + self.workspace)
 
     def test_market_header_is_centred(self):
