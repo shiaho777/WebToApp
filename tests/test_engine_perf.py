@@ -33,15 +33,13 @@ def test_icon_sweep_stops_at_perfect_icon(monkeypatch):
     monkeypatch.setattr(distiller, "_fetch_url_bytes", fake_fetch)
     monkeypatch.setattr(distiller, "_normalize_to_png",
                         lambda data: perfect if data == b"perfect-raw" else _png_bytes(96))
-    monkeypatch.setattr("server.engine.distiller.is_unusable_icon", lambda png: False)
 
     started = time.monotonic()
-    best, saw_solid = distiller._choose_best_icon(
+    best = distiller._choose_best_icon(
         ["https://site.test/touch.png", "https://slow.test/icon.png"]
     )
     elapsed = time.monotonic() - started
     assert best == perfect
-    assert saw_solid is False
     # Early exit must not wait for the 2s tail (allow generous scheduling slack).
     assert elapsed < 1.5
 
@@ -52,8 +50,7 @@ def test_icon_sweep_keeps_best_when_no_perfect(monkeypatch):
     monkeypatch.setattr(distiller, "_fetch_url_bytes", lambda url, timeout=None: url.encode())
     monkeypatch.setattr(distiller, "_normalize_to_png",
                         lambda data: medium if b"medium" in data else small)
-    monkeypatch.setattr("server.engine.distiller.is_unusable_icon", lambda png: False)
-    best, _ = distiller._choose_best_icon(["https://a.test/small", "https://b.test/medium"])
+    best = distiller._choose_best_icon(["https://a.test/small", "https://b.test/medium"])
     assert best == medium
 
 

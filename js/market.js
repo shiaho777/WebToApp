@@ -1,5 +1,10 @@
 window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, languageLabel, notify, takePrefetch, readRenderCache, writeRenderCache }) {
   const marketList = document.getElementById('market-list');
+  marketList.addEventListener('error', (event) => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || !image.closest('.market-card-icon')) return;
+    image.hidden = true;
+  }, true);
   const marketEmpty = document.getElementById('market-empty');
   const marketSearchInput = document.getElementById('market-search');
   const marketSortSelect = document.getElementById('market-sort');
@@ -53,9 +58,10 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
       const tags = Array.isArray(item.tags) ? item.tags.slice(0, 4) : [];
       const tagChips = tags.map((tag) => `<span class="market-tag">${escapeHtml(tag)}</span>`).join('');
       const langChip = `<span class="market-tag market-lang">${escapeHtml(languageLabel(item.language_category || 'und'))}</span>`;
+      const letter = `<span class="market-card-letter" aria-hidden="true">${escapeHtml((item.name || item.app_id || '?').charAt(0).toUpperCase())}</span>`;
       const iconHtml = item.icon_url
-        ? `<img src="${escapeHtml(item.icon_url)}" alt="" loading="lazy" decoding="async">`
-        : `<span class="market-card-letter" aria-hidden="true">${escapeHtml((item.name || item.app_id || '?').charAt(0).toUpperCase())}</span>`;
+        ? `${letter}<img src="${escapeHtml(item.icon_url)}" alt="" loading="lazy" decoding="async">`
+        : letter;
       const creatorAvatar = item.creator_avatar_url
         ? `<img class="market-creator-avatar" src="${escapeHtml(item.creator_avatar_url)}" alt="" loading="lazy">`
         : `<span class="market-creator-avatar avatar-fallback" aria-hidden="true">${escapeHtml((item.creator_name || '#').charAt(0).toUpperCase())}</span>`;
@@ -89,7 +95,6 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
         </div>
         ${item.description ? `<p class="market-card-desc">${escapeHtml(item.description)}</p>` : ''}
         <div class="market-card-tags">${langChip}${tagChips}</div>
-        ${item.icon_review_deadline ? `<span class="market-icon-review">${escapeHtml(t('market.iconReview'))}</span>` : ''}
         <div class="market-card-foot">
           ${creatorHtml || `<span class="market-card-anon">${escapeHtml(t('profile.anon'))}</span>`}
           <span class="market-card-stats">

@@ -49,8 +49,6 @@ from server.community_store import CommunityStore, MAX_BIO_LEN, MAX_COMMENT_LEN
 from server.compression import TextCompressionMiddleware
 from server.history_store import HistoryStore
 from server.market import MARKET_PAGE_MAX, list_market
-from server.engine.icon_quality import is_unusable_icon
-from server.icon_review import run_icon_review_pass
 from server.market_dedupe import conflicts_with_newer, dedupe_creator, dedupe_public_market
 from server.logging_util import log_event, setup_logging
 from server.schemas import (
@@ -366,14 +364,6 @@ def _device_fingerprint(request: Request) -> Optional[str]:
     return cleaned or None
 
 
-def _decorate_icon_reviews(items) -> None:
-    reviews = history_store.open_icon_reviews([item.get("app_id") for item in items])
-    for item in items:
-        review = reviews.get(item.get("app_id"))
-        if review:
-            item["icon_review_deadline"] = review["deadline_at"]
-
-
 def _decorate_ratings(items) -> None:
     ratings = community_store.rating_stats_map([item.get("app_id") for item in items])
     for item in items:
@@ -384,7 +374,6 @@ def _decorate_ratings(items) -> None:
 
 def _history_payload(request: Request) -> dict:
     items = history_store.list_history(_device_fingerprint(request), APPS_DIR)
-    _decorate_icon_reviews(items)
     _decorate_ratings(items)
     return {"items": items}
 
@@ -687,17 +676,6 @@ def _build_distill_response(payload: dict, progress_cb=None) -> dict:
         "platform_errors": build_meta.get("platform_errors") or {},
         "signing_available": mobileconfig_signer.can_sign(),
     }
-    if recipe.get("_icon_rejected"):
-        response["icon_rejected"] = recipe["_icon_rejected"]
-    icon_path = APPS_DIR / app_id / "icon.png"
-    try:
-        icon_ok = icon_path.is_file() and not is_unusable_icon(icon_path.read_bytes())
-    except OSError:
-        icon_ok = False
-    if icon_ok:
-        history_store.resolve_icon_review(app_id)
-    elif recipe.get("_icon_rejected") == "solid":
-        history_store.flag_icon_review(app_id)
     return response
 
 
@@ -1056,7 +1034,6 @@ async def _retention_loop() -> None:
         try:
             await asyncio.sleep(APP_RETENTION_SWEEP_INTERVAL_SECONDS)
             await asyncio.to_thread(_purge_expired_generated_apps)
-            await asyncio.to_thread(_run_icon_review_pass)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -1085,26 +1062,10 @@ async def _startup_services():
             )
     except Exception as exc:
         log_event("market_dedupe_failed", error=str(exc))
-    await asyncio.to_thread(_run_icon_review_pass)
     await distill_queue.start()
     if os.getenv("CLOUD_MANAGEMENT") == "1":
         push_task = asyncio.create_task(cloud_messages.sender(), name="managed-notifications")
     retention_task = asyncio.create_task(_retention_loop(), name="app-retention-sweeper")
-
-
-def _run_icon_review_pass() -> None:
-    try:
-        summary = run_icon_review_pass(history_store, APPS_DIR)
-    except Exception as exc:
-        log_event("icon_review_failed", error=str(exc))
-        return
-    if summary.get("stripped") or summary.get("flagged") or summary.get("unpublished"):
-        log_event(
-            "icon_review",
-            stripped=len(summary.get("stripped") or []),
-            flagged=len(summary.get("flagged") or []),
-            unpublished=len(summary.get("unpublished") or []),
-        )
 
 
 def _enforce_daily_quota(device_fingerprint: Optional[str]) -> None:
@@ -1914,7 +1875,6 @@ def market_listing(
 ):
     result = list_market(history_store, community_store, APPS_DIR, tag=tag, search=search,
                          sort=sort, language=language, limit=limit, offset=offset)
-    _decorate_icon_reviews(result["items"])
     return result
 
 
@@ -1944,7 +1904,6 @@ def my_profile(request: Request):
     fp = _require_fingerprint(request)
     profile = community_store.ensure_user(fp)
     apps = history_store.list_history(fp, APPS_DIR)
-    _decorate_icon_reviews(apps)
     _decorate_ratings(apps)
     return {"profile": profile, "apps": apps}
 
@@ -1995,7 +1954,6 @@ def public_user_profile(user_num: str):
     fp = community_store.fp_by_num(int(user_num))
     app_ids = community_store.apps_by_creator(fp) if fp else []
     apps = history_store.public_snapshots(app_ids, APPS_DIR)
-    _decorate_icon_reviews(apps)
     _decorate_ratings(apps)
     return {"profile": profile, "apps": apps}
 
@@ -2355,19 +2313,6 @@ def _save_app_visibility(app_id: str, payload: VisibilityPayload, request: Reque
         if not changes.get("tags", stored.get("tags")):
             raise HTTPException(400, "Public apps need at least one tag")
     creator_fp = community_store.creator_of(app_id)
-    if visibility == "public":
-        # Publishing requires a usable icon, full stop (#232). The old gate
-        # only rejected once a review deadline had passed, which let fresh
-        # icon-less apps sit on the market with a "replace icon" badge for
-        # days. The 48h cure window now applies only to apps already public
-        # when their icon fails detection (enforced by the hourly sweep).
-        icon_path = APPS_DIR / app_id / "icon.png"
-        try:
-            icon_ok = icon_path.is_file() and not is_unusable_icon(icon_path.read_bytes())
-        except OSError:
-            icon_ok = False
-        if not icon_ok:
-            raise HTTPException(409, "icon_required")
     if (
         visibility == "public"
         and creator_fp

@@ -277,7 +277,7 @@ def test_history_record_update_attach_visits_list_and_export(tmp_path):
     assert app1["download_count"] == 2
     assert app1["download_breakdown"] == {"android": 1, "unknown": 1}
     assert app1["icon_url"] == "/a/app1/icon.png"
-    assert items[0]["icon_url"] is None
+    assert items[0]["icon_url"] == "https://www.google.com/s2/favicons?domain=example.com&sz=128"
     assert "_custom_icon_data_url" not in app1["recipe"]
     assert "edit_token" not in app1["recipe"]
 

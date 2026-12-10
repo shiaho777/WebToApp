@@ -343,12 +343,6 @@ R('ja', {
     'err.tagsRequired': '生成前にタグを 1 つ以上選択してください。',
     'err.visibilityRetry': '公開設定の変更に失敗しました。再試行してください。',
     'err.duplicatePublic': '同じ名前・アイコン・アドレスの、より新しい公開アプリが既にあります。こちらは市場に出ません。',
-    'result.solidIcon': 'このアイコンはほぼ単色なので使いませんでした。模様のある画像を選んでください。',
-    'history.iconReview': 'このアイコンは使えません。{deadline} までに模様のある画像へ替えてください。過ぎると市場から外れます。',
-    'market.iconReview': 'アイコン要差替',
-    'err.iconReviewExpired': '差替の期限が過ぎました。模様のある画像を上げるまで、市場には戻りません。',
-    'err.iconRequired': '公開には使えるアイコンが必要です。模様のある画像をアップロードしてから、もう一度お試しください。',
-    'config.iconRequiredNote': '使えるアイコンがまだありません。模様のある画像をアップロードしてください。市場への公開には使えるアイコンが必須です。',
     'history.visibilityPublic': '公開',
     'history.visibilityPrivate': '非公開',
     'history.visibilityHint': 'マーケットでの公開 / 非公開を切り替える',
@@ -574,7 +568,6 @@ R('ja', {
     'publish.unlisted': "リンクを知っている人がアプリを開けます。",
     'publish.linkOnly': "リンク限定",
     'publish.tagsRequired': "公開するにはタグを 1 つ以上選んでください。",
-    'publish.iconRequired': "アプリ設定で有効なアイコンをアップロードし、再生成してから公開してください。",
     'build.reconnecting': "ビルドに再接続しています…",
     'build.dismiss': "閉じる"
 });

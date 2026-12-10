@@ -1360,8 +1360,8 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("promise.catch(function () {})", self.html)
 
     def test_streaming_assets_are_cache_busted(self):
-        self.assertIn("css/style.css?v=20261210-scope1", self.html)
-        self.assertIn("js/app.v5.js?v=20261210-create1", self.html)
+        self.assertIn("css/style.css?v=20261211-icons1", self.html)
+        self.assertIn("js/app.v5.js?v=20261211-icons1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
@@ -1404,18 +1404,17 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("window.WtaPow", _read("js/pow.js"))
         self.assertIn("WtaPow.solve()", self.js)
 
-    def test_icon_publish_gate_is_wired(self):
-        # issue #232: publishing requires a usable icon; the warning lives at
-        # the upload control and the 409 code is translated, not shown raw.
-        self.assertIn('id="icon-required-note"', self.html)
-        self.assertIn("function setIconRequiredNote(visible)", self.js)
-        self.assertIn("detail.detail === 'icon_required'", self.js)
-        self.assertIn("t('publish.iconRequired')", self.js)
-        self.assertIn(".icon-required-note", self.css)
-        strings = _strings_src()
-        for key in ("publish.iconRequired", "config.iconRequiredNote"):
-            for lang in LANGS:
-                self.assertIn(f"'{key}'", _read(f"js/i18n.{lang}.js"), f"{lang}: {key}")
+    def test_icon_review_gate_is_removed(self):
+        self.assertNotIn('id="icon-required-note"', self.html)
+        self.assertNotIn("setIconRequiredNote", self.js)
+        self.assertNotIn("icon_review_deadline", self.js)
+        self.assertNotIn("market.iconReview", _read("js/market.js"))
+        self.assertNotIn("icon_review_deadline", _read("js/market.js"))
+        self.assertIn("image.hidden = true", _read("js/market.js"))
+        for lang in LANGS:
+            src = _read(f"js/i18n.{lang}.js")
+            for key in ("publish.iconRequired", "config.iconRequiredNote", "market.iconReview", "history.iconReview"):
+                self.assertNotIn(f"'{key}'", src, f"{lang}: {key}")
 
     def test_translations_load_per_language_on_demand(self):
         # issue #228: the 197KB all-languages bundle is gone; en ships sync as

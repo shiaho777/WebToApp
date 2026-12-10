@@ -343,12 +343,6 @@ R('de', {
     'err.tagsRequired': 'Bitte vor dem Generieren mindestens einen Tag wählen.',
     'err.visibilityRetry': 'Sichtbarkeitswechsel fehlgeschlagen, bitte erneut versuchen.',
     'err.duplicatePublic': 'Es gibt schon eine neuere öffentliche App mit demselben Namen, Symbol oder derselben Adresse. Diese bleibt außerhalb des Marktes.',
-    'result.solidIcon': 'Dieses Symbol ist fast einfarbig und wurde nicht verwendet. Lade ein Bild mit einem echten Motiv hoch.',
-    'history.iconReview': 'Dieses Symbol gilt nicht. Ersetze es vor {deadline} durch ein echtes Bild, sonst verlässt die App den Markt.',
-    'market.iconReview': 'Symbol ersetzen',
-    'err.iconReviewExpired': 'Die Frist zum Ersetzen des Symbols ist vorbei. Die App bleibt außerhalb des Marktes, bis ein echtes Bild hochgeladen ist.',
-    'err.iconRequired': 'Zum Veröffentlichen ist ein brauchbares Symbol nötig. Lade ein Bild mit einem echten Motiv hoch und versuche es erneut.',
-    'config.iconRequiredNote': 'Noch kein brauchbares Symbol — lade ein Bild mit einem echten Motiv hoch. Für die Veröffentlichung im Markt ist ein Symbol Pflicht.',
     'history.visibilityPublic': 'Öffentlich',
     'history.visibilityPrivate': 'Privat',
     'history.visibilityHint': 'Öffentliche / private Listung im Markt umschalten',
@@ -574,7 +568,6 @@ R('de', {
     'publish.unlisted': "Alle mit dem Link können diese App öffnen.",
     'publish.linkOnly': "Nur per Link",
     'publish.tagsRequired': "Wähle zum Veröffentlichen mindestens ein Schlagwort.",
-    'publish.iconRequired': "Lade in den Einstellungen ein gültiges Symbol hoch und erstelle die App erneut, bevor du sie veröffentlichst.",
     'build.reconnecting': "Verbindung zum Build wird wiederhergestellt…",
     'build.dismiss': "Schließen"
 });

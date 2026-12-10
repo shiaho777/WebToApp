@@ -294,7 +294,7 @@ class DistillerHtmlModeTests(unittest.TestCase):
             _Image.open(_io.BytesIO(PATTERN_PNG)).tobytes(),
         )
 
-    def test_fetch_icon_skips_solid_local_icon(self):
+    def test_fetch_icon_accepts_solid_local_icon(self):
         distiller = Distiller()
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -304,7 +304,8 @@ class DistillerHtmlModeTests(unittest.TestCase):
             )
             with patch.object(distiller, "_generated_root", return_value=root):
                 recipe = {"id": "ab12cd34", "url": "https://x/", "color": "#123456", "source_type": "html"}
-                self.assertIsNone(distiller._fetch_icon(recipe))
+                icon = distiller._fetch_icon(recipe)
+        self.assertIsNotNone(icon)
 
     def test_fetch_icon_has_no_solid_placeholder(self):
         distiller = Distiller()

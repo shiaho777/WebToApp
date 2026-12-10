@@ -17,7 +17,7 @@ def list_market(history: HistoryStore, community: CommunityStore, apps_dir: Path
     page_limit = max(1, min(limit, MARKET_PAGE_MAX))
     page_offset = max(0, offset)
     needle = (search or "").strip().lower()
-    items = history.list_public_apps(tag=tag, sort=sort, limit=None)
+    items = history.list_public_apps(tag=tag, sort=sort, limit=None, apps_dir=apps_dir)
     if language:
         items = [item for item in items if item.get("language_category") == language]
 
@@ -47,7 +47,6 @@ def list_market(history: HistoryStore, community: CommunityStore, apps_dir: Path
         recipe.pop("edit_token", None)
         item.update(
             recipe=recipe,
-            icon_url=f"/a/{app_id}/icon.png" if (apps_dir / app_id / "icon.png").is_file() else None,
             creator_num=creator.get("user_num"),
             creator_name=creator.get("name") or "",
             creator_avatar_url=creator.get("avatar_url"),
