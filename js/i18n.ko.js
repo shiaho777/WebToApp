@@ -361,12 +361,6 @@ R('ko', {
     'err.tagsRequired': '생성하기 전에 태그를 하나 이상 선택하세요.',
     'err.visibilityRetry': '공개 범위 변경에 실패했습니다. 다시 시도하세요.',
     'err.duplicatePublic': '이미 같은 이름, 아이콘 또는 주소를 사용하는 더 새로운 공개 앱이 있습니다. 이 앱은 마켓에 올라가지 않습니다.',
-    'result.solidIcon': '아이콘이 거의 단색이라 사용하지 않았습니다. 실제 디자인이 있는 이미지를 업로드하세요.',
-    'history.iconReview': '이 아이콘은 기준을 충족하지 않습니다. {deadline}까지 실제 이미지로 교체하지 않으면 앱이 마켓에서 제외됩니다.',
-    'market.iconReview': '아이콘 교체 필요',
-    'err.iconReviewExpired': '단색 아이콘 교체 기한이 지났습니다. 실제 이미지를 업로드할 때까지 마켓에 표시되지 않습니다.',
-    'err.iconRequired': '공개하려면 사용 가능한 아이콘이 필요합니다. 실제 디자인이 있는 이미지를 업로드한 후 다시 시도하세요.',
-    'config.iconRequiredNote': '아직 사용 가능한 아이콘이 없습니다. 실제 디자인이 있는 이미지를 업로드하세요. 마켓 공개에는 사용 가능한 아이콘이 필수입니다.',
     'history.visibilityPublic': '공개',
     'history.visibilityPrivate': '비공개',
     'history.visibilityHint': '마켓 공개/비공개 전환',
@@ -581,7 +575,6 @@ R('ko', {
     'publish.unlisted': "링크가 있는 사람은 앱을 열 수 있습니다.",
     'publish.linkOnly': "링크로만 접속",
     'publish.tagsRequired': "게시하려면 태그를 하나 이상 선택하세요.",
-    'publish.iconRequired': "앱 설정에서 사용할 수 있는 아이콘을 업로드하고 다시 생성한 후 게시하세요.",
     'build.reconnecting': "빌드에 다시 연결하는 중…",
     'build.dismiss': "닫기"
 });

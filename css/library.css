@@ -881,6 +881,7 @@
 }
 
 .market-card-icon {
+  position: relative;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -897,9 +898,16 @@
 }
 
 .market-card-icon img {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.market-card-icon img[hidden] {
+  display: none;
 }
 
 .market-card-heading {

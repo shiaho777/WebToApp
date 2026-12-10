@@ -367,12 +367,6 @@ R('zh', {
     'err.tagsRequired': '生成前请至少选择一个标签。',
     'err.visibilityRetry': '可见性切换失败，请重试。',
     'err.duplicatePublic': '你已经有一个更新的同名、同图标或同地址的公开应用，这个会继续留在市场外面。',
-    'result.solidIcon': '这个图标几乎是一整块纯色，所以没有采用。请换一张有图案的。',
-    'history.iconReview': '这个图标不合格。请在 {deadline} 前换一张有图案的，否则应用会退出市场。',
-    'market.iconReview': '待换图标',
-    'err.iconReviewExpired': '更换图标的期限已经过了。换上一张有图案的图之前，它会留在市场外面。',
-    'err.iconRequired': '公开到市场需要先有一个可用图标。请上传一张有图案的图片，然后再试。',
-    'config.iconRequiredNote': '还没有可用图标——请上传一张有图案的图片。公开到市场必须有可用图标。',
     'history.visibilityPublic': '公链',
     'history.visibilityPrivate': '私链',
     'history.visibilityHint': '切换是否在公链市场公开列出',
@@ -598,7 +592,6 @@ R('zh', {
     'publish.unlisted': "拥有链接的人可以访问此应用。",
     'publish.linkOnly': "仅链接可访问",
     'publish.tagsRequired': "发布前请至少选择一个标签。",
-    'publish.iconRequired': "请在应用配置中上传一个可用图标并重新生成，然后再发布。",
     'build.reconnecting': "正在重新连接构建任务…",
     'build.dismiss': "关闭"
 });

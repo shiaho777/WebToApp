@@ -93,6 +93,21 @@ a {
   border: 1px solid var(--line);
   padding: var(--space-2);
 }
+.icon-fallback {
+  display: none;
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 18px;
+  border-radius: 20px;
+  flex-shrink: 0;
+  place-items: center;
+  background: var(--paper-strong);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: var(--text-3xl);
+  line-height: 1;
+}
 .title {
   overflow-wrap: anywhere;
   max-width: none;
@@ -439,7 +454,8 @@ a {
   .download-page {
     padding-top: var(--space-6);
   }
-  .icon {
+  .icon,
+  .icon-fallback {
     width: 72px;
     height: 72px;
     border-radius: 18px;

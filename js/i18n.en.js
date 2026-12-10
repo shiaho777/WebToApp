@@ -367,12 +367,6 @@ R('en', {
     'err.tagsRequired': 'Please pick at least one tag before generating.',
     'err.visibilityRetry': 'Visibility change failed, please retry.',
     'err.duplicatePublic': 'A newer public app from you already uses this name, icon, or address. This one stays off the market.',
-    'result.solidIcon': 'That icon is almost one flat color, so it was not used. Upload a picture with a real design.',
-    'history.iconReview': 'This icon does not qualify. Replace it with a real picture before {deadline}, or the app leaves the market.',
-    'market.iconReview': 'Icon needs replacing',
-    'err.iconReviewExpired': 'The deadline to replace this flat icon has passed. It stays off the market until you upload a real picture.',
-    'err.iconRequired': 'A usable icon is required to publish. Upload a picture with a real design, then try again.',
-    'config.iconRequiredNote': 'No usable icon yet — upload a picture with a real design. A usable icon is required to publish on the market.',
     'history.visibilityPublic': 'Public',
     'history.visibilityPrivate': 'Private',
     'history.visibilityHint': 'Toggle public / private listing in the market',
@@ -598,7 +592,6 @@ R('en', {
     'publish.unlisted': "Anyone with the link can open this app.",
     'publish.linkOnly': "Link only",
     'publish.tagsRequired': "Choose at least one tag to publish.",
-    'publish.iconRequired': "To publish, upload a usable icon in the app settings and regenerate.",
     'build.reconnecting': "Reconnecting to the build…",
     'build.dismiss': "Dismiss"
 });

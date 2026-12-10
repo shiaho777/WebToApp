@@ -244,21 +244,11 @@ class MarketAndVisibilityTests(unittest.TestCase):
         }
         recipe.update(extra or {})
         (self.apps_dir / app_id / "recipe.json").write_text(json.dumps(recipe))
-        # Publishing now requires a usable icon (#232); give every fixture a
-        # real multi-color picture so visibility tests exercise their own rules.
         (self.apps_dir / app_id / "icon.png").write_bytes(_real_icon_png())
         main.history_store.record_build(self.FP, recipe, f"/a/{app_id}", None)
 
     def _cookies(self):
         return {"webtoapp_device_fingerprint": self.FP}
-
-    def test_history_and_market_show_an_open_icon_deadline(self):
-        self._build("solid001", "public", ["tools"])
-        main.history_store.flag_icon_review("solid001", flagged_at="2026-10-13T16:00:00Z")
-        history = self.client.get("/api/history", cookies=self._cookies()).json()["items"]
-        self.assertEqual(history[0]["icon_review_deadline"], "2026-10-15T16:00:00Z")
-        market = self.client.get("/api/market").json()["items"]
-        self.assertEqual(market[0]["icon_review_deadline"], "2026-10-15T16:00:00Z")
 
     def test_market_lists_only_public_apps(self):
         self._build("pub1", "public", ["tools"])
@@ -352,7 +342,10 @@ class MarketAndVisibilityTests(unittest.TestCase):
         (self.apps_dir / "iconapp" / "icon.png").write_bytes(b"\x89PNG\r\n\x1a\n")
         items = {i["app_id"]: i for i in self.client.get("/api/market").json()["items"]}
         self.assertEqual(items["iconapp"]["icon_url"], "/a/iconapp/icon.png")
-        self.assertIsNone(items["noicon"]["icon_url"])
+        self.assertEqual(
+            items["noicon"]["icon_url"],
+            "https://www.google.com/s2/favicons?domain=noicon.test&sz=128",
+        )
 
     def test_market_exposes_description_when_set(self):
         self._build("descapp", "public", ["tools"],
@@ -567,9 +560,7 @@ class MarketAndVisibilityTests(unittest.TestCase):
         response = self.client.get(f"/a/{app_id}/download/android", follow_redirects=False)
         self.assertEqual(response.status_code, 404)
 
-    def test_public_requires_a_usable_icon(self):
-        # No icon at all -> 409 icon_required, even with a valid token/tags
-        # and no open review (the old gate only fired after a deadline).
+    def test_public_allows_any_or_no_icon(self):
         self._build("noicon01", "private", ["tools"])
         (self.apps_dir / "noicon01" / "icon.png").unlink()
         resp = self.client.post(
@@ -577,9 +568,7 @@ class MarketAndVisibilityTests(unittest.TestCase):
             json={"visibility": "public", "edit_token": "tok-noicon01"},
             cookies=self._cookies(),
         )
-        self.assertEqual(resp.status_code, 409)
-        self.assertEqual(resp.json()["detail"], "icon_required")
-        # A flat-color icon is equally unusable.
+        self.assertEqual(resp.status_code, 200)
         flat = Image.new("RGBA", (8, 8), (124, 58, 237, 255))
         buf = io.BytesIO()
         flat.save(buf, format="PNG")
@@ -589,16 +578,7 @@ class MarketAndVisibilityTests(unittest.TestCase):
             json={"visibility": "public", "edit_token": "tok-noicon01"},
             cookies=self._cookies(),
         )
-        self.assertEqual(resp.status_code, 409)
-        # Uploading a real picture unblocks publishing immediately.
-        (self.apps_dir / "noicon01" / "icon.png").write_bytes(_real_icon_png())
-        resp = self.client.post(
-            "/api/history/noicon01/visibility",
-            json={"visibility": "public", "edit_token": "tok-noicon01"},
-            cookies=self._cookies(),
-        )
         self.assertEqual(resp.status_code, 200)
-        # Going private never needs an icon.
         (self.apps_dir / "noicon01" / "icon.png").unlink()
         resp = self.client.post(
             "/api/history/noicon01/visibility",

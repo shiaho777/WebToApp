@@ -754,14 +754,6 @@
       .replace(/'/g, '&#39;');
   }
 
-  function setIconRequiredNote(visible) {
-    const note = document.getElementById('icon-required-note');
-    if (!note) return;
-    note.classList.toggle('hidden', !visible);
-    const wrap = document.querySelector('.icon-upload');
-    if (wrap) wrap.classList.toggle('needs-icon', visible);
-  }
-
   function setIconMissingNote(visible) {
     if (!iconMissingNote) return;
     iconMissingNote.classList.toggle('hidden', !visible);
@@ -773,7 +765,6 @@
       customIconPreview.src = dataUrl;
       customIconPreview.parentElement.classList.add('has-image');
       customIconPlaceholder.textContent = label || t('icon.refilled');
-      setIconRequiredNote(false);
       setIconMissingNote(false);
       syncRestoreIconButton();
       return;
@@ -963,7 +954,6 @@
           </div>
           ${item.description ? `<p class="app-row-desc">${escapeHtml(item.description)}</p>` : ''}
           ${tagsHtml ? `<div class="app-row-tags">${tagsHtml}</div>` : ''}
-          ${item.icon_review_deadline ? `<p class="app-row-warn">${escapeHtml(t('history.iconReview', { deadline: formatDeadline(item.icon_review_deadline) }))}</p>` : ''}
         </div>
         <div class="app-row-metrics">
           <span class="metric" title="${escapeHtml(t('history.visitsLabel'))}">
@@ -1043,20 +1033,6 @@
       historyError.classList.remove('hidden');
       historyEmpty.classList.add('hidden');
       return lastHistoryItems;
-    }
-  }
-
-  function formatDeadline(iso) {
-    const ts = Date.parse(iso || '');
-    if (!ts) return String(iso || '');
-    try {
-      return new Intl.DateTimeFormat(locale(), {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: 'UTC',
-      }).format(ts) + ' UTC';
-    } catch (_err) {
-      return String(iso);
     }
   }
 
@@ -1809,24 +1785,6 @@
       note.textContent = '';
       note.classList.add('hidden');
     }
-    let solidNote = document.getElementById('solid-icon-note');
-    if (!solidNote) {
-      solidNote = document.createElement('p');
-      solidNote.id = 'solid-icon-note';
-      solidNote.className = 'result-note';
-      if (resultPanel) resultPanel.appendChild(solidNote);
-    }
-    if (data.icon_rejected === 'solid') {
-      solidNote.textContent = t('result.solidIcon');
-      solidNote.classList.remove('hidden');
-      // Surface the warning at the upload control too — the result-panel
-      // note alone was easy to miss before hitting "publish" (#232).
-      setIconRequiredNote(true);
-    } else {
-      solidNote.textContent = '';
-      solidNote.classList.add('hidden');
-      setIconRequiredNote(false);
-    }
     await loadHistory();
     scheduleGentleScroll(resultPanel, { block: 'nearest', threshold: 0.45, delay: 180 });
     return data;
@@ -1846,7 +1804,6 @@
       customIconPreview.src = customIconDataUrl;
       customIconPreview.parentElement.classList.add('has-image');
       customIconPlaceholder.textContent = file.name;
-      setIconRequiredNote(false);
       setIconMissingNote(false);
       syncRestoreIconButton();
     } catch (_err) {
@@ -2009,7 +1966,6 @@
     androidVersionCodeInput.placeholder = t('config.versionCodePlaceholder');
     syncInputValue(androidPackagePrefixInput, 'com.webtoapp');
     applyFeatureOptionsToForm({});
-    setIconRequiredNote(false);
     generateBtn.disabled = false;
 
     selectedTags.clear();
@@ -2580,10 +2536,6 @@
     if (!res.ok) {
       const detail = await res.json().catch(() => ({}));
       if (detail.detail === 'duplicate_public_app') throw new Error(t('err.duplicatePublic'));
-      if (detail.detail === 'icon_required') {
-        if (appId === resultApp?.app_id) setIconRequiredNote(true);
-        throw new Error(t('publish.iconRequired'));
-      }
       throw new Error(apiErrorMessage(detail.detail, 'err.visibilityRetry'));
     }
     const data = await res.json();

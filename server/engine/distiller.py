@@ -29,7 +29,7 @@ from server.logging_util import log_event
 from server.engine.apk_builder import ApkBuilder
 from server.engine import mobileconfig_signer, managed_desktop
 from server.engine.cache import html_cache, icon_cache, icon_miss_cache
-from server.engine.icon_quality import is_unusable_icon
+from server.icon_urls import app_icon_url
 from server.engine.storage import r2_storage
 from server import html_site
 from server.languages import normalize_languages
@@ -232,7 +232,7 @@ def _homepage_ui_assets() -> tuple[str, ...]:
 
 
 class Distiller:
-    DOWNLOAD_PAGE_VERSION = "v20-centre"
+    DOWNLOAD_PAGE_VERSION = "v21-icons"
 
     @classmethod
     def download_page_marker(cls, assets: Optional[tuple[str, ...]] = None) -> str:
@@ -591,19 +591,11 @@ class Distiller:
         if updating:
             icon_png = self._fetch_icon(recipe, site_dir=app_dir / "site")
             if not icon_png and icon_path.is_file():
-                icon_png = self._usable_icon(icon_path.read_bytes())
+                icon_png = icon_path.read_bytes()
         else:
             icon_png = self._fetch_icon(recipe)
         if icon_png:
             icon_path.write_bytes(icon_png)
-        elif icon_path.exists():
-            # A rebuild that no longer has a usable icon must not keep the
-            # old flat-color square on the market.
-            try:
-                if is_unusable_icon(icon_path.read_bytes()):
-                    icon_path.unlink()
-            except OSError:
-                pass
 
         report("writing_shell")
         direct_url = recipe["url"]
@@ -736,82 +728,50 @@ class Distiller:
     )
 
     def _fetch_icon(self, recipe, site_dir=None):
-        custom_icon, rejected = self._custom_icon_png(recipe.get("_custom_icon_data_url"))
-        if rejected:
-            recipe["_icon_rejected"] = rejected
+        custom_icon = self._custom_icon_png(recipe.get("_custom_icon_data_url"))
         if custom_icon:
             return custom_icon
         if recipe.get("source_type") == "html":
-            # Content is local. A flat-color favicon is not an icon.
-            local, rejected = self._local_site_icon(recipe, site_dir)
-            if rejected:
-                recipe["_icon_rejected"] = rejected
-            return local
+            return self._local_site_icon(recipe, site_dir)
         url = recipe["url"]
         host = urlparse(url).netloc.lower()
         cache_key = f"icon:{host}"
         cached = icon_cache.get(cache_key)
-        if cached and not is_unusable_icon(cached):
+        if cached:
             return cached
         if icon_miss_cache.get(cache_key) is not None:
             # Recent sweep found nothing usable — skip re-fetching for ~60s.
             return None
         candidates = self._collect_icon_candidates(url)
-        picked = self._choose_best_icon(candidates)
-        best, saw_solid = (None, False)
-        if isinstance(picked, tuple):
-            best = picked[0]
-            saw_solid = bool(picked[1]) if len(picked) > 1 else False
-        elif picked:
-            best = picked
-        if saw_solid and not best:
-            recipe["_icon_rejected"] = "solid"
+        best = self._choose_best_icon(candidates)
         if best:
             icon_cache.set(cache_key, best)
             return best
         icon_miss_cache.set(cache_key, b"")
         return None
 
-    def _usable_icon(self, png):
-        if not png or is_unusable_icon(png):
-            return None
-        return png
-
     def _local_site_icon(self, recipe, site_dir=None):
-        """Favicon extracted from the staged HTML bundle (PNG or ICO → PNG)."""
+        """Favicon extracted from the staged HTML bundle (PNG or ICO -> PNG)."""
         site_dir = site_dir if site_dir is not None else self._generated_root() / recipe["id"] / "site"
         if not site_dir.is_dir():
-            return None, None
+            return None
         meta = html_site.extract_site_meta(site_dir)
         raw = meta.get("icon_png")
         if not raw:
-            return None, None
-        png = self._normalize_to_png(raw)
-        if png and is_unusable_icon(png):
-            return None, "solid"
-        return png, None
+            return None
+        return self._normalize_to_png(raw)
 
     def _custom_icon_png(self, data_url):
-        """Return ``(png_or_None, reject_reason_or_None)``.
-
-        A picture that is 90% one color is refused. Callers keep building
-        the app and simply ship it without that icon.
-        """
         if not data_url:
-            return None, None
+            return None
         match = self._DATA_URL_RE.match(str(data_url))
         if not match:
-            return None, None
+            return None
         try:
             raw = base64.b64decode(match.group("data"), validate=False)
         except Exception:
-            return None, None
-        png = self._normalize_uploaded_icon(raw)
-        if not png:
-            return None, None
-        if is_unusable_icon(png):
-            return None, "solid"
-        return png, None
+            return None
+        return self._normalize_uploaded_icon(raw)
 
     def _normalize_uploaded_icon(self, raw_bytes):
         try:
@@ -971,9 +931,8 @@ class Distiller:
         limit = int(config.icon_candidate_limit() or 6)
         timeout = float(config.icon_fetch_timeout() or 4)
         urls = list(candidate_urls[:limit])
-        saw_solid = False
         if not urls:
-            return None, saw_solid
+            return None
 
         def fetch_one(url):
             data = self._fetch_url_bytes(url, timeout=timeout)
@@ -984,11 +943,9 @@ class Distiller:
                 return None
             return png, self._png_dimension(png), url
 
-        # No "good-enough" racing: candidate priority encodes which source is
-        # likely best, and completion-by-size made a fast 96px ico beat a slow
-        # 512px apple-touch-icon. But once a PERFECT (512px, non-solid) icon is
-        # in hand nothing can beat it — stop waiting on the slow tail (often
-        # third-party favicon services) instead of paying the slowest timeout.
+        # Candidate priority encodes which source is likely best. Once a
+        # 512px icon is in hand nothing can beat it, so stop waiting on the
+        # slow tail instead of paying the slowest timeout.
         workers = max(1, min(6, len(urls)))
         pool = ThreadPoolExecutor(max_workers=workers)
         futures = [pool.submit(fetch_one, url) for url in urls]
@@ -1001,9 +958,6 @@ class Distiller:
                 if not result:
                     continue
                 png, dim, _url = result
-                if is_unusable_icon(png):
-                    saw_solid = True
-                    continue
                 if dim > best_dim:
                     best_dim = dim
                     best_png = png
@@ -1011,7 +965,7 @@ class Distiller:
                     break
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
-        return best_png, saw_solid
+        return best_png
 
     def _png_dimension(self, png_data):
         if len(png_data) < 24 or png_data[:4] != b"\x89PNG":
@@ -1119,8 +1073,16 @@ class Distiller:
         is_html_app = r.get("source_type") == "html"
         source_host = _esc("HTML App" if is_html_app else (parsed.netloc.replace("www.", "") or r.get("url")))
         open_site_key = "openApp" if is_html_app else "openSite"
-        favicon = _esc(f"{base}/icon.png" if (app_dir / "icon.png").exists()
-            else f"https://www.google.com/s2/favicons?domain={parsed.netloc}&sz=128")
+        favicon_url = app_icon_url(r['id'], r.get("url"), app_dir.parent, size=128)
+        favicon = _esc(favicon_url or "")
+        name_initial = _esc((r.get("name") or r['id'] or "?").strip()[:1].upper())
+        icon_html = (
+            f'<img src="{favicon}" alt="{name_esc}" class="icon" '
+            'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">'
+            f'<span class="icon-fallback" style="display:none" aria-hidden="true">{name_initial}</span>'
+            if favicon else
+            f'<span class="icon-fallback" style="display:grid" aria-hidden="true">{name_initial}</span>'
+        )
         cfg = app_dir / "downloads" / "ios.mobileconfig"
         ios_signed = cfg.exists() and cfg.read_bytes()[:1] == b"\x30"
         ios_badge = (
@@ -1366,7 +1328,7 @@ class Distiller:
 
   <main class="download-page">
     <section class="app-hero">
-      <img src="{favicon}" alt="{name_esc}" class="icon">
+      {icon_html}
       <h1 class="title">{name_esc}</h1>
       {desc_html}
       {tags_row}
@@ -1424,13 +1386,11 @@ class Distiller:
     def _write_pwa_files(self, app_dir: Path, r: dict, launch_url: str):
         # Prefer the locally-cached high-res icon for the manifest & meta tags.
         icon_path = app_dir / "icon.png"
+        icon_url = app_icon_url(r['id'], r.get("url"), app_dir.parent, size=512)
         if icon_path.exists():
-            icon_url = f"/a/{r['id']}/icon.png"
             icon_dim = self._png_dimension(icon_path.read_bytes()) or 256
             icon_sizes = f"{icon_dim}x{icon_dim}"
         else:
-            host = r["url"].split("//")[-1].split("/")[0]
-            icon_url = f"https://www.google.com/s2/favicons?domain={host}&sz=512"
             icon_sizes = "512x512"
 
         shell_start_url = f"/a/{r['id']}/pwa"

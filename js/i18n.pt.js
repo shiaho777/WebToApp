@@ -343,12 +343,6 @@ R('pt', {
     'err.tagsRequired': 'Escolha pelo menos uma tag antes de gerar.',
     'err.visibilityRetry': 'Falha ao alterar a visibilidade, tente novamente.',
     'err.duplicatePublic': 'Já existe uma app pública mais recente com o mesmo nome, ícone ou endereço. Esta fica fora do mercado.',
-    'result.solidIcon': 'Esse ícone é quase uma cor só, então não foi usado. Envie uma imagem com um desenho de verdade.',
-    'history.iconReview': 'Este ícone não serve. Troque por um desenho de verdade antes de {deadline}, ou o app sai do mercado.',
-    'market.iconReview': 'Ícone a substituir',
-    'err.iconReviewExpired': 'O prazo para trocar o ícone acabou. Ele fica fora do mercado até você enviar um desenho de verdade.',
-    'err.iconRequired': 'Para publicar é preciso um ícone válido. Envie uma imagem com um desenho de verdade e tente novamente.',
-    'config.iconRequiredNote': 'Ainda não há um ícone válido — envie uma imagem com um desenho de verdade. Um ícone válido é obrigatório para publicar no mercado.',
     'history.visibilityPublic': 'Pública',
     'history.visibilityPrivate': 'Privada',
     'history.visibilityHint': 'Alternar listagem pública / privada no mercado',
@@ -574,7 +568,6 @@ R('pt', {
     'publish.unlisted': "Qualquer pessoa com o link pode abrir o aplicativo.",
     'publish.linkOnly': "Somente pelo link",
     'publish.tagsRequired': "Escolha pelo menos uma etiqueta para publicar.",
-    'publish.iconRequired': "Envie um ícone válido nas configurações e gere o aplicativo novamente antes de publicar.",
     'build.reconnecting': "Reconectando à compilação…",
     'build.dismiss': "Fechar"
 });
