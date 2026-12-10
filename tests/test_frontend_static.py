@@ -201,7 +201,7 @@ class AnnouncementTests(unittest.TestCase):
 
     def test_notice_script_is_cache_busted(self):
         html = _read("index.html")
-        self.assertIn("js/announcements.js?v=20261209-notice2", html)
+        self.assertIn("js/announcements.js?v=20261209-notice3", html)
 
     DECEMBER_TITLES = {
         "en": "The create page is back, and uploads are bigger and faster",

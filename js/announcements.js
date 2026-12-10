@@ -50,7 +50,7 @@
           "Uploads are bigger and faster: the limit is now 50 MB (it was 10 MB), an oversized file says so, and large files upload in chunks so the analysis and the build share a single transfer.",
           "One device can keep at most three HTML apps over 50 MB at a time; delete one to free a slot.",
           "Also fixed: returning visitors were sometimes sent back to the previous page by an old service worker cache, and on short screens the generate button could sit below the fold.",
-          "A word from us: this month's updates broke a number of things that used to work, because we were careless. Every one of them is fixed now — the site works as well as it did before, and better."
+          "This month's updates broke a number of things that used to work, because we were careless. Every one of them is fixed now — the site works as well as it did before, and better."
         ],
         "zh": [
           "创建页恢复成大家熟悉的样子：居中的大标题和徽章卡片，站点分析在左、应用配置在右，两栏等宽；表单也完整回来了——名称、描述、关于、颜色、图标、平台设置、链接可见性（默认公开）和标签。",
@@ -60,7 +60,7 @@
           "上传更大更快：上限从 10 MB 提到 50 MB，超限会明确提示；大文件分片上传，分析和生成共用一次传输。",
           "同一设备最多同时保留 3 个超过 50 MB 的 HTML 应用，删掉一个就能再建。",
           "另外修好了：老访客有时会被旧版 Service Worker 的缓存带回上一个页面；矮窗口下「生成应用」按钮可能被挤到屏幕外。",
-          "说句心里话：这个月的更新因为我们的疏忽，改坏了不少原本好用的功能。现在这些问题已经全部修复——它像以前一样好用，而且比以前更好用。"
+          "这个月的更新因为我们的疏忽，改坏了不少原本好用的功能。现在这些问题已经全部修复——它像以前一样好用，而且比以前更好用。"
         ],
         "ja": [
           "作成画面を familiar なレイアウトに戻しました。中央の大きな見出しとバッジカード、左にサイト分析、右にアプリ設定の 2 カラム等幅。フォームも元の項目がそろっています——名前、説明、概要、カラー、アイコン、プラットフォーム設定、リンク公開設定（既定は公開）、タグ。",
@@ -70,7 +70,7 @@
           "アップロードはより大きく速く：上限は 10 MB から 50 MB に引き上げられ、サイズ超過は明確に表示されます。大きなファイルは分割して送信し、分析と生成で 1 回の転送を共有します。",
           "1 つのデバイスで 50 MB を超える HTML アプリを同時に保持できるのは 3 つまでです。1 つ削除すればまた作成できます。",
           "そのほか修正：古い Service Worker のキャッシュで以前のページに戻ってしまう問題、狭い画面で「生成」ボタンが画面外に出る問題。",
-          "ひとこと：今月の更新では私たちの不注意で、以前は動いていた機能をいくつか壊してしまいました。すべて修正済みです——これまでと同じように使えて、しかも以前より良くなりました。"
+          "今月の更新では私たちの不注意で、以前は動いていた機能をいくつか壊してしまいました。すべて修正済みです——これまでと同じように使えて、しかも以前より良くなりました。"
         ],
         "ko": [
           "생성 화면이 익숙한 구성으로 돌아왔습니다. 가운데 큰 제목과 배지 카드, 왼쪽에 사이트 분석, 오른쪽에 앱 설정의 2단 동일 폭. 폼도 항목이 모두 돌아왔습니다 — 이름, 설명, 소개, 색상, 아이콘, 플랫폼 설정, 링크 공개 설정(기본값 공개), 태그.",
@@ -80,7 +80,7 @@
           "업로드가 더 크고 빨라졌습니다: 한도가 10 MB에서 50 MB로 올라갔고, 초과 시 명확히 알려 줍니다. 큰 파일은 나눠서 올려 분석과 생성이 한 번의 전송을 공유합니다.",
           "한 기기에서 50 MB를 넘는 HTML 앱은 동시에 최대 3개까지 보관할 수 있고, 하나를 지우면 다시 만들 수 있습니다.",
           "그 밖에 수정: 예전 Service Worker 캐시 때문에 이전 페이지로 돌아가던 문제, 좁은 화면에서 '생성' 버튼이 화면 밖으로 밀리던 문제.",
-          "한마디: 이번 달 업데이트에서 우리의 부주의로 이전에 잘 동작하던 기능 몇 가지가 망가졌습니다. 이제 모두 고쳤습니다 — 예전만큼 잘 동작하고, 그보다 더 좋아졌습니다."
+          "이번 달 업데이트에서 우리의 부주의로 이전에 잘 동작하던 기능 몇 가지가 망가졌습니다. 이제 모두 고쳤습니다 — 예전만큼 잘 동작하고, 그보다 더 좋아졌습니다."
         ],
         "ar": [
           "عادت صفحة الإنشاء إلى التخطيط الذي تعرفه: العنوان الكبير في الوسط مع بطاقة الشارة، تحليل الموقع على اليسار وإعدادات التطبيق على اليمين في عمودين متساويين. وعاد النموذج بكامل حقوله — الاسم والوصف والنبذة واللون والأيقونة وإعدادات المنصات وخصوصية الرابط (عام افتراضيًا) والوسوم.",
@@ -90,7 +90,7 @@
           "الرفع أكبر وأسرع: الحد الآن 50 ميغابايت (كان 10)، والملف الأكبر من الحد يُذكر بوضوح، والملفات الكبيرة تُرفع على أجزاء بحيث يتشارك التحليل والتوليد عملية نقل واحدة.",
           "يمكن للجهاز الواحد الاحتفاظ بثلاثة تطبيقات HTML يتجاوز حجمها 50 ميغابايت كحد أقصى في الوقت نفسه؛ احذف واحدًا لتحرير مكان.",
           "إصلاحات أخرى: كان بعض الزوار العائدين يُعادون إلى الصفحة السابقة بسبب ذاكرة Service Worker قديمة، وفي الشاشات القصيرة كان زر «توليد التطبيق» يخرج عن الشاشة.",
-          "كلمة منا: تحديثات هذا الشهر كسرت عددًا من الأشياء التي كانت تعمل، بسبب إهمالنا. تم إصلاحها كلها الآن — الموقع يعمل كما كان من قبل، وأفضل."
+          "تحديثات هذا الشهر كسرت عددًا من الأشياء التي كانت تعمل، بسبب إهمالنا. تم إصلاحها كلها الآن — الموقع يعمل كما كان من قبل، وأفضل."
         ],
         "ru": [
           "Страница создания вернулась к привычной вёрстке: крупный заголовок по центру и карточка с бейджем, анализ сайта слева, настройки приложения справа — две равные колонки. В форме снова все поля: название, описание, раздел «О приложении», цвет, значок, настройки платформ, видимость ссылки (по умолчанию публичная) и теги.",
@@ -100,7 +100,7 @@
           "Загрузка стала больше и быстрее: лимит увеличен с 10 МБ до 50 МБ, превышение лимита объясняется, а большие файлы загружаются частями — анализ и сборка используют одну передачу.",
           "Одно устройство может хранить не более трёх HTML-приложений размером более 50 МБ одновременно; удалите одно, чтобы освободить место.",
           "Ещё исправлено: старый кэш Service Worker иногда возвращал посетителей на предыдущую страницу, а на невысоких экранах кнопка «Создать приложение» могла оказаться за пределами экрана.",
-          "Скажем прямо: в этом месяце наши обновления из-за невнимательности сломали несколько вещей, которые раньше работали. Сейчас всё исправлено — сайт работает как раньше, только лучше."
+          "В этом месяце наши обновления из-за невнимательности сломали несколько вещей, которые раньше работали. Сейчас всё исправлено — сайт работает как раньше, только лучше."
         ],
         "es": [
           "La página de creación vuelve al diseño que conoces: el gran titular centrado con la tarjeta de la insignia, el análisis del sitio a la izquierda y la configuración de la app a la derecha en dos columnas iguales. El formulario vuelve a tener todos sus campos: nombre, descripción, acerca de, color, icono, ajustes de plataforma, visibilidad del enlace (pública por defecto) y etiquetas.",
@@ -110,7 +110,7 @@
           "Las subidas son mayores y más rápidas: el límite ahora es de 50 MB (antes 10 MB), un archivo demasiado grande lo indica claramente, y los archivos grandes se suben por partes para que el análisis y la generación compartan una sola transferencia.",
           "Un dispositivo puede conservar como máximo tres apps HTML de más de 50 MB a la vez; borra una para liberar un hueco.",
           "Además se corrigió: una caché antigua del Service Worker devolvía a algunos visitantes a la página anterior, y en pantallas bajas el botón «Generar app» podía quedar fuera de la vista.",
-          "Una palabra nuestra: las actualizaciones de este mes rompieron varias cosas que antes funcionaban, por descuido nuestro. Ya están todas arregladas: el sitio funciona tan bien como antes, y mejor."
+          "Las actualizaciones de este mes rompieron varias cosas que antes funcionaban, por descuido nuestro. Ya están todas arregladas: el sitio funciona tan bien como antes, y mejor."
         ],
         "pt": [
           "A página de criação voltou ao layout que você conhece: o grande título centralizado com o cartão do selo, a análise do site à esquerda e a configuração do app à direita em duas colunas iguais. O formulário voltou a ter todos os campos: nome, descrição, sobre, cor, ícone, configurações de plataforma, visibilidade do link (pública por padrão) e tags.",
@@ -120,7 +120,7 @@
           "Os envios ficaram maiores e mais rápidos: o limite agora é de 50 MB (antes 10 MB), um arquivo acima do limite é avisado com clareza, e arquivos grandes são enviados em partes para que a análise e a geração compartilhem uma única transferência.",
           "Um dispositivo pode manter no máximo três apps HTML acima de 50 MB ao mesmo tempo; exclua um para liberar espaço.",
           "Também corrigido: um cache antigo do Service Worker devolvia alguns visitantes à página anterior, e em telas baixas o botão «Gerar app» podia ficar fora da tela.",
-          "Uma palavra nossa: as atualizações deste mês quebraram várias coisas que antes funcionavam, por descuido nosso. Todas já foram corrigidas — o site funciona tão bem quanto antes, e melhor."
+          "As atualizações deste mês quebraram várias coisas que antes funcionavam, por descuido nosso. Todas já foram corrigidas — o site funciona tão bem quanto antes, e melhor."
         ],
         "fr": [
           "La page de création retrouve la mise en page que vous connaissez : le grand titre centré avec la carte du badge, l'analyse du site à gauche et la configuration de l'application à droite, en deux colonnes égales. Le formulaire retrouve tous ses champs : nom, description, à propos, couleur, icône, réglages des plateformes, visibilité du lien (publique par défaut) et tags.",
@@ -130,7 +130,7 @@
           "Les envois sont plus grands et plus rapides : la limite passe de 10 Mo à 50 Mo, un fichier trop volumineux est signalé clairement, et les gros fichiers sont envoyés par morceaux afin que l'analyse et la génération partagent un seul transfert.",
           "Un appareil peut conserver au plus trois applications HTML de plus de 50 Mo en même temps ; supprimez-en une pour libérer une place.",
           "Également corrigé : un ancien cache du Service Worker renvoyait certains visiteurs sur la page précédente, et sur les écrans peu hauts le bouton « Générer l'application » pouvait sortir de l'écran.",
-          "Un mot de notre part : les mises à jour de ce mois ont cassé plusieurs choses qui fonctionnaient, par négligence de notre part. Tout est réparé maintenant — le site fonctionne aussi bien qu'avant, et mieux."
+          "Les mises à jour de ce mois ont cassé plusieurs choses qui fonctionnaient, par négligence de notre part. Tout est réparé maintenant — le site fonctionne aussi bien qu'avant, et mieux."
         ],
         "de": [
           "Die Erstellungsseite ist zurück im gewohnten Layout: die große zentrierte Überschrift mit der Badge-Karte, die Website-Analyse links und die App-Konfiguration rechts in zwei gleich breiten Spalten. Das Formular hat wieder alle Felder: Name, Beschreibung, Über, Farbe, Symbol, Plattform-Einstellungen, Link-Sichtbarkeit (standardmäßig öffentlich) und Tags.",
@@ -140,7 +140,7 @@
           "Uploads sind größer und schneller: das Limit steigt von 10 MB auf 50 MB, zu große Dateien werden klar gemeldet, und große Dateien werden in Teilen hochgeladen, sodass Analyse und Erstellung eine einzige Übertragung teilen.",
           "Ein Gerät kann höchstens drei HTML-Apps über 50 MB gleichzeitig behalten; löschen Sie eine, um wieder Platz zu schaffen.",
           "Außerdem behoben: Ein alter Service-Worker-Cache schickte wiederkehrende Besucher manchmal auf die vorherige Seite zurück, und auf niedrigen Bildschirmen konnte der Button „App erstellen“ unterhalb des sichtbaren Bereichs liegen.",
-          "Ein Wort von uns: Die Updates dieses Monats haben aus Unachtsamkeit einiges kaputt gemacht, das vorher funktionierte. Alles ist jetzt behoben — die Seite funktioniert so gut wie zuvor, und besser."
+          "Die Updates dieses Monats haben aus Unachtsamkeit einiges kaputt gemacht, das vorher funktionierte. Alles ist jetzt behoben — die Seite funktioniert so gut wie zuvor, und besser."
         ]
       }
     },
