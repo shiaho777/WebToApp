@@ -35,6 +35,24 @@ class UploadSessionStoreTests(unittest.TestCase):
         self.assertEqual(data, b"abcdef")
         self.assertEqual(filename, "app.html")
 
+    def test_lost_acknowledgement_can_be_replayed_without_duplicate_bytes(self):
+        session = self._session(size=6)
+
+        def put(index, data):
+            return upload_sessions.append_chunk(self.root, session, "device-1", index, data)
+
+        first = put(0, b"abc")
+        self.assertEqual(put(0, b"abc"), first)
+        with self.assertRaises(upload_sessions.UploadSessionError) as ctx:
+            put(0, b"xyz")
+        self.assertEqual(ctx.exception.code, "upload.outOfOrder")
+        last = put(1, b"def")
+        self.assertEqual(put(1, b"def"), last)
+        with self.assertRaises(upload_sessions.UploadSessionError):
+            put(0, b"abc")
+        data, _ = upload_sessions.read_bytes(self.root, session, "device-1", self.cap)
+        self.assertEqual(data, b"abcdef")
+
     def test_out_of_order_chunk_is_rejected(self):
         session = self._session(size=6)
         with self.assertRaises(upload_sessions.UploadSessionError) as ctx:

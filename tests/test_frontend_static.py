@@ -898,10 +898,10 @@ class ChunkedHtmlUploadTests(unittest.TestCase):
         self.js = _read("js/app.v5.js")
 
     def test_large_files_chunk_and_small_files_do_not(self):
-        self.assertIn("const HTML_CHUNK_BYTES = 1024 * 1024;", self.js)
+        self.assertIn("const HTML_CHUNK_BYTES = 256 * 1024;", self.js)
         self.assertIn("const HTML_CHUNK_THRESHOLD = 4 * 1024 * 1024;", self.js)
         self.assertIn("if (!file || file.size <= HTML_CHUNK_THRESHOLD) return '';", self.js)
-        self.assertIn("await fetch(`/api/upload/html/${uploadId}/${index}`", self.js)
+        self.assertIn("await htmlRequest(`/api/upload/html/${uploadId}/${index}`", self.js)
 
     def test_analysis_and_build_share_one_upload(self):
         self.assertIn("const uploadId = await prepareHtmlUpload(file);", self.js)
@@ -913,9 +913,17 @@ class ChunkedHtmlUploadTests(unittest.TestCase):
 
     def test_sessions_are_dropped_when_the_file_changes(self):
         reset = self.js[self.js.index("function resetHtmlFile() {"):self.js.index("async function attachHistoryItem")]
-        self.assertIn("htmlUploadSession = null;", reset)
+        self.assertIn("discardHtmlUpload();", reset)
         pick = self.js[self.js.index("function selectHtmlFile(file) {"):self.js.index("async function startHtmlAnalyze")]
-        self.assertIn("htmlUploadSession = null;", pick)
+        self.assertIn("discardHtmlUpload();", pick)
+        self.assertIn("htmlUploadSession = null;", self.js.split("function discardHtmlUpload() {")[1].split("function htmlRequest")[0])
+
+    def test_interrupted_upload_retries_the_last_unconfirmed_chunk(self):
+        self.assertIn("xhr.upload.onprogress", self.js)
+        self.assertIn("xhr.timeout = timeout", self.js)
+        self.assertIn("attempt >= 2", self.js)
+        self.assertIn("session.received = ack.received", self.js)
+        self.assertIn("htmlUploadRetry.addEventListener('click'", self.js)
 
     def test_expired_sessions_are_forgotten(self):
         self.assertIn(
@@ -928,6 +936,8 @@ class ChunkedHtmlUploadTests(unittest.TestCase):
             self.assertEqual(block.count("'mode.htmlUploading'"), 1, lang)
             self.assertIn("{percent}", block, lang)
             self.assertEqual(block.count("'upload.expired'"), 1, lang)
+            for key in ("upload.retrying", "upload.saved", "upload.busy"):
+                self.assertEqual(block.count(f"'{key}'"), 1, lang)
 
 
 class HtmlIconEmptyStateTests(unittest.TestCase):
@@ -1397,7 +1407,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261213-build1", self.html)
-        self.assertIn("js/app.v5.js?v=20261213-build1", self.html)
+        self.assertIn("js/app.v5.js?v=20261213-upload1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

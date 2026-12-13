@@ -3,7 +3,7 @@
 Slow links (mainland China to a Cloudflare edge measured at 8-40 KB/s) blow
 through the proxy's 100-second request timeout when a 50 MB file goes up in
 one POST, and the same file used to be sent twice (analyze, then build).
-Chunks of ~1 MiB finish well inside that budget, and one session feeds both
+Smaller chunks reduce the time spent on each request, and one session feeds both
 steps.
 
 Layout: ``<root>/<session_id>/meta.json`` plus ``data.bin`` appended in
@@ -12,6 +12,7 @@ order. Sessions are bound to a device identity and expire after an hour;
 long.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -145,27 +146,40 @@ def _load(root: Path, session_id: str, device: str) -> Tuple[Path, dict]:
 
 
 def append_chunk(root: Path, session_id: str, device: str, index: int, data: bytes) -> dict:
-    """Append chunk ``index`` in order; chunks must arrive sequentially."""
+    """Append in order or acknowledge a replay of the most recent chunk."""
     if not data:
         raise UploadSessionError("upload.invalid", "Empty chunk", 400)
     if len(data) > CHUNK_MAX_BYTES:
         raise UploadSessionError("upload.chunkTooLarge", "Chunk is too large", 413)
+    digest = hashlib.sha256(data).hexdigest()
     with _meta_lock:
         target, meta = _load(root, session_id, device)
-        if int(index) != int(meta.get("next_index") or 0):
-            raise UploadSessionError("upload.outOfOrder", "Chunks must be sent in order", 409)
+        next_index = int(meta.get("next_index") or 0)
         received = int(meta.get("received") or 0)
+        if index == next_index - 1 and meta.get("last_digest") == digest:
+            return {"received": received, "size": meta["size"], "next_index": next_index}
+        if index != next_index:
+            raise UploadSessionError("upload.outOfOrder", "Chunks must be sent in order", 409)
         if received + len(data) > int(meta.get("size") or 0):
             raise UploadSessionError("upload.overrun", "Upload exceeds the declared size", 413)
         try:
-            with open(target / "data.bin", "ab") as handle:
+            with open(target / "data.bin", "r+b") as handle:
+                handle.seek(received)
                 handle.write(data)
+                handle.truncate()
+            meta["received"] = received + len(data)
+            meta["next_index"] = index + 1
+            meta["last_digest"] = digest
+            _write_meta(target / "meta.json", meta)
         except OSError as exc:
             raise UploadSessionError("upload.failed", "Could not stage the upload", 503) from exc
-        meta["received"] = received + len(data)
-        meta["next_index"] = int(index) + 1
-        _write_meta(target / "meta.json", meta)
         return {"received": meta["received"], "size": meta["size"], "next_index": meta["next_index"]}
+
+
+def discard(root: Path, session_id: str, device: str) -> None:
+    with _meta_lock:
+        target, _ = _load(root, session_id, device)
+        shutil.rmtree(target, ignore_errors=True)
 
 
 def read_bytes(root: Path, session_id: str, device: str, max_bytes: int) -> Tuple[bytes, str]:

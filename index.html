@@ -55,10 +55,10 @@
   <link rel="stylesheet" href="/css/workspace.css?v=20261213-community1">
   <link rel="stylesheet" href="/css/board.css?v=20261213-drop1">
   <link rel="stylesheet" href="/css/theme.css?v=20261206-select1">
-  <link rel="stylesheet" href="/css/create.css?v=20261213-config1">
+  <link rel="stylesheet" href="/css/create.css?v=20261213-upload1">
   <link rel="stylesheet" href="/css/motion.css?v=20261201-workspace">
-  <script src="/js/i18n.js?v=20261213-drop1"></script>
-  <script src="/js/i18n.en.js?v=20261213-drop1"></script>
+  <script src="/js/i18n.js?v=20261213-upload1"></script>
+  <script src="/js/i18n.en.js?v=20261213-upload1"></script>
 </head>
 <body>
   <header id="nav">
@@ -189,10 +189,12 @@
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
                 <span class="html-dropzone-label" id="html-file-label" data-i18n="mode.htmlPick">Choose .html or .zip file</span>
                 <small class="html-dropzone-hint" id="html-file-hint" data-i18n="mode.htmlHint">A single HTML file, or a zip containing index.html</small>
+                <progress id="html-upload-progress" class="hidden" max="100" value="0" aria-labelledby="html-file-label html-file-hint"></progress>
               </label>
               <p id="html-file-error" class="html-file-error hidden" role="alert">
                 <strong id="html-file-error-reason"></strong>
                 <span data-i18n="htmlUpload.hint">Upload a single .html file, or a .zip whose root contains index.html.</span>
+                <button type="button" class="btn-secondary hidden" id="html-upload-retry" data-i18n="build.retry">Try again</button>
               </p>
             </div>
           </div>
@@ -861,7 +863,7 @@
   <script src="/js/board.js?v=20261213-drop1"></script>
   <link rel="stylesheet" href="/css/cloud.css?v=20261206-scale1">
   <script src="/js/cloud.js?v=20261201-console"></script>
-  <script src="/js/app.v5.js?v=20261213-build1"></script>
+  <script src="/js/app.v5.js?v=20261213-upload1"></script>
   <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {

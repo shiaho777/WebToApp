@@ -719,6 +719,16 @@ class ChunkedUploadEndpointTests(unittest.TestCase):
         self.assertEqual(resp.status_code, 422)
         self.assertEqual(resp.json()["detail"]["code"], "upload.missing")
 
+    def test_only_owner_can_release_an_unused_upload(self):
+        upload_id = self._stage()
+        path = f"/api/upload/html/{upload_id}"
+        other = self.client.delete(path, cookies={"webtoapp_device_fingerprint": "device-2"})
+        self.assertEqual(other.status_code, 409)
+        self.assertTrue((self.tmp / "_uploads" / upload_id).exists())
+        owner = self.client.delete(path, cookies={"webtoapp_device_fingerprint": "device-1"})
+        self.assertEqual(owner.status_code, 200)
+        self.assertFalse((self.tmp / "_uploads" / upload_id).exists())
+
     def test_out_of_order_chunks_are_rejected(self):
         resp = self.client.post(
             "/api/upload/html",
