@@ -1419,6 +1419,14 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("fd.append('images', file, file.name)", board)
         self.assertIn("imagesHtml(reply.images)", board)
 
+    def test_feedback_file_drops_share_picker_validation(self):
+        board = _read("js/board.js")
+        self.assertIn("addFiles(input.files)", board)
+        self.assertIn("picker.addFiles(transfer.files)", board)
+        self.assertIn("transfer.types.includes('Files')", board)
+        self.assertIn("document.addEventListener('drop', handleFileDrag)", board)
+        self.assertIn(".is-dragging", _read("css/board.css"))
+
     def test_feedback_board_is_wired(self):
         self.assertIn('id="board-btn"', self.html)
         self.assertIn('id="board-page"', self.html)
@@ -1436,7 +1444,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
             "board.title", "board.tag.suggestion", "board.tag.question", "board.tag.help",
             "board.tagHint.suggestion", "board.tagHint.question", "board.tagHint.help",
             "board.post", "board.like", "board.reply", "board.delete", "board.confirmDeleteTopic",
-            "board.hourlyLimit", "board.imagesTooLarge", "board.admin", "board.loadMore",
+            "board.hourlyLimit", "board.imagesTooLarge", "board.admin", "board.loadMore", "board.dropImages",
         ]
         for lang in LANGS:
             src = _read(f"js/i18n.{lang}.js")

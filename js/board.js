@@ -23,7 +23,7 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
   let hasMore = false;
   let loading = false;
   let reqSeq = 0;
-  const filesByForm = new WeakMap();
+  const imagePickers = new WeakMap();
 
   function showComposer(open) {
     composer.setAttribute('aria-expanded', String(open));
@@ -53,17 +53,25 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
 
   function setupImages(target) {
     const files = [];
-    filesByForm.set(target, files);
+    imagePickers.set(target, { files, addFiles });
     const input = target.querySelector('input[type="file"]');
+    const acceptedTypes = input.accept.split(',');
+    const hint = document.createElement('span');
+    hint.className = 'board-drop-hint';
+    hint.dataset.i18n = 'board.dropImages';
+    hint.textContent = t('board.dropImages');
+    input.closest('.board-img-btn').after(hint);
     const previews = target.querySelector('.board-previews');
     const count = target.querySelector('.board-image-count');
     const updateCount = () => { count.textContent = `${files.length} / ${MAX_IMAGES}`; };
     updateCount();
 
-    input.addEventListener('change', () => {
+    function addFiles(selected) {
       let total = files.reduce((sum, file) => sum + file.size, 0);
-      for (const file of input.files) {
+      for (const file of selected) {
         if (files.length >= MAX_IMAGES) { notify(t('board.tooManyImages'), 'error'); break; }
+        const supported = file.type ? acceptedTypes.includes(file.type) : /\.(png|jpe?g|webp)$/i.test(file.name);
+        if (!supported || !file.size) { notify(t('board.badImage'), 'error'); continue; }
         if (file.size > MAX_TOTAL) { notify(t('board.imageTooLarge'), 'error'); continue; }
         if (total + file.size > MAX_TOTAL) { notify(t('board.imagesTooLarge'), 'error'); break; }
         files.push(file);
@@ -88,8 +96,12 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
         wrap.append(img, rm);
         previews.appendChild(wrap);
       }
-      input.value = '';
       updateCount();
+    }
+
+    input.addEventListener('change', () => {
+      addFiles(input.files);
+      input.value = '';
     });
 
     target.addEventListener('reset', () => {
@@ -99,10 +111,49 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
     });
   }
 
+  let dropTarget = null;
+  let dropHighlightTimer;
+
+  function highlightDropTarget(target) {
+    window.clearTimeout(dropHighlightTimer);
+    if (target) dropHighlightTimer = window.setTimeout(() => highlightDropTarget(null), 1200);
+    if (target === dropTarget) return;
+    dropTarget?.classList.remove('is-dragging');
+    dropTarget = target;
+    dropTarget?.classList.add('is-dragging');
+  }
+
+  function handleFileDrag(event) {
+    const transfer = event.dataTransfer;
+    if (page.hidden || !transfer || !(transfer.types.includes('Files') || transfer.files.length)) return;
+    event.preventDefault();
+    const target = event.target.closest?.('form');
+    const picker = imagePickers.get(target);
+    const enabled = picker && !target.inert && !target.classList.contains('hidden')
+      && !target.querySelector('[type="submit"]').disabled;
+    if (event.type === 'drop') {
+      highlightDropTarget(null);
+      if (enabled) picker.addFiles(transfer.files);
+      return;
+    }
+    transfer.dropEffect = enabled ? 'copy' : 'none';
+    highlightDropTarget(enabled ? target : null);
+  }
+
+  document.addEventListener('dragenter', handleFileDrag);
+  document.addEventListener('dragover', handleFileDrag);
+  document.addEventListener('drop', handleFileDrag);
+  document.addEventListener('dragleave', (event) => {
+    if (dropTarget && dropTarget.contains(event.target) && !dropTarget.contains(event.relatedTarget)) {
+      highlightDropTarget(null);
+    }
+  });
+  document.addEventListener('dragend', () => highlightDropTarget(null));
+
   function boardData(target, body) {
     const fd = new FormData();
     fd.append('body', body);
-    filesByForm.get(target).forEach((file) => fd.append('images', file, file.name));
+    imagePickers.get(target).files.forEach((file) => fd.append('images', file, file.name));
     return fd;
   }
 
@@ -184,7 +235,7 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
   }
 
   function renderList() {
-    const drafts = Array.from(listEl.querySelectorAll('.board-reply-form')).filter(rf => filesByForm.has(rf));
+    const drafts = Array.from(listEl.querySelectorAll('.board-reply-form')).filter(rf => imagePickers.has(rf));
     listEl.innerHTML = items.map(topicHtml).join('');
     drafts.forEach(restoreReplyForm);
     listEl.setAttribute('aria-busy', 'false');
@@ -315,7 +366,7 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
       if (rf) {
         const hidden = rf.classList.toggle('hidden');
         replyToggle.setAttribute('aria-expanded', String(!hidden));
-        if (!filesByForm.has(rf)) {
+        if (!imagePickers.has(rf)) {
           const button = imageButton.cloneNode(true);
           button.querySelector('input').removeAttribute('id');
           rf.querySelector('.board-form-foot').prepend(button);
@@ -375,7 +426,7 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
         if (article) {
           const draft = article.querySelector('.board-reply-form');
           article.outerHTML = topicHtml(data.topic);
-          if (filesByForm.has(draft)) restoreReplyForm(draft);
+          if (imagePickers.has(draft)) restoreReplyForm(draft);
         }
       }
     } catch (_err) {}

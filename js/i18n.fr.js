@@ -528,6 +528,7 @@ R('fr', {
     'board.tagHint.help': 'Aide pour un compte ou une app — ex. récupérer un compte ou contester une suppression. Les admins répondent ici.',
     'board.bodyPlaceholder': 'Partagez votre idée, question ou demande… (max. 500 caractères)',
     'board.addImages': 'Ajouter des images',
+    'board.dropImages': 'Ou déposez des images ici',
     'board.post': 'Publier',
     'board.rules': 'Jusqu’à 3 messages par heure · 500 caractères · images ≤5Mo au total',
     'board.filterLabel': 'Filtrer par étiquette',

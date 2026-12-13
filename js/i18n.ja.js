@@ -528,6 +528,7 @@ R('ja', {
     'board.tagHint.help': 'アカウントやアプリのヘルプ——例：アカウント復旧、削除への異議。管理者が返信します。',
     'board.bodyPlaceholder': 'アイデア・質問・要望を書いてください…（最大500文字）',
     'board.addImages': '画像を追加',
+    'board.dropImages': 'ここに画像をドロップ',
     'board.post': '投稿',
     'board.rules': '1時間あたり3件まで · 500文字 · 画像は合計5MBまで',
     'board.filterLabel': 'タグで絞り込む',

@@ -528,6 +528,7 @@ R('de', {
     'board.tagHint.help': 'Hilfe zu Konto oder App — z. B. Konto wiederherstellen oder Löschung anfechten. Admins antworten hier.',
     'board.bodyPlaceholder': 'Teile deine Idee, Frage oder Bitte… (max. 500 Zeichen)',
     'board.addImages': 'Bilder hinzufügen',
+    'board.dropImages': 'Oder Bilder hier ablegen',
     'board.post': 'Veröffentlichen',
     'board.rules': 'Bis zu 3 Beiträge pro Stunde · 500 Zeichen · Bilder ≤5MB gesamt',
     'board.filterLabel': 'Nach Tag filtern',

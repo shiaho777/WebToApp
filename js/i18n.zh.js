@@ -550,6 +550,7 @@ R('zh', {
     'board.tagHint.help': '账号或应用求助——例如找回账号、申诉应用下架。管理员会在这里回复。',
     'board.bodyPlaceholder': '分享你的想法、问题或请求……（最多 500 字）',
     'board.addImages': '添加图片',
+    'board.dropImages': '也可将图片拖到这里',
     'board.post': '发布',
     'board.rules': '每小时最多 3 条 · 500 字 · 图片总计 ≤5MB',
     'board.filterLabel': '按标签筛选',

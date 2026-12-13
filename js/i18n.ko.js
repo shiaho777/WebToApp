@@ -533,6 +533,7 @@ R('ko', {
     'board.tagHint.help': '계정 또는 앱 도움 — 예: 계정 복구, 삭제 이의 제기. 관리자가 답변합니다.',
     'board.bodyPlaceholder': '아이디어, 질문, 요청을 적어 주세요… (최대 500자)',
     'board.addImages': '이미지 추가',
+    'board.dropImages': '여기에 이미지를 끌어다 놓으세요',
     'board.post': '게시',
     'board.rules': '시간당 3개까지 · 500자 · 이미지 합계 5MB 이하',
     'board.filterLabel': '태그로 필터',
