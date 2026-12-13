@@ -7,6 +7,7 @@ of the source stay intact rather than executing anything.
 
 import re
 import struct
+import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -72,13 +73,37 @@ def test_manifest_targets_current_sdk():
     assert 'android:targetSdkVersion="36"' in MANIFEST_XML
 
 
-def test_immersive_mode_handles_edge_to_edge_enforcement():
-    # targetSdk 35+ enforces edge-to-edge and ignores the legacy
-    # setSystemUiVisibility immersive flags, so API 35+ must go through
-    # WindowInsetsController with inset padding on the WebView.
-    assert "Build.VERSION_CODES.BAKLAVA" in ACTIVITY_JAVA
-    assert "setOnApplyWindowInsetsListener" in ACTIVITY_JAVA
-    assert "WindowInsets.CONSUMED" in ACTIVITY_JAVA
+def test_launcher_requests_keyboard_resize():
+    activity = ET.fromstring(MANIFEST_XML).find("application/activity")
+    android = "{http://schemas.android.com/apk/res/android}"
+    assert activity.get(android + "name") == "w.M"
+    assert activity.get(android + "windowSoftInputMode") == "adjustResize"
+
+
+def test_webview_parent_fits_the_keyboard_once_in_both_modes():
+    layout = ACTIVITY_JAVA.split("FrameLayout content = new FrameLayout(this);", 1)[1].split("setContentView(content);", 1)[0]
+    modern, legacy = layout.split("else if (config.immersiveFullscreen)")
+    assert "content.addView(webView)" in modern
+    assert "setDecorFitsSystemWindows(false)" in modern
+    assert "content.setOnApplyWindowInsetsListener" in modern
+    assert "WindowInsets.Type.systemBars()" in modern
+    assert "WindowInsets.Type.displayCutout()" in modern
+    assert "WindowInsets.Type.ime()" in modern
+    assert "insets.getInsets(handled)" in modern
+    assert "v.setPadding(edges.left, edges.top, edges.right, edges.bottom)" in modern
+    assert ".setInsets(handled, android.graphics.Insets.NONE)" in modern
+    assert "WindowInsets.CONSUMED" not in ACTIVITY_JAVA
+    assert "webView.setOnApplyWindowInsetsListener" not in ACTIVITY_JAVA
+    assert "bottom > insets.getStableInsetBottom() ? bottom : 0" in legacy
+
+
+def test_immersive_mode_hides_only_system_bars():
+    immersive = ACTIVITY_JAVA.split("private void applyImmersiveMode()", 1)[1].split("private boolean handleNavigation", 1)[0]
+    assert "Build.VERSION_CODES.R" in immersive
+    assert "controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars())" in immersive
+    assert "BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE" in immersive
+    assert "SYSTEM_UI_FLAG_IMMERSIVE_STICKY" in immersive
+    assert "setOnApplyWindowInsetsListener" not in immersive
 
 
 # ===== In-page file export bridge (issue #37) =====
