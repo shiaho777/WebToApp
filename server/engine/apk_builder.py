@@ -239,6 +239,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -432,7 +433,31 @@ public class M extends Activity {
             }
             webView.loadUrl(launchUrl);
         } catch (Exception e) { webView.loadUrl("about:blank"); }
-        setContentView(webView);
+        FrameLayout content = new FrameLayout(this);
+        content.addView(webView);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            getWindow().setDecorFitsSystemWindows(false);
+            content.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                    int handled = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
+                        | WindowInsets.Type.ime();
+                    android.graphics.Insets edges = insets.getInsets(handled);
+                    v.setPadding(edges.left, edges.top, edges.right, edges.bottom);
+                    return new WindowInsets.Builder(insets)
+                        .setInsets(handled, android.graphics.Insets.NONE)
+                        .build();
+                }
+            });
+        } else if (config.immersiveFullscreen) {
+            content.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                    int bottom = insets.getSystemWindowInsetBottom();
+                    v.setPadding(0, 0, 0, bottom > insets.getStableInsetBottom() ? bottom : 0);
+                    return insets;
+                }
+            });
+        }
+        setContentView(content);
         applyImmersiveMode();
     }
 
@@ -539,32 +564,7 @@ public class M extends Activity {
     private void applyImmersiveMode() {
         if (config == null || !config.immersiveFullscreen) return;
         android.view.Window window = getWindow();
-        // Draw behind the system bars so content fills the whole screen with no
-        // black letterbox where the status/navigation bars used to be.
-        // API 35+ (targetSdk 35+) enforces edge-to-edge and IGNORES the legacy
-        // setSystemUiVisibility flags, so those paths below are only for < 35.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false);
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-            // targetSdk 35+: hide the bars entirely via WindowInsetsController and
-            // pad the WebView by the transient-bar insets so content is never
-            // drawn underneath the bars when the user swipes to reveal them.
-            WindowInsetsController controller = window.getInsetsController();
-            if (controller != null) {
-                controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
-                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            }
-            webView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
-                @Override public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets insets) {
-                    android.graphics.Insets bars = insets.getInsets(
-                        WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars()
-                        | WindowInsets.Type.displayCutout());
-                    v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                    return WindowInsets.CONSUMED;
-                }
-            });
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             WindowInsetsController controller = window.getInsetsController();
             if (controller != null) {
                 controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
@@ -1185,6 +1185,7 @@ MANIFEST_XML = """<?xml version="1.0" encoding="utf-8"?>
             </intent-filter>
         </receiver>
         <activity android:name="w.M" android:exported="true"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@android:style/Theme.NoTitleBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
