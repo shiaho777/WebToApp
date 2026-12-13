@@ -864,6 +864,11 @@
     return list;
   }
 
+  historyList.addEventListener('error', (event) => {
+    const image = event.target;
+    if (image instanceof HTMLImageElement && image.closest('.app-row-icon')) image.remove();
+  }, true);
+
   function renderHistoryStats(items) {
     const list = Array.isArray(items) ? items : [];
     const visits = list.reduce((sum, a) => sum + Number(a.visit_count || 0), 0);
@@ -920,7 +925,8 @@
         .join('');
       const iconHtml = item.icon_url
         ? `<img src="${escapeHtml(item.icon_url)}" alt="" loading="lazy" decoding="async">`
-        : `<span class="app-row-letter" aria-hidden="true">${escapeHtml((item.name || appId || '?').charAt(0).toUpperCase())}</span>`;
+        : '';
+      const initial = Array.from(item.name || appId || '?')[0].toUpperCase();
       const isHtmlApp = !!(item.recipe && item.recipe.source_type === 'html');
       const isPublic = item.visibility === 'public';
       const ratingHtml = item.rating_count
@@ -936,11 +942,11 @@
       row.dataset.appId = appId;
       row._historyItem = item;
       row.innerHTML = `
-        <label class="app-row-check">
-          <input type="checkbox" data-select="${escapeHtml(appId)}" ${historySelected.has(appId) ? 'checked' : ''}>
-        </label>
-        <div class="app-row-icon">${iconHtml}</div>
-        <div class="app-row-main" data-expand tabindex="0" role="button" aria-expanded="false">
+        <div class="app-row-check">
+          <input type="checkbox" aria-label="${escapeHtml(item.name || appId)}" data-select="${escapeHtml(appId)}" ${historySelected.has(appId) ? 'checked' : ''}>
+        </div>
+        <div class="app-row-icon">${iconHtml}<span class="app-row-letter" aria-hidden="true">${escapeHtml(initial)}</span></div>
+        <div class="app-row-main" ${historySelectMode ? '' : 'data-expand tabindex="0" role="button" aria-expanded="false"'}>
           <div class="app-row-title">
             <span class="app-row-name">${escapeHtml(item.name || appId)}</span>
             <span class="pill ${isPublic ? 'pill-public' : 'pill-private'}">${escapeHtml(isPublic ? t('history.visibilityPublic') : t('publish.linkOnly'))}</span>
