@@ -161,9 +161,12 @@
   const resultVisibility = document.getElementById('result-visibility');
   const pendingBuildList = document.getElementById('pending-builds');
   const configPanel = document.getElementById('config-panel');
-  const buildSettings = configPanel.querySelector('.build-settings');
+  const pageContent = document.getElementById('page-content');
+  const visibilityHint = document.getElementById('visibility-hint');
+  document.getElementById('platform-outputs').open = window.matchMedia('(min-width: 1181px)').matches;
   const platformConfig = configPanel.querySelector('.platform-config');
   const configGrid = configPanel.querySelector('.config-grid');
+  const configActions = configPanel.querySelector('.config-actions');
   const buildProgress = document.getElementById('build-progress');
   const buildProgressFill = document.getElementById('build-progress-fill');
   const buildProgressElapsed = document.getElementById('build-progress-elapsed');
@@ -181,6 +184,8 @@
   const historyManageBtn = document.getElementById('history-manage-btn');
   const tagsPicker = document.getElementById('tags-picker');
   const tagCustomInput = document.getElementById('tag-custom-input');
+  const tagAdd = document.getElementById('tag-add');
+  const tagCount = document.getElementById('tag-count');
 
 
   const historySelectBar = document.getElementById('history-select-bar');
@@ -213,6 +218,7 @@
   const HTML_CHUNK_THRESHOLD = 4 * 1024 * 1024;
   let editingApp = null;
   let pendingAutoScrollTimer = null;
+  let revealAfterAnalysis = false;
   let customIconDataUrl = '';
   // About-fold images: null = untouched (rebuilds keep stored images),
   // [] = user cleared, [...] = replacement data URLs (max 3).
@@ -443,6 +449,7 @@
   }
 
   function cancelPendingAutoScroll() {
+    revealAfterAnalysis = false;
     if (pendingAutoScrollTimer) {
       clearTimeout(pendingAutoScrollTimer);
       pendingAutoScrollTimer = null;
@@ -486,7 +493,12 @@
       const navOffset = parseFloat(window.getComputedStyle(workspace).scrollMarginTop) || 0;
       const panelTop = window.scrollY + workspace.getBoundingClientRect().top - navOffset;
       const button = generateBtn.getBoundingClientRect();
-      const buttonTarget = button.height ? window.scrollY + button.bottom + 16 - viewportH : 0;
+      revealAfterAnalysis = analysisPending;
+      const actionsHeight = configActions.getBoundingClientRect().height;
+      const nameBottom = appNameInput.getBoundingClientRect().bottom;
+      const contentBottom = analysisBody.querySelector('.analysis-notice')
+        ? button.bottom : Math.max(button.bottom, nameBottom + actionsHeight);
+      const buttonTarget = button.height ? window.scrollY + contentBottom + 16 - viewportH : 0;
       const panelNeedsScroll = !isMostlyInViewport(workspace, WORKSPACE_REVEAL_VISIBILITY);
       const buttonNeedsScroll = button.height > 0 && button.bottom > viewportH - 8;
       if (!panelNeedsScroll && !buttonNeedsScroll) return;
@@ -495,6 +507,18 @@
       window.scrollTo({ top: target, behavior: 'smooth' });
     }, delay);
   }
+
+  configPanel.addEventListener('focusin', ({ target }) => {
+    if (configActions.contains(target) || !target.matches('input, textarea, button, summary')) return;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== target) return;
+      const field = target.matches('input[type="file"].sr-only') ? target.nextElementSibling : target;
+      const rect = field.getBoundingClientRect();
+      if (rect.bottom > configActions.getBoundingClientRect().top || rect.top < nav.getBoundingClientRect().bottom) {
+        field.scrollIntoView({ behavior: 'instant', block: 'center' });
+      }
+    });
+  });
 
   function sanitizeAndroidVersionName(value) {
     const cleaned = String(value || '').replace(/[^0-9A-Za-z._-]/g, '').replace(/^[._-]+|[._-]+$/g, '');
@@ -584,6 +608,8 @@
 
   function setVisibility(scope) {
     currentVisibility = scope === 'private' ? 'private' : 'public';
+    visibilityHint.dataset.i18n = currentVisibility === 'public' ? 'config.publicHint' : 'config.privateHint';
+    visibilityHint.textContent = t(visibilityHint.dataset.i18n);
     visibilityPublicBtn.classList.toggle('active', currentVisibility === 'public');
     visibilityPrivateBtn.classList.toggle('active', currentVisibility === 'private');
     visibilityPublicBtn.setAttribute('aria-pressed', String(currentVisibility === 'public'));
@@ -1277,6 +1303,8 @@
     }
     updateAppNameSourceNote('', item.name || recipe.name || '');
     syncInputValue(appDescInput, recipe.description || item.description || '');
+    pageContent.open = !!(appDescInput.value || aboutTextInput.value || storedImgs.length);
+    tagCustomInput.value = '';
     setVisibility(recipe.visibility || item.visibility || 'public');
     tagsPicker.querySelectorAll('[data-custom-tag]').forEach((chip) => chip.remove());
     selectedTags.clear();
@@ -1388,7 +1416,6 @@
       configGrid.classList.toggle('is-locked', locked);
       configGrid.setAttribute('aria-busy', locked ? 'true' : 'false');
     }
-    if (buildSettings) buildSettings.inert = locked;
     if (platformConfig) platformConfig.inert = locked;
     updateFields.inert = locked;
     distillBtn.disabled = locked;
@@ -1471,6 +1498,7 @@
     window.clearInterval(buildClock);
     buildClock = window.setInterval(tickBuildClock, 1000);
     updateBuildProgress('queued', null);
+    scheduleGentleScroll(buildProgress, { block: 'nearest', delay: 60 });
   }
 
   function finishBuildProgress() {
@@ -1956,6 +1984,7 @@
 
     syncInputValue(appNameInput, '');
     syncInputValue(aboutTextInput, '');
+    pageContent.open = false;
     aboutImageDataUrls = null;
     aboutImagesInput.value = '';
     aboutImagesPreview.innerHTML = '';
@@ -2011,9 +2040,18 @@
     if (switched && htmlFile) startHtmlAnalyze(htmlFile);
   });
 
+  function syncTagInput() {
+    const full = selectedTags.size >= 5;
+    tagCustomInput.disabled = full;
+    tagAdd.disabled = full || !tagCustomInput.value.trim();
+  }
+
   function refreshTagChips() {
+    tagCount.value = `${selectedTags.size} / 5`;
+    syncTagInput();
     tagsPicker.querySelectorAll('.tag-chip').forEach((chip) => {
       const selected = selectedTags.has(chip.dataset.tag);
+      chip.disabled = !selected && selectedTags.size >= 5;
       chip.classList.toggle('active', selected);
       chip.setAttribute('aria-pressed', String(selected));
     });
@@ -2028,17 +2066,26 @@
     refreshTagChips();
   });
 
-  tagCustomInput.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    const value = event.target.value.trim().replace(/\s+/g, ' ').slice(0, 24);
+  function commitCustomTag() {
+    const value = tagCustomInput.value.trim().replace(/\s+/g, ' ').slice(0, 24);
     if (!value || selectedTags.size >= 5) return;
     const existing = [...tagsPicker.querySelectorAll('[data-tag]')]
       .find((chip) => chip.dataset.tag.toLowerCase() === value.toLowerCase());
     selectedTags.add(existing ? existing.dataset.tag : value);
     if (!existing) addCustomTag(value);
-    event.target.value = '';
+    tagCustomInput.value = '';
     refreshTagChips();
+    if (!tagCustomInput.disabled) tagCustomInput.focus();
+    else tagsPicker.querySelector('.tag-chip.active')?.focus();
+  }
+
+  refreshTagChips();
+  tagAdd.addEventListener('click', commitCustomTag);
+  tagCustomInput.addEventListener('input', syncTagInput);
+  tagCustomInput.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    commitCustomTag();
   });
   htmlFileInput.addEventListener('change', () => {
     const file = htmlFileInput.files && htmlFileInput.files[0];
@@ -2317,6 +2364,7 @@
     analysisPending = false;
     generateBtn.disabled = buildInFlight;
     showAnalysisResults(data);
+    if (revealAfterAnalysis) scheduleWorkspaceReveal(0);
   }
 
   function simulateAnalysis(url) {
