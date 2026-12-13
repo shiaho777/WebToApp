@@ -222,6 +222,43 @@ class BoardTests(unittest.TestCase):
         files = [("images", ("x.png", b"not an image at all", "image/png"))]
         self.assertEqual(self._post_topic(body="bad", files=files).status_code, 422)
 
+    def test_reply_images_at_limits_are_listed_and_share_post_quota(self):
+        topic = self._post_topic().json()["topic"]
+        path = f"/api/board/topics/{topic['id']}/replies"
+        png = _png_bytes()
+        last = png.ljust(5 * 1024 * 1024 - len(png) * 5, b"\0")
+        files = [("images", (f"{i}.png", data, "image/png"))
+                 for i, data in enumerate([png] * 5 + [last])]
+        resp = self.client.post(path, data={"body": "screenshots"}, files=files, cookies=self._cookies())
+        self.assertEqual(resp.status_code, 200)
+        images = resp.json()["reply"]["images"]
+        self.assertEqual(len(images), 6)
+        listed = self.client.get("/api/board/topics").json()["items"][0]
+        self.assertEqual(listed["images"], [])
+        self.assertEqual(listed["replies"][0]["images"], images)
+        self.assertEqual(self._post_topic().status_code, 200)
+        self.assertEqual(self.client.post(path, data={"body": "fourth"}, cookies=self._cookies()).status_code, 429)
+
+    def test_reply_rejects_invalid_images_without_saving_a_reply(self):
+        topic = self._post_topic().json()["topic"]
+        path = f"/api/board/topics/{topic['id']}"
+        png = _png_bytes()
+        limit = 5 * 1024 * 1024
+        for code, status, payloads in (
+            ("board.tooManyImages", 422, [png] * 7),
+            ("board.imageTooLarge", 413, [png.ljust(limit + 1, b"\0")]),
+            ("board.imagesTooLarge", 413, [png, png.ljust(limit, b"\0")]),
+            ("board.badImage", 422, [b"invalid"]),
+        ):
+            with self.subTest(code=code):
+                files = [("images", ("r.png", data, "image/png")) for data in payloads]
+                resp = self.client.post(f"{path}/replies", data={"body": "pic"}, files=files,
+                                        cookies=self._cookies(f"viewer-{code}"))
+                self.assertEqual(resp.status_code, status)
+                self.assertEqual(resp.json()["detail"], code)
+        self.assertEqual(self.client.get(path).json()["topic"]["replies"], [])
+        self.assertEqual(list(main.BOARD_IMG_DIR.iterdir()), [])
+
     def test_reply_image_cleanup_on_reply_delete(self):
         topic = self._post_topic().json()["topic"]
         files = [("images", ("r.png", _png_bytes(), "image/png"))]

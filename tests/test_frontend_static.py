@@ -1410,6 +1410,15 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("prefers-color-scheme: dark", theme)
         self.assertIn("localStorage.setItem(key, preference)", theme)
 
+    def test_feedback_replies_and_posts_share_image_picker_and_upload(self):
+        board = _read("js/board.js")
+        self.assertIn('accept="image/png,image/jpeg,image/webp" multiple', self.html)
+        for target in ("form", "rf"):
+            self.assertIn(f"setupImages({target})", board)
+            self.assertIn(f"boardData({target}, body)", board)
+        self.assertIn("fd.append('images', file, file.name)", board)
+        self.assertIn("imagesHtml(reply.images)", board)
+
     def test_feedback_board_is_wired(self):
         self.assertIn('id="board-btn"', self.html)
         self.assertIn('id="board-page"', self.html)
