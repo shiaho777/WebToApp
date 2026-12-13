@@ -986,6 +986,11 @@ class NavAndMarketCentringTests(unittest.TestCase):
         self.workspace = _read("css/workspace.css")
         self.market_js = _read("js/market.js")
 
+    def test_market_tags_do_not_clear_history_filters(self):
+        self.assertIn("querySelectorAll('[data-market-tag]')", self.market_js)
+        self.assertNotIn("querySelectorAll('.market-tab')", self.market_js)
+        self.assertNotIn("querySelector('.market-tab.active')", self.market_js)
+
     def test_nav_is_three_columns_on_the_content_edges(self):
         # Equal side tracks are what put the pill on the page midline; a
         # space-between flex row let the wider action group push it aside.
@@ -1364,7 +1369,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261211-icons1", self.html)
-        self.assertIn("js/app.v5.js?v=20261211-icons1", self.html)
+        self.assertIn("js/app.v5.js?v=20261213-library1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

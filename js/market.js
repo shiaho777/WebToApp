@@ -31,7 +31,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
   }
 
   function marketFiltering() {
-    const activeTag = document.querySelector('.market-tab.active');
+    const activeTag = document.querySelector('[data-market-tag].active');
     return !!marketSearchInput.value.trim()
       || !!(activeTag && activeTag.dataset.marketTag)
       || !!(marketLanguageSelect && marketLanguageSelect.value);
@@ -136,7 +136,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
   async function loadMarket(options = {}) {
     if (marketList.closest('[hidden]')) return;
     const append = options.append === true;
-    const activeTab = document.querySelector('.market-tab.active');
+    const activeTab = document.querySelector('[data-market-tag].active');
     const tag = activeTab ? activeTab.dataset.marketTag : '';
     syncMarketReset();
     const params = new URLSearchParams();
@@ -215,7 +215,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
     }
   }
 
-  const marketTabs = Array.from(document.querySelectorAll('.market-tab'));
+  const marketTabs = Array.from(document.querySelectorAll('[data-market-tag]'));
   function selectMarketTab(tab) {
     marketTabs.forEach((el) => {
       const active = el === tab;

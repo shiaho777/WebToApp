@@ -232,7 +232,7 @@ def _homepage_ui_assets() -> tuple[str, ...]:
 
 
 class Distiller:
-    DOWNLOAD_PAGE_VERSION = "v21-icons"
+    DOWNLOAD_PAGE_VERSION = "v22-install"
 
     @classmethod
     def download_page_marker(cls, assets: Optional[tuple[str, ...]] = None) -> str:
@@ -1076,13 +1076,8 @@ class Distiller:
         favicon_url = app_icon_url(r['id'], r.get("url"), app_dir.parent, size=128)
         favicon = _esc(favicon_url or "")
         name_initial = _esc((r.get("name") or r['id'] or "?").strip()[:1].upper())
-        icon_html = (
-            f'<img src="{favicon}" alt="{name_esc}" class="icon" '
-            'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">'
-            f'<span class="icon-fallback" style="display:none" aria-hidden="true">{name_initial}</span>'
-            if favicon else
-            f'<span class="icon-fallback" style="display:grid" aria-hidden="true">{name_initial}</span>'
-        )
+        icon_html = f'<img src="{favicon}" alt="{name_esc}" class="icon">' if favicon else ""
+        icon_html += f'<span class="icon-fallback" aria-hidden="true">{name_initial}</span>'
         cfg = app_dir / "downloads" / "ios.mobileconfig"
         ios_signed = cfg.exists() and cfg.read_bytes()[:1] == b"\x30"
         ios_badge = (
@@ -1157,8 +1152,10 @@ class Distiller:
             available = key not in platform_errors and has_download(filename)
             if available:
                 action = (
-                    f'<a href="{base}/download/{key}" class="plat-badge plat-dl" data-i18n="{action_key}">'
-                    f'{"Install" if key == "ios" else "Download"}</a>'
+                    f'<a href="{base}/download/{key}" class="plat-badge plat-dl">'
+                    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+                    '<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>'
+                    f'<span data-i18n="{action_key}">{"Install" if key == "ios" else "Download"}</span></a>'
                 )
             else:
                 action = '<span class="plat-unavailable" data-i18n="unavailableDevice">Download unavailable</span>'
@@ -1273,7 +1270,10 @@ class Distiller:
   sel.value=cur;
   sel.addEventListener("change",function(){{ cur=sel.value; apply(); }});
   var ic=document.querySelector("img.icon");
-  if(ic)ic.addEventListener("error",function(){{ic.style.display="none";}});
+  if(ic){{
+    ic.addEventListener("error",function(){{ ic.remove(); }});
+    if(ic.complete && !ic.naturalWidth) ic.remove();
+  }}
   recommendDevice();
   apply();
 }})();"""

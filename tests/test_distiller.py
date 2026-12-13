@@ -376,6 +376,13 @@ class DownloadPageHardeningTests(unittest.TestCase):
         )
         self.assertEqual(recipe["languages"], ["zh", "en"])
 
+    def test_download_icon_fallback_works_without_inline_handlers(self):
+        page = self._page(name="墨笺")
+        self.assertNotIn(" onerror=", page)
+        self.assertIn('class="icon-fallback" aria-hidden="true">墨</span>', page)
+        self.assertIn('ic.addEventListener("error"', page)
+        self.assertIn('ic.complete && !ic.naturalWidth', page)
+
     def test_download_page_loads_shared_appearance_assets(self):
         page = self._page(color="#345678")
         home = parse_html_metadata((Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8"))
