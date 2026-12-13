@@ -201,6 +201,8 @@ R('ru', {
     'hero.startBtn': 'Начать',
     'hero.doneBtn': 'Завершить создание',
     'stats.generated': 'приложений создано',
+    'stats.downloads': 'скачиваний',
+    'stats.views': 'просмотров',
     'stats.platforms': 'поддерживаемых платформ',
     'stats.recipes': 'общих рецептов',
 

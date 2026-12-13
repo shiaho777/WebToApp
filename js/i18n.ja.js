@@ -201,6 +201,8 @@ R('ja', {
     'hero.startBtn': '作成を開始',
     'hero.doneBtn': '作成を完了',
     'stats.generated': '個のアプリを生成',
+    'stats.downloads': 'ダウンロード',
+    'stats.views': '閲覧回数',
     'stats.platforms': '対応プラットフォーム',
     'stats.recipes': '共有レシピ',
 

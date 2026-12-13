@@ -18,6 +18,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
   const marketRetryBtn = document.getElementById('market-retry');
 
   let lastMarketItems = [];
+  let marketTotal = null;
   let marketHasMore = false;
   const marketLoadMoreBtn = document.getElementById('market-load-more');
 
@@ -41,6 +42,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
   }
 
   function renderMarket(items, append, animate = false) {
+    marketCount.textContent = marketTotal == null ? '' : t('market.count', { n: marketTotal });
     const list = Array.isArray(items) ? items : [];
     lastMarketItems = append ? lastMarketItems.concat(list) : list;
     if (!append) marketList.innerHTML = '';
@@ -168,7 +170,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
     if (marketLoadMoreBtn) marketLoadMoreBtn.disabled = true;
     if (cachedItems && cachedItems.length) {
       marketHasMore = cached.has_more === true;
-      marketCount.textContent = t('market.count', { n: cached.total != null ? cached.total : cachedItems.length });
+      marketTotal = cached.total ?? cachedItems.length;
       marketError.classList.add('hidden');
       renderMarket(cachedItems, false);
     }
@@ -185,7 +187,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
       if (seq !== marketRequestSeq) return;
       const items = data.items || [];
       marketHasMore = data.has_more === true;
-      marketCount.textContent = t('market.count', { n: data.total != null ? data.total : items.length });
+      marketTotal = data.total ?? items.length;
       marketError.classList.add('hidden');
       renderMarket(items, append, options.animate === true);
       if (defaultQuery) {
@@ -198,7 +200,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
       } else if (cachedItems && cachedItems.length) {
         marketError.classList.remove('hidden');
       } else {
-        marketCount.textContent = '';
+        marketTotal = null;
         marketHasMore = false;
         renderMarket([]);
         marketEmpty.classList.add('hidden');
@@ -262,7 +264,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
 
 
   window.addEventListener('i18n:changed', () => {
-    if (lastMarketItems.length) renderMarket(lastMarketItems);
+    if (marketTotal != null) renderMarket(lastMarketItems);
   });
   return function openMarket() {
     if (marketList.closest('[hidden]')) return;

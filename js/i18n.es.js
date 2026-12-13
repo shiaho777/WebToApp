@@ -201,6 +201,8 @@ R('es', {
     'hero.startBtn': 'Empezar',
     'hero.doneBtn': 'Finalizar creación',
     'stats.generated': 'apps generadas',
+    'stats.downloads': 'descargas',
+    'stats.views': 'visitas',
     'stats.platforms': 'plataformas compatibles',
     'stats.recipes': 'recetas compartidas',
 
