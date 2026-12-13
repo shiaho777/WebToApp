@@ -451,6 +451,12 @@ R('ja', {
 R('ja', { 'market.loadFailed': 'マーケットを読み込めませんでした。接続を確認して再試行してください。', 'market.retry': '再試行' });
 R('ja', { 'profile.saveFailed': 'プロフィールを保存できませんでした。接続を確認して再試行してください。' });
 R('ja', {
+    'build.platformStatus': 'プラットフォームの状態',
+    'build.ready': '完了',
+    'build.pending': '待機中',
+    'build.checking': '確認中',
+    'build.packing': 'ビルド中',
+    'build.stopped': '停止',
     'build.title': 'アプリを生成しています',
     'build.failedTitle': '生成に失敗しました',
     'build.retry': '再試行',

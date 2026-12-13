@@ -451,6 +451,12 @@ R('es', {
 R('es', { 'market.loadFailed': 'No se pudo cargar el mercado. Revisa tu conexión e inténtalo de nuevo.', 'market.retry': 'Reintentar' });
 R('es', { 'profile.saveFailed': 'No se pudo guardar el perfil. Revisa tu conexión e inténtalo de nuevo.' });
 R('es', {
+    'build.platformStatus': 'Estado por plataforma',
+    'build.ready': 'Listo',
+    'build.pending': 'Pendiente',
+    'build.checking': 'Verificando',
+    'build.packing': 'Generando',
+    'build.stopped': 'Detenido',
     'build.title': 'Creando tu app',
     'build.failedTitle': 'La compilación falló',
     'build.retry': 'Reintentar',

@@ -473,6 +473,12 @@ R('en', {
 R('en', { 'market.loadFailed': 'Couldn\'t load the market. Check your connection and try again.', 'market.retry': 'Retry' });
 R('en', { 'profile.saveFailed': 'Couldn\'t save your profile. Check your connection and try again.' });
 R('en', {
+    'build.platformStatus': 'Platform status',
+    'build.ready': 'Ready',
+    'build.pending': 'Pending',
+    'build.checking': 'Checking',
+    'build.packing': 'Building',
+    'build.stopped': 'Stopped',
     'build.title': 'Building your app',
     'build.failedTitle': 'Build failed',
     'build.retry': 'Try again',

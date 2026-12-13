@@ -473,6 +473,12 @@ R('zh', {
 R('zh', { 'market.loadFailed': '应用市场加载失败，请检查网络后重试。', 'market.retry': '重试' });
 R('zh', { 'profile.saveFailed': '资料保存失败，请检查网络后重试' });
 R('zh', {
+    'build.platformStatus': '平台状态',
+    'build.ready': '已就绪',
+    'build.pending': '等待中',
+    'build.checking': '确认中',
+    'build.packing': '打包中',
+    'build.stopped': '已停止',
     'build.title': '正在生成你的应用',
     'build.failedTitle': '生成失败',
     'build.retry': '重试',

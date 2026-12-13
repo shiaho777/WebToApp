@@ -175,7 +175,13 @@
   const buildError = document.getElementById('build-error');
   const buildErrorText = document.getElementById('build-error-text');
   const buildRetryBtn = document.getElementById('build-retry-btn');
-  const resultPlatforms = document.getElementById('result-platforms');
+  const buildOutput = document.getElementById('build-output');
+  const outputName = document.getElementById('output-name');
+  const outputIcon = document.getElementById('output-icon');
+  const outputInitial = document.getElementById('output-initial');
+  const buildTimer = document.getElementById('build-timer');
+  const buildReconnect = document.getElementById('build-reconnect');
+  const platformCount = document.getElementById('platform-count');
   const historyList = document.getElementById('history-list');
   const historyEmpty = document.getElementById('history-empty');
   const historyExportBtn = document.getElementById('history-export-btn');
@@ -471,14 +477,15 @@
   // generate button below the fold goes unnoticed (#327).
   const WORKSPACE_REVEAL_VISIBILITY = 0.9;
 
-  function scheduleGentleScroll(el, options = {}) {
+  function revealBuildOutput() {
     cancelPendingAutoScroll();
-    const delay = options.delay || 0;
     pendingAutoScrollTimer = window.setTimeout(() => {
       pendingAutoScrollTimer = null;
-      if (!el || !el.getClientRects().length || isMostlyInViewport(el, options.threshold || 0.7)) return;
-      el.scrollIntoView({ behavior: 'smooth', block: options.block || 'start' });
-    }, delay);
+      if (!buildOutput.getClientRects().length) return;
+      const rect = buildOutput.getBoundingClientRect();
+      if (rect.top >= nav.getBoundingClientRect().bottom && rect.bottom <= window.innerHeight) return;
+      buildOutput.scrollIntoView({ behavior: reducedMotionQuery?.matches ? 'instant' : 'smooth', block: 'start' });
+    }, 60);
   }
 
   // Reveal the workspace *and* keep the generate button on screen: aligning
@@ -1281,6 +1288,7 @@
     // The top dropzone is hidden while updating; drop whatever it held so no
     // file the user can no longer see is left behind.
     resetHtmlFile();
+    buildOutput.classList.add('hidden');
     resultPanel.classList.add('hidden');
     lastUpdateOutcome = null;
     renderAppUpdateFields();
@@ -1382,8 +1390,17 @@
     uploading_cdn: 'uploading_cdn',
     done: 'uploading_cdn',
   };
-  const BUILD_PLATFORMS = ['android', 'ios', 'windows', 'macos', 'linux'];
-  const PLATFORM_LABELS = { android: 'Android', ios: 'iOS', windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+  const platformItems = Array.from(buildPlatforms.querySelectorAll('[data-platform]'));
+  const platformStateLabels = {
+    pending: 'build.pending', active: 'build.packing', done: 'build.ready',
+    checking: 'build.checking', error: 'build.platformFailed', stopped: 'build.stopped',
+  };
+  platformItems.forEach((item) => {
+    const tab = document.getElementById('tab-' + item.dataset.platform);
+    const status = document.createElement('span');
+    status.className = 'platform-state';
+    item.append(tab.querySelector('svg').cloneNode(true), tab.querySelector('span').cloneNode(true), status);
+  });
   const buildProgressTitle = document.getElementById('build-progress-title');
   const buildProgressLive = document.getElementById('build-progress-live');
   let buildInFlight = false;
@@ -1395,8 +1412,7 @@
 
   function formatElapsed(ms) {
     const total = Math.max(0, Math.round(ms / 1000));
-    if (total < 60) return `${total}s`;
-    return `${Math.floor(total / 60)}m ${String(total % 60).padStart(2, '0')}s`;
+    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
   }
 
   function tickBuildClock() {
@@ -1446,17 +1462,52 @@
     });
   }
 
-  function setPlatformStates(stepKey) {
-    if (!buildPlatforms) return;
-    const stepIdx = BUILD_STEP_ORDER.indexOf(stepKey);
-    const platformIdx = BUILD_STEP_ORDER.indexOf('building_platforms');
-    buildPlatforms.querySelectorAll('li[data-platform]').forEach((li) => {
-      const raw = lastPlatformStatus[li.dataset.platform];
-      let state = raw === 'done' || raw === 'error' ? raw : 'pending';
-      if (state === 'pending' && stepIdx === platformIdx) state = 'active';
-      if (state === 'pending' && stepIdx > platformIdx) state = 'done';
-      li.dataset.state = state;
+  function renderPlatformStates(states, fallback, errors = {}) {
+    let ready = 0;
+    platformItems.forEach((item) => {
+      const key = item.dataset.platform;
+      const state = ['done', 'error'].includes(states[key]) ? states[key] : fallback;
+      if (state === 'done') ready++;
+      item.dataset.state = state;
+      item.classList.toggle('is-ready', state === 'done');
+      item.classList.toggle('is-error', state === 'error');
+      if (state === 'error' && errors[key]) item.title = String(errors[key]);
+      else item.removeAttribute('title');
+      const label = item.querySelector('.platform-state');
+      label.dataset.i18n = platformStateLabels[state];
+      label.textContent = t(label.dataset.i18n);
     });
+    platformCount.textContent = `${ready} / ${platformItems.length}`;
+  }
+
+  outputIcon.addEventListener('error', () => { outputIcon.hidden = true; });
+
+  function showOutputIdentity(name, icon) {
+    outputName.textContent = name;
+    outputInitial.textContent = Array.from(name.trim())[0]?.toUpperCase() || 'W';
+    outputIcon.hidden = !icon;
+    if (icon) outputIcon.src = icon;
+    else outputIcon.removeAttribute('src');
+  }
+
+  function showBuildState(state) {
+    const success = state === 'success';
+    buildOutput.dataset.state = state;
+    buildOutput.classList.remove('hidden');
+    buildTimer.classList.toggle('hidden', success);
+    buildProgressTitle.classList.toggle('hidden', success);
+    resultTitle.classList.toggle('hidden', !success);
+    resultVisibility.classList.toggle('hidden', !success);
+    resultDownload.classList.toggle('hidden', !success);
+    resultPreview.classList.toggle('hidden', !success);
+    buildReconnect.classList.add('hidden');
+    if (success) {
+      buildProgressLive.textContent = [outputName.textContent, resultTitle.textContent, platformCount.parentElement.textContent].join(' · ');
+    } else {
+      buildProgressTitle.dataset.i18n = state === 'failed' ? 'build.failedTitle' : 'build.title';
+      buildProgressTitle.textContent = t(buildProgressTitle.dataset.i18n);
+    }
+    revealBuildOutput();
   }
 
   function buildPercent(stepKey, progress) {
@@ -1464,7 +1515,7 @@
     if (stepKey === 'writing_shell') return 22;
     if (stepKey === 'uploading_cdn') return 94;
     if (stepKey === 'building_platforms') {
-      const total = Number(progress && progress.total) || BUILD_PLATFORMS.length;
+      const total = Number(progress && progress.total) || platformItems.length;
       const done = Math.min(Number(progress && progress.done) || 0, total);
       return 28 + Math.round((done / total) * 60);
     }
@@ -1477,7 +1528,10 @@
     const statusMap = progress && progress.platform_status;
     if (statusMap && Object.keys(statusMap).length) lastPlatformStatus = { ...statusMap };
     setBuildStep(stepKey, false);
-    setPlatformStates(stepKey);
+    buildReconnect.classList.add('hidden');
+    const fallback = stepKey === 'building_platforms' ? 'active'
+      : stepKey === 'uploading_cdn' ? 'checking' : 'pending';
+    renderPlatformStates(lastPlatformStatus, fallback);
     buildPercentShown = Math.max(buildPercentShown, buildPercent(stepKey, progress));
     if (buildProgressFill) buildProgressFill.style.width = `${buildPercentShown}%`;
     buildProgress.dataset.step = stepKey;
@@ -1492,19 +1546,25 @@
     buildProgress.classList.remove('hidden', 'is-failed');
     if (buildError) buildError.classList.add('hidden');
     if (buildErrorText) buildErrorText.textContent = '';
-    if (buildProgressTitle) buildProgressTitle.textContent = t('build.title');
+    resultPanel.classList.add('hidden');
+    resultPreview.open = false;
+    previewFrame.removeAttribute('src');
+    const sourceName = editingApp ? updateHtml.files[0]?.name || updateUrl.value : htmlFile?.name || currentUrl;
+    showOutputIdentity(appNameInput.value.trim() || sourceName || 'WebToApp', customIconDataUrl);
+    showBuildState('building');
+    if (buildOutput.getClientRects().length) buildOutput.focus({ preventScroll: true });
     buildStartedAt = Date.now();
     tickBuildClock();
     window.clearInterval(buildClock);
     buildClock = window.setInterval(tickBuildClock, 1000);
     updateBuildProgress('queued', null);
-    scheduleGentleScroll(buildProgress, { block: 'nearest', delay: 60 });
   }
 
   function finishBuildProgress() {
     stopBuildClock();
     setBuildLocked(false);
-    if (buildProgress) buildProgress.classList.add('hidden');
+    buildProgress.classList.add('hidden');
+    showBuildState('success');
   }
 
   function failBuildProgress(message) {
@@ -1514,22 +1574,16 @@
     buildProgress.classList.remove('hidden');
     buildProgress.classList.add('is-failed');
     setBuildStep(buildProgress.dataset.step || 'queued', true);
-    if (buildProgressTitle) buildProgressTitle.textContent = t('build.failedTitle');
+    renderPlatformStates(lastPlatformStatus, 'stopped');
     if (buildErrorText) buildErrorText.textContent = message || t('err.generateFailed');
     if (buildError) buildError.classList.remove('hidden');
-    scheduleGentleScroll(buildProgress, { block: 'nearest', threshold: 0.3, delay: 60 });
+    showBuildState('failed');
   }
 
   function renderResultPlatforms(platformErrors) {
-    if (!resultPlatforms) return;
     const errors = platformErrors || {};
-    resultPlatforms.innerHTML = BUILD_PLATFORMS.map((p) => {
-      const label = escapeHtml(PLATFORM_LABELS[p]);
-      if (Object.prototype.hasOwnProperty.call(errors, p)) {
-        return `<span class="platform-tag is-error" title="${escapeHtml(String(errors[p] || ''))}">${label} · ${escapeHtml(t('build.platformFailed'))}</span>`;
-      }
-      return `<span class="platform-tag is-ready">${label}</span>`;
-    }).join('');
+    const failed = Object.fromEntries(Object.keys(errors).map(key => [key, 'error']));
+    renderPlatformStates(failed, 'done', errors);
   }
 
   async function generateAppFromCurrentForm() {
@@ -1539,6 +1593,7 @@
       const data = await runBuildRequest();
       renderResultPlatforms(data && data.platform_errors);
       finishBuildProgress();
+      loadHistory();
       return data;
     } catch (err) {
       failBuildProgress(err && err.message);
@@ -1588,6 +1643,7 @@
       if (!result) {
         if (!build.reconnecting) {
           build.reconnecting = true;
+          if (onProgress) buildReconnect.classList.remove('hidden');
           renderPendingBuilds();
         }
         delay = Math.min(5000, delay * 2);
@@ -1798,8 +1854,7 @@
     const installLink = getAbsoluteUrl(data.url);
     appLink.value = installLink;
     resultDownload.href = installLink;
-    resultPreview.open = false;
-    previewFrame.removeAttribute('src');
+    showOutputIdentity(data.recipe?.name || record.name, `/a/${encodeURIComponent(data.app_id)}/icon.png?v=${buildStartedAt}`);
     resultApp = { app_id: data.app_id, recipe: data.recipe, visibility: data.recipe?.visibility };
     renderResultVisibility();
     resultPanel.classList.remove('hidden');
@@ -1809,6 +1864,7 @@
     if (!note) {
       note = document.createElement('p');
       note.id = 'android-fallback-note';
+      note.dataset.i18n = 'result.androidFallback';
       note.className = 'result-note';
       if (resultPanel) resultPanel.appendChild(note);
     }
@@ -1819,8 +1875,6 @@
       note.textContent = '';
       note.classList.add('hidden');
     }
-    await loadHistory();
-    scheduleGentleScroll(resultPanel, { block: 'nearest', threshold: 0.45, delay: 180 });
     return data;
   }
 
@@ -2016,6 +2070,7 @@
     resultDownload.removeAttribute('href');
     resultPreview.open = false;
     previewFrame.removeAttribute('src');
+    buildOutput.classList.add('hidden');
     resultPanel.classList.add('hidden');
     workspace.classList.add('hidden');
 
@@ -2233,6 +2288,7 @@
       };
     }
     workspace.classList.remove('hidden');
+    buildOutput.classList.add('hidden');
     resultPanel.classList.add('hidden');
     showHtmlAnalysisResults(data);
     scheduleWorkspaceReveal(120);
@@ -2315,6 +2371,7 @@
     analysisPending = true;
     generateBtn.disabled = true;
     workspace.classList.remove('hidden');
+    buildOutput.classList.add('hidden');
     resultPanel.classList.add('hidden');
     analysisStatus.textContent = t('analysis.statusAnalyzing');
     analysisStatus.className = 'status-badge';
@@ -2547,7 +2604,7 @@
   // --- Copy Link ---
   copyBtn.addEventListener('click', () => {
     copyPlainText(appLink.value)
-      .then(() => flashLabel(copyBtn, t('result.copied'), 2000))
+      .then(() => flashLabel(copyBtn.querySelector('span'), t('result.copied'), 2000))
       .catch(() => {
         appLink.focus();
         appLink.select();
@@ -2773,7 +2830,6 @@
         target.disabled = true;
         target.textContent = t('history.regenerating');
         if (!(await applyHistoryItemToForm(item))) return;
-        if (buildProgress) scheduleGentleScroll(buildProgress, { block: 'center', threshold: 0.55, delay: 80 });
         await generateAppFromCurrentForm();
       } catch (_err) {
         notify(t('err.regenerateRetry'), 'error');
@@ -3052,6 +3108,7 @@
       select.value = window.I18n.current;
       if (lastHistoryItems.length) renderHistory(lastHistoryItems);
       renderPendingBuilds();
+      if (buildInFlight) generateBtn.textContent = t('build.buttonBusy');
       renderResultVisibility();
       renderUpdateOutcome();
     });

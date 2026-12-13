@@ -451,6 +451,12 @@ R('ar', {
 R('ar', { 'market.loadFailed': 'تعذّر تحميل السوق. تحقّق من الاتصال وحاول مرة أخرى.', 'market.retry': 'إعادة المحاولة' });
 R('ar', { 'profile.saveFailed': 'تعذّر حفظ الملف الشخصي. تحقّق من الاتصال وحاول مرة أخرى.' });
 R('ar', {
+    'build.platformStatus': 'حالة المنصات',
+    'build.ready': 'جاهز',
+    'build.pending': 'قيد الانتظار',
+    'build.checking': 'جارٍ التحقق',
+    'build.packing': 'جارٍ الإنشاء',
+    'build.stopped': 'متوقف',
     'build.title': 'جارٍ إنشاء تطبيقك',
     'build.failedTitle': 'فشل الإنشاء',
     'build.retry': 'إعادة المحاولة',
