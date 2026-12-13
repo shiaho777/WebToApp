@@ -733,8 +733,6 @@ import_rate_limiter = IPRateLimiter(max_requests=10, window_seconds=60, idle_ttl
 # /api/analyze performs outbound fetches — cap it so the service can't be
 # used as a free probing oracle.
 analyze_rate_limiter = IPRateLimiter(max_requests=20, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
-# Chunked HTML uploads (#341): one chunk per ~1 MiB, so a 50 MB file needs a
-# few dozen quick requests; keep them well away from the build submission cap.
 upload_chunk_rate_limiter = IPRateLimiter(max_requests=240, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
 # Comments are unauthenticated (fingerprint identity) — cap writes.
 comment_rate_limiter = IPRateLimiter(max_requests=10, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
@@ -1279,6 +1277,18 @@ async def start_html_upload(request: Request, body: HtmlUploadStartRequest):
             detail["limit"] = config.html_upload_max_bytes()
         raise HTTPException(status_code=exc.status, detail=detail) from exc
     return {"upload_id": upload_id, "chunk_max_bytes": upload_sessions.CHUNK_MAX_BYTES}
+
+
+@app.delete("/api/upload/html/{upload_id}")
+async def discard_html_upload(upload_id: str, request: Request):
+    if not await upload_chunk_rate_limiter.allow(_client_ip(request)):
+        raise HTTPException(status_code=429, detail="提交太频繁，请稍后再试。")
+    identity = _quota_identity(request, _device_fingerprint(request))
+    try:
+        await asyncio.to_thread(upload_sessions.discard, _upload_sessions_root(), upload_id, identity)
+    except upload_sessions.UploadSessionError as exc:
+        raise HTTPException(status_code=exc.status, detail={"code": exc.code, "message": exc.message}) from exc
+    return {"ok": True}
 
 
 @app.put("/api/upload/html/{upload_id}/{index}")

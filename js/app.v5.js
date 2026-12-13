@@ -212,6 +212,8 @@
   const htmlDropzone = document.getElementById('html-dropzone');
   const htmlFileLabel = document.getElementById('html-file-label');
   const htmlFileHint = document.getElementById('html-file-hint');
+  const htmlUploadProgress = document.getElementById('html-upload-progress');
+  const htmlUploadRetry = document.getElementById('html-upload-retry');
   const htmlFileError = document.getElementById('html-file-error');
   const htmlFileErrorReason = document.getElementById('html-file-error-reason');
   let currentUrl = '';
@@ -220,7 +222,8 @@
   // Chunked-upload session (#341): one staged upload feeds both the
   // analysis and the build, so a large file is streamed only once.
   let htmlUploadSession = null;
-  const HTML_CHUNK_BYTES = 1024 * 1024;
+  let activeHtmlRequest = null;
+  const HTML_CHUNK_BYTES = 256 * 1024;
   const HTML_CHUNK_THRESHOLD = 4 * 1024 * 1024;
   let editingApp = null;
   let pendingAutoScrollTimer = null;
@@ -629,9 +632,10 @@
   function setInputMode(mode) {
     clearAppUpdate();
     setCreationDone(false);
-    setHtmlFileError('');
     const nextMode = mode === 'html' ? 'html' : 'url';
     if (nextMode !== inputMode) {
+      stopHtmlRequest();
+      setHtmlFileError('');
       urlInputWrap.classList.add('is-mode-switched');
       analysisSequence += 1;
       analysisPending = false;
@@ -729,6 +733,8 @@
 
   function setHtmlFileError(message, options = {}) {
     if (!htmlFileError) return;
+    htmlDropzone.classList.toggle('has-error', Boolean(message));
+    htmlUploadRetry.classList.add('hidden');
     htmlFileErrorReason.textContent = message || '';
     const hint = htmlFileError.querySelector('[data-i18n]');
     if (hint) hint.classList.toggle('hidden', !message || options.hint === false);
@@ -736,8 +742,8 @@
   }
 
   function resetHtmlFile() {
+    discardHtmlUpload();
     htmlFile = null;
-    htmlUploadSession = null;
     htmlFileInput.value = '';
     htmlDropzone.classList.remove('has-file');
     htmlFileLabel.textContent = t('mode.htmlPick');
@@ -2167,7 +2173,8 @@
     clearAppUpdate();
     setCreationDone(false);
     setHtmlFileError('');
-    htmlUploadSession = null;
+    discardHtmlUpload();
+    htmlFileInput.value = '';
     htmlFile = file;
     htmlFileLabel.textContent = file.name;
     htmlFileHint.textContent = `${formatBytes(file.size)} · ${t('mode.htmlHint')}`;
@@ -2175,118 +2182,178 @@
     await startHtmlAnalyze(file);
   }
 
-  function htmlFileKey(file) {
-    return `${file.name}:${file.size}:${file.lastModified || 0}`;
-  }
-
-  function setHtmlUploadProgress(percent) {
+  function setHtmlUploadProgress(percent, status = 'mode.htmlUploading', attempt = 0) {
     if (!htmlFile) return;
-    const suffix = percent > 0 && percent < 100
-      ? t('mode.htmlUploading', { percent })
-      : t('mode.htmlHint');
-    htmlFileHint.textContent = `${formatBytes(htmlFile.size)} · ${suffix}`;
+    htmlUploadProgress.value = percent;
+    htmlUploadProgress.dataset.status = status;
+    htmlUploadProgress.dataset.attempt = attempt;
+    htmlFileLabel.textContent = htmlFile.name;
+    htmlFileHint.textContent = `${formatBytes(htmlFile.size)} · ${t(status, { percent, attempt })}`;
   }
 
-  // Files too large for one POST go up in chunks (#341): a single 4+ MB body
-  // can outlive the proxy's 100-second timeout on a slow link. The staged
-  // session is reused by the build so the bytes cross the network once.
+  function stopHtmlRequest() {
+    activeHtmlRequest?.abort();
+    htmlDropzone.removeAttribute('aria-busy');
+    htmlUploadProgress.classList.add('hidden');
+  }
+
+  function discardHtmlUpload() {
+    stopHtmlRequest();
+    if (!htmlUploadSession) return;
+    const { uploadId } = htmlUploadSession;
+    htmlUploadSession = null;
+    fetch(`/api/upload/html/${uploadId}`, {
+      method: 'DELETE', headers: apiUploadHeaders(), keepalive: true,
+    }).catch(() => {});
+  }
+
+  function htmlRequest(path, body, { method = 'POST', json = false, timeout, onProgress }) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      activeHtmlRequest = xhr;
+      xhr.open(method, path);
+      xhr.responseType = 'json';
+      xhr.timeout = timeout;
+      const headers = json ? apiHeaders() : apiUploadHeaders();
+      for (const [key, value] of Object.entries(headers)) xhr.setRequestHeader(key, value);
+      let idleTimer;
+      const watchChunk = () => {
+        if (method !== 'PUT') return;
+        window.clearTimeout(idleTimer);
+        idleTimer = window.setTimeout(() => xhr.abort(), 20000);
+      };
+      if (onProgress) {
+        xhr.upload.onprogress = (event) => {
+          watchChunk();
+          if (activeHtmlRequest === xhr && event.lengthComputable) onProgress(event.loaded / event.total);
+        };
+      }
+      const fail = (failure, transient = false) => {
+        reject(Object.assign(new Error(failure.message), { htmlUploadFailure: failure, transient }));
+      };
+      const interrupted = () => fail({ message: t('err.network'), hint: false, retry: true }, true);
+      xhr.onerror = xhr.ontimeout = xhr.onabort = interrupted;
+      xhr.onload = () => {
+        const { status, response } = xhr;
+        if (status >= 200 && status < 300 && response) {
+          resolve(response);
+          return;
+        }
+        const detail = response?.detail;
+        if (status === 408 || [502, 504, 524].includes(status) || (!detail && (status === 400 || status >= 500 || status < 300))) {
+          interrupted();
+          return;
+        }
+        if (detail?.code === 'upload.expired') htmlUploadSession = null;
+        const failure = htmlUploadFailure(detail, status);
+        if (status === 429 || status >= 500 || detail?.code?.startsWith('upload.')) {
+          failure.hint = false;
+          failure.retry = true;
+        }
+        fail(failure);
+      };
+      xhr.onloadend = () => {
+        window.clearTimeout(idleTimer);
+        if (activeHtmlRequest === xhr) activeHtmlRequest = null;
+      };
+      xhr.send(json ? JSON.stringify(body) : body);
+      watchChunk();
+    });
+  }
+
   async function prepareHtmlUpload(file) {
     if (!file || file.size <= HTML_CHUNK_THRESHOLD) return '';
-    const key = htmlFileKey(file);
-    if (htmlUploadSession && htmlUploadSession.key === key) return htmlUploadSession.uploadId;
-    const fail = (message) => {
-      const error = new Error(message);
-      error.htmlUploadFailure = { message, hint: false };
-      return error;
-    };
-    let startRes;
-    try {
-      startRes = await fetch('/api/upload/html', {
-        method: 'POST',
-        headers: apiHeaders(),
-        body: JSON.stringify({ filename: file.name, size: file.size }),
+    const sequence = analysisSequence;
+    if (!htmlUploadSession) {
+      const start = await htmlRequest('/api/upload/html', { filename: file.name, size: file.size }, {
+        json: true, timeout: 20000,
       });
-    } catch (_err) {
-      throw fail(t('err.network'));
+      if (sequence !== analysisSequence) throw new DOMException('Cancelled', 'AbortError');
+      if (!start.upload_id) throw new Error(t('err.network'));
+      htmlUploadSession = {
+        uploadId: start.upload_id, received: 0, index: 0,
+        chunkBytes: Math.min(Math.max(1, Number(start.chunk_max_bytes) || HTML_CHUNK_BYTES), HTML_CHUNK_BYTES),
+      };
     }
-    const start = await startRes.json().catch(() => null);
-    if (!startRes.ok || !start || !start.upload_id) {
-      throw fail(apiErrorMessage(start && start.detail, 'err.generateFailed'));
-    }
-    const uploadId = start.upload_id;
-    const chunkBytes = Math.min(Math.max(1, Number(start.chunk_max_bytes) || HTML_CHUNK_BYTES), HTML_CHUNK_BYTES);
-    const total = Math.ceil(file.size / chunkBytes);
-    for (let index = 0; index < total; index += 1) {
-      const blob = file.slice(index * chunkBytes, Math.min(file.size, (index + 1) * chunkBytes));
-      let res;
-      try {
-        res = await fetch(`/api/upload/html/${uploadId}/${index}`, {
-          method: 'PUT',
-          headers: apiUploadHeaders(),
-          body: blob,
-        });
-      } catch (_err) {
-        throw fail(t('err.network'));
+    const session = htmlUploadSession;
+    const percent = (bytes) => Math.min(99, Math.floor(bytes * 100 / file.size));
+    while (session.received < file.size) {
+      const { uploadId, index, received, chunkBytes } = session;
+      const blob = file.slice(received, received + chunkBytes);
+      for (let attempt = 0; ; attempt++) {
+        if (sequence !== analysisSequence) throw new DOMException('Cancelled', 'AbortError');
+        const progress = ratio => setHtmlUploadProgress(percent(received + ratio * blob.size),
+          attempt ? 'upload.retrying' : 'mode.htmlUploading', attempt);
+        progress(0);
+        try {
+          const ack = await htmlRequest(`/api/upload/html/${uploadId}/${index}`, blob, {
+            method: 'PUT', timeout: 60000, onProgress: progress,
+          });
+          if (ack.received !== received + blob.size || ack.next_index !== index + 1) {
+            throw new Error(t('err.network'));
+          }
+          session.received = ack.received;
+          session.index = ack.next_index;
+          break;
+        } catch (err) {
+          if (sequence !== analysisSequence || !err.transient || attempt >= 2) throw err;
+          setHtmlUploadProgress(percent(received), 'upload.retrying', attempt + 1);
+          await sleep(700 * (attempt + 1));
+        }
       }
-      if (!res.ok) {
-        const err = await res.json().catch(() => null);
-        throw fail(apiErrorMessage(err && err.detail, 'err.network'));
-      }
-      setHtmlUploadProgress(Math.round(((index + 1) / total) * 100));
     }
-    setHtmlUploadProgress(0);
-    htmlUploadSession = { key, uploadId };
-    return uploadId;
+    return session.uploadId;
   }
+
+  htmlUploadRetry.addEventListener('click', () => {
+    if (htmlFile && !analysisPending && !buildInFlight) startHtmlAnalyze(htmlFile);
+  });
 
   async function startHtmlAnalyze(file) {
     const sequence = ++analysisSequence;
+    stopHtmlRequest();
     analysisPending = true;
     generateBtn.disabled = true;
+    workspace.classList.add('hidden');
+    setHtmlFileError('');
+    htmlDropzone.setAttribute('aria-busy', 'true');
+    htmlUploadProgress.classList.remove('hidden');
+    setHtmlUploadProgress(0);
     let data = null;
     let uploadFailure = null;
     try {
       const uploadId = await prepareHtmlUpload(file);
+      if (sequence !== analysisSequence) return;
       const form = new FormData();
       if (uploadId) form.append('upload_id', uploadId);
       else form.append('file', file, file.name);
-      const res = await fetch('/api/analyze/html', {
-        method: 'POST',
-        headers: apiUploadHeaders(),
-        body: form,
+      const analyzing = () => setHtmlUploadProgress(100, 'analysis.statusAnalyzing');
+      if (uploadId) analyzing();
+      data = await htmlRequest('/api/analyze/html', form, {
+        timeout: uploadId ? 30000 : 90000,
+        onProgress: ratio => ratio >= 1 ? analyzing() : setHtmlUploadProgress(Math.floor(ratio * 100)),
       });
-      if (res.ok) {
-        data = await res.json();
-      } else {
-        const err = await res.json().catch(() => null);
-        uploadFailure = htmlUploadFailure(err && err.detail, res.status);
-      }
     } catch (err) {
-      // A chunked upload that failed must say so; the old silent fall-through
-      // could only prefill a name from a file the server never received.
-      if (err && err.htmlUploadFailure) uploadFailure = err.htmlUploadFailure;
-      // Otherwise a network failure falls through to a local prefill.
+      uploadFailure = err.htmlUploadFailure || { message: t('err.network'), hint: false, retry: true };
     }
     if (sequence !== analysisSequence) return;
+    stopHtmlRequest();
     analysisPending = false;
     generateBtn.disabled = buildInFlight;
     if (uploadFailure) {
-      // Keep the file and say why in place — dropping it silently left the
-      // page looking exactly as it did before the upload (#327).
       setHtmlFileError(uploadFailure.message, { hint: uploadFailure.hint });
+      htmlUploadRetry.classList.toggle('hidden', !uploadFailure.retry);
+      if (uploadFailure.retry && htmlUploadSession) {
+        const confirmed = Math.floor(htmlUploadSession.received * 100 / file.size);
+        setHtmlUploadProgress(confirmed, 'upload.saved');
+        htmlUploadProgress.classList.remove('hidden');
+      } else {
+        setHtmlUploadProgress(0, 'mode.htmlHint');
+      }
       workspace.classList.add('hidden');
       return;
     }
-    if (!data) {
-      data = {
-        sourceType: 'html',
-        name: file.name.replace(/\.(html?|zip)$/i, ''),
-        color: '',
-        iconDataUrl: '',
-        fileCount: 0,
-        totalBytes: file.size,
-      };
-    }
+    setHtmlUploadProgress(100, 'analysis.statusDone');
     workspace.classList.remove('hidden');
     buildOutput.classList.add('hidden');
     resultPanel.classList.add('hidden');
@@ -3108,6 +3175,9 @@
       select.value = window.I18n.current;
       if (lastHistoryItems.length) renderHistory(lastHistoryItems);
       renderPendingBuilds();
+      if (htmlFile && htmlUploadProgress.dataset.status) {
+        setHtmlUploadProgress(htmlUploadProgress.value, htmlUploadProgress.dataset.status, htmlUploadProgress.dataset.attempt);
+      }
       if (buildInFlight) generateBtn.textContent = t('build.buttonBusy');
       renderResultVisibility();
       renderUpdateOutcome();
