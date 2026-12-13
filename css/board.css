@@ -255,3 +255,13 @@
   .board-reply { padding-inline: var(--space-3); }
   .board-image { max-width: 120px; max-height: 120px; }
 }
+.board-upload-notice { margin-top: var(--space-2); color: var(--ink-faint); font-size: var(--text-xs); }
+.board-image-status, .board-image-retry {
+  position: absolute; inset-inline-start: 4px; bottom: 4px;
+  border: 0; border-radius: var(--radius-sm); padding: 0 var(--space-1);
+  background: rgba(0, 0, 0, .76); color: white; line-height: 1.6;
+  font-size: var(--text-xs); font-variant-numeric: tabular-nums;
+}
+.board-preview[data-state="ready"] .board-image-status { background: #14744b; }
+.board-preview[data-state="failed"] .board-image-status { display: none; }
+.board-image-retry { inset-inline-end: 4px; min-height: 32px; cursor: pointer; }

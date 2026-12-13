@@ -209,9 +209,14 @@ window.WtaProfile = function ({ t, locale, relTime, languageLabel, escapeHtml, t
     page.setAttribute('aria-busy', 'true');
     const seq = ++profileLoadSeq;
     try {
-      const res = await fetch(mine ? '/api/me' : `/api/users/${encodeURIComponent(num)}`);
-      if (!res.ok) throw new Error('load failed');
-      const data = await res.json();
+      const initial = mine && initialFullProfile;
+      initialFullProfile = null;
+      let data = initial && await initial;
+      if (!data || !Array.isArray(data.apps)) {
+        const res = await fetch(mine ? '/api/me' : `/api/users/${encodeURIComponent(num)}`);
+        if (!res.ok) throw new Error('load failed');
+        data = await res.json();
+      }
       if (seq !== profileLoadSeq) return;
       if (mine && data.profile) {
         profileCacheWrite(data.profile);
@@ -236,7 +241,10 @@ window.WtaProfile = function ({ t, locale, relTime, languageLabel, escapeHtml, t
   const cachedProfile = profileCacheRead();
   if (cachedProfile) paintNavAvatar(cachedProfile);
   const prefetchedMe = takePrefetch('me');
-  (prefetchedMe || fetch('/api/me')).then((r) => (r.ok ? r.json() : null)).then((d) => {
+  const initialMe = (prefetchedMe || fetch('/api/me?summary=1')).then(r => r.ok ? r.json() : null).catch(() => null);
+  const query = new URLSearchParams(location.search);
+  let initialFullProfile = query.get('view') === 'profile' && !query.has('u') ? initialMe : null;
+  initialMe.then((d) => {
     if (d && d.profile) {
       profileCacheWrite(d.profile);
       paintNavAvatar(d.profile);

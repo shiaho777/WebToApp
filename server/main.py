@@ -897,6 +897,7 @@ def _purge_orphan_keystores() -> int:
 _disk_usage_cache: Dict[str, object] = {"at": 0.0, "bytes": 0}
 _disk_usage_lock = threading.Lock()
 _DISK_USAGE_TTL_SECONDS = 60
+_disk_check_lock = asyncio.Lock()
 
 
 def _generated_disk_bytes() -> int:
@@ -927,6 +928,11 @@ def _disk_budget_exceeded() -> bool:
     if budget_mb <= 0:
         return False
     return _generated_disk_bytes() > budget_mb * 1024 * 1024
+
+
+async def _upload_disk_full() -> bool:
+    async with _disk_check_lock:
+        return await asyncio.to_thread(_disk_budget_exceeded)
 
 
 def _app_dir_size(app_id: str) -> int:
@@ -1028,14 +1034,21 @@ def _purge_expired_generated_apps() -> int:
 
 
 async def _retention_loop() -> None:
+    next_sweep = time.monotonic() + APP_RETENTION_SWEEP_INTERVAL_SECONDS
     while True:
         try:
-            await asyncio.sleep(APP_RETENTION_SWEEP_INTERVAL_SECONDS)
-            await asyncio.to_thread(_purge_expired_generated_apps)
+            await asyncio.to_thread(community_store.purge_board_uploads, BOARD_IMG_DIR)
+        except Exception as exc:
+            log_event("board_sweep_failed", error=str(exc))
+        try:
+            if time.monotonic() >= next_sweep:
+                await asyncio.to_thread(_purge_expired_generated_apps)
+                next_sweep = time.monotonic() + APP_RETENTION_SWEEP_INTERVAL_SECONDS
         except asyncio.CancelledError:
             raise
         except Exception as exc:
             log_event("retention_sweep_failed", error=str(exc))
+        await asyncio.sleep(300)
 
 
 @app.on_event("startup")
@@ -1255,7 +1268,7 @@ async def start_html_upload(request: Request, body: HtmlUploadStartRequest):
     proxy's 100-second timeout."""
     if not await upload_chunk_rate_limiter.allow(_client_ip(request)):
         raise HTTPException(status_code=429, detail="提交太频繁，请稍后再试。")
-    if _disk_budget_exceeded():
+    if await _upload_disk_full():
         raise HTTPException(
             status_code=503,
             detail="存储空间紧张，HTML 上传暂停，请稍后再试。",
@@ -1324,7 +1337,7 @@ async def analyze_html_upload(
 ):
     if not await distill_rate_limiter.allow(_client_ip(request)):
         raise HTTPException(status_code=429, detail="提交太频繁，请稍后再试。")
-    if _disk_budget_exceeded():
+    if await _upload_disk_full():
         raise HTTPException(
             status_code=503,
             detail="存储空间紧张，HTML 上传暂停，请稍后再试。",
@@ -1394,7 +1407,7 @@ async def distill_html_app(
     target = app_id or name or (file.filename if file else upload_id)
     await _enforce_build_budgets(request, f"html:{target}")
     _require_pow(pow_challenge, pow_solution)
-    if _disk_budget_exceeded():
+    if await _upload_disk_full():
         raise HTTPException(
             status_code=503,
             detail="存储空间紧张，HTML 上传暂停，请稍后再试。",
@@ -1672,7 +1685,7 @@ async def popular_recipes():
 
 _STATS_CACHE_TTL_SECONDS = 30
 _stats_cache: Dict[str, object] = {"at": 0.0, "value": None}
-_stats_cache_lock = threading.Lock()
+_stats_cache_lock = asyncio.Lock()
 
 
 def _compute_homepage_stats() -> dict:
@@ -1690,16 +1703,15 @@ async def homepage_stats():
     # The homepage (and every prefetch) hits this; a full generated/ glob +
     # traffic aggregation per request is wasted work for counters that move
     # slowly. 30s staleness is invisible next to the live-counter UX.
-    now = time.time()
-    with _stats_cache_lock:
+    async with _stats_cache_lock:
+        now = time.time()
         cached = _stats_cache["value"]
         if cached is not None and now - float(_stats_cache["at"]) < _STATS_CACHE_TTL_SECONDS:
             return cached
-    value = await asyncio.to_thread(_compute_homepage_stats)
-    with _stats_cache_lock:
+        value = await asyncio.to_thread(_compute_homepage_stats)
         _stats_cache["at"] = time.time()
         _stats_cache["value"] = value
-    return value
+        return value
 
 
 @app.get("/api/history")
@@ -1910,9 +1922,11 @@ def _admin_authorized(request: Request) -> bool:
 
 
 @app.get("/api/me")
-def my_profile(request: Request):
+def my_profile(request: Request, summary: bool = False):
     fp = _require_fingerprint(request)
     profile = community_store.ensure_user(fp)
+    if summary:
+        return {"profile": profile}
     apps = history_store.list_history(fp, APPS_DIR)
     _decorate_ratings(apps)
     return {"profile": profile, "apps": apps}
@@ -2035,35 +2049,80 @@ BOARD_IMAGE_MAX_PIXELS = 40_000_000
 BOARD_IMAGE_SIDE = 2048
 
 
-def _normalize_board_image(raw: bytes) -> Optional[bytes]:
-    """Decode, strip EXIF/orientation, downscale and re-encode to WebP.
-    Returns None for anything that isn't a real, sane image."""
+_board_image_slots = asyncio.Semaphore(2)
+_board_upload_slots = asyncio.Semaphore(6)
+board_image_limiter = IPRateLimiter(max_requests=24, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
+
+
+def _normalize_board_image(raw: bytes) -> Optional[dict]:
     try:
-        Image.MAX_IMAGE_PIXELS = BOARD_IMAGE_MAX_PIXELS
         with Image.open(io.BytesIO(raw)) as probe:
+            if probe.format not in ("JPEG", "PNG", "WEBP") or probe.width * probe.height > BOARD_IMAGE_MAX_PIXELS:
+                return None
             probe.verify()
-        with Image.open(io.BytesIO(raw)) as im:
-            im = ImageOps.exif_transpose(im)
+        with Image.open(io.BytesIO(raw)) as source:
+            source.thumbnail((BOARD_IMAGE_SIDE, BOARD_IMAGE_SIDE), Image.LANCZOS)
+            im = ImageOps.exif_transpose(source)
             if im.mode not in ("RGB", "RGBA"):
-                im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
-            if max(im.size) > BOARD_IMAGE_SIDE:
-                ratio = BOARD_IMAGE_SIDE / max(im.size)
-                im = im.resize((max(1, int(im.width * ratio)), max(1, int(im.height * ratio))),
-                               Image.LANCZOS)
+                im = im.convert("RGBA" if "transparency" in im.info or "A" in im.getbands() else "RGB")
             out = io.BytesIO()
-            im.save(out, format="WEBP", quality=85, method=4)
-            return out.getvalue()
-    except Exception:  # noqa: BLE001 - any decode failure means "not an image"
+            im.save(out, format="WEBP", quality=85, method=3, exif=b"")
+            small = io.BytesIO()
+            if max(im.size) > 320:
+                im.thumbnail((320, 320), Image.LANCZOS)
+                im.save(small, format="WEBP", quality=78, method=2, exif=b"")
+            return {"ext": "webp", "data": out.getvalue(), "small": small.getvalue()}
+    except Exception:
         return None
 
 
-async def _read_board_images(files: List[UploadFile]) -> List[dict]:
-    """Read + validate + normalize uploaded images. Enforces per-file and
-    total 5MB caps and the count limit. Returns [{ext, data}]."""
-    files = [f for f in (files or []) if f is not None and f.filename]
-    if len(files) > BOARD_MAX_IMAGES:
+async def _prepare_board_image(raw):
+    async with _board_image_slots:
+        spec = await asyncio.to_thread(_normalize_board_image, raw)
+    if not spec:
+        raise HTTPException(422, "board.badImage")
+    return spec
+
+
+@app.post("/api/board/uploads")
+async def prepare_board_upload(request: Request, original_size: int):
+    fp = _require_fingerprint(request)
+    if not 0 < original_size <= BOARD_IMAGE_MAX_BYTES:
+        raise HTTPException(413, "board.imageTooLarge")
+    if not await board_image_limiter.allow(_client_ip(request)):
+        raise HTTPException(429, "board.tooFast")
+    if _board_upload_slots.locked():
+        raise HTTPException(503, "upload.busy")
+    async with _board_upload_slots:
+        if await _upload_disk_full():
+            raise HTTPException(503, "upload.busy")
+        raw = bytearray()
+        async for chunk in request.stream():
+            if len(raw) + len(chunk) > original_size:
+                raise HTTPException(413, "board.imageTooLarge")
+            raw.extend(chunk)
+        spec = await _prepare_board_image(raw)
+        try:
+            token = await asyncio.to_thread(community_store.stage_board_upload, BOARD_IMG_DIR, fp, original_size, spec)
+        except ValueError as exc:
+            raise HTTPException(503, str(exc)) from exc
+    return {"token": token, "ttl": CommunityStore.BOARD_UPLOAD_TTL}
+
+
+@app.delete("/api/board/uploads/{token}")
+async def discard_board_upload(token: str, request: Request):
+    fp = _require_fingerprint(request)
+    await asyncio.to_thread(community_store.discard_board_upload, BOARD_IMG_DIR, fp, token)
+    return {"ok": True}
+
+
+async def _publish_board(request, fp, body, images, tokens, tag=None, topic_id=None):
+    files = [f for f in images if f and f.filename]
+    if len(files) + len(tokens) > BOARD_MAX_IMAGES:
         raise HTTPException(422, "board.tooManyImages")
-    specs: List[dict] = []
+    if (files and tokens) or any(not re.fullmatch("[a-f0-9]{32}", t) for t in tokens):
+        raise HTTPException(422, "board.badImage")
+    specs = []
     total = 0
     for f in files:
         raw = await f.read(BOARD_IMAGE_MAX_BYTES + 1)
@@ -2072,22 +2131,23 @@ async def _read_board_images(files: List[UploadFile]) -> List[dict]:
         total += len(raw)
         if total > BOARD_IMAGE_MAX_BYTES:
             raise HTTPException(413, "board.imagesTooLarge")
-        webp = await asyncio.to_thread(_normalize_board_image, raw)
-        if not webp:
-            raise HTTPException(422, "board.badImage")
-        specs.append({"ext": "webp", "data": webp})
-    return specs
-
-
-def _write_board_image_files(specs: List[dict], descriptors: List[dict]) -> None:
-    for spec, desc in zip(specs, descriptors):
-        (BOARD_IMG_DIR / f"{desc['id']}.{spec['ext']}").write_bytes(spec["data"])
+        specs.append(await _prepare_board_image(raw))
+    try:
+        return await asyncio.to_thread(
+            community_store.publish_board, BOARD_IMG_DIR, fp, body, _admin_authorized(request),
+            tag, topic_id, tokens, specs, BOARD_IMAGE_MAX_BYTES,
+        )
+    except ValueError as exc:
+        code = str(exc)
+        status = {"topic_not_found": 404, "board.uploadExpired": 409, "board.imagesTooLarge": 413}
+        raise HTTPException(status.get(code, 422), code) from exc
 
 
 def _remove_board_image_files(names: List[str]) -> None:
     for name in names or []:
         try:
             (BOARD_IMG_DIR / name).unlink(missing_ok=True)
+            (BOARD_IMG_DIR / (Path(name).stem + ".small.webp")).unlink(missing_ok=True)
         except OSError:
             pass
 
@@ -2124,6 +2184,7 @@ async def create_board_topic(
     tag: str = Form(""),
     body: str = Form(""),
     images: List[UploadFile] = File(default=[]),
+    image_tokens: List[str] = Form(default=[]),
 ):
     fp = _require_fingerprint(request)
     await _enforce_board_post_limit(request, fp)
@@ -2135,18 +2196,7 @@ async def create_board_topic(
         raise HTTPException(422, "board.emptyBody")
     if len(body) > CommunityStore.MAX_BOARD_BODY_LEN:
         raise HTTPException(422, "board.bodyTooLong")
-    specs = await _read_board_images(images)
-    admin = _admin_authorized(request)
-    try:
-        topic = await asyncio.to_thread(
-            community_store.add_board_topic, fp, tag, body, admin)
-        descriptors = await asyncio.to_thread(
-            community_store.attach_board_images, specs, topic_id=topic["id"])
-        await asyncio.to_thread(_write_board_image_files, specs, descriptors)
-    except ValueError as exc:
-        raise HTTPException(422, str(exc))
-    topic = await asyncio.to_thread(
-        community_store.board_topic_by_id, topic["id"], fp)
+    topic = await _publish_board(request, fp, body, images, image_tokens, tag=tag)
     return {"topic": topic}
 
 
@@ -2156,6 +2206,7 @@ async def create_board_reply(
     request: Request,
     body: str = Form(""),
     images: List[UploadFile] = File(default=[]),
+    image_tokens: List[str] = Form(default=[]),
 ):
     fp = _require_fingerprint(request)
     await _enforce_board_post_limit(request, fp)
@@ -2164,19 +2215,7 @@ async def create_board_reply(
         raise HTTPException(422, "board.emptyBody")
     if len(body) > CommunityStore.MAX_BOARD_BODY_LEN:
         raise HTTPException(422, "board.bodyTooLong")
-    specs = await _read_board_images(images)
-    admin = _admin_authorized(request)
-    try:
-        reply = await asyncio.to_thread(
-            community_store.add_board_reply, topic_id, fp, body, admin)
-        descriptors = await asyncio.to_thread(
-            community_store.attach_board_images, specs, reply_id=reply["id"])
-        await asyncio.to_thread(_write_board_image_files, specs, descriptors)
-    except ValueError as exc:
-        code = str(exc)
-        raise HTTPException(404 if code == "topic_not_found" else 422, code)
-    reply = await asyncio.to_thread(
-        community_store.board_reply_by_id, reply["id"], fp)
+    reply = await _publish_board(request, fp, body, images, image_tokens, topic_id=topic_id)
     return {"reply": reply}
 
 
@@ -2222,7 +2261,7 @@ async def delete_board_reply(reply_id: int, request: Request):
 
 
 @app.get("/board/img/{filename}")
-def board_image(filename: str):
+def board_image(filename: str, thumb: bool = False):
     match = re.fullmatch(r"(\d+)\.(webp|png|jpg)", filename)
     if not match:
         raise HTTPException(404)
@@ -2230,6 +2269,10 @@ def board_image(filename: str):
     if not info or info["ext"] != match.group(2):
         raise HTTPException(404)
     path = BOARD_IMG_DIR / f"{info['id']}.{info['ext']}"
+    if thumb:
+        small = BOARD_IMG_DIR / f"{info['id']}.small.webp"
+        if small.is_file():
+            path = small
     if not path.exists():
         raise HTTPException(404)
     media = {"webp": "image/webp", "png": "image/png", "jpg": "image/jpeg"}[info["ext"]]

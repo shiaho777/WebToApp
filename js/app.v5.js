@@ -3192,7 +3192,13 @@
   const loadMarket = window.WtaMarket(pageServices);
   let statsLoaded = false;
   let cloudAvailable = false;
-  const cloudCapabilities = fetch('/api/cloud/capabilities').then(r=>r.json()).then(r=>{cloudAvailable=r.enabled;}).catch(()=>{});
+  let cloudCapabilities;
+  function loadCloudCapabilities() {
+    return cloudCapabilities ||= fetch('/api/cloud/capabilities').then(r => r.json()).then(data => {
+      cloudAvailable = !!data.enabled;
+      if (cloudAvailable && lastHistoryItems.length) renderHistory(lastHistoryItems);
+    }).catch(() => {});
+  }
   window.WtaPages.start((page, user) => {
     if (page === 'cloud') window.WtaCloud.start({
       token:id=>editTokens[id] || '', save:saveBuildEditToken, confirm:text=>ask(text,{danger:true}),
@@ -3210,7 +3216,7 @@
       statsLoaded = true;
       loadHomepageStats();
     }
-    if (page === 'history') cloudCapabilities.then(()=>loadHistory()).then(async items => {
+    if (page === 'history') Promise.all([loadHistory(), loadCloudCapabilities()]).then(async ([items]) => {
       const detached=document.getElementById('cloud-detached');
       detached.hidden=true;
       detached.replaceChildren();
