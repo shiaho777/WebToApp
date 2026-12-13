@@ -550,6 +550,7 @@ R('zh', {
     'board.retry': '重试',
     'board.loadMore': '加载更多',
     'board.admin': '管理员',
+    'board.like': '点赞',
     'board.reply': '回复',
     'board.replies': '条回复',
     'board.replyPlaceholder': '写下回复……',

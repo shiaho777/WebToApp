@@ -26,6 +26,15 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
   let reqSeq = 0;
   let pickedFiles = [];
 
+  function showComposer(open) {
+    composer.setAttribute('aria-expanded', String(open));
+    const update = () => form.classList.toggle('hidden', !open);
+    if (window.WtaMotion) window.WtaMotion.resize(form.parentElement, update);
+    else update();
+  }
+
+  composer.addEventListener('click', () => showComposer(form.classList.contains('hidden')));
+
   const TAG_HINT = {
     suggestion: 'board.tagHint.suggestion',
     question: 'board.tagHint.question',
@@ -34,7 +43,8 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
 
   form.querySelectorAll('input[name="board-tag"]').forEach((radio) => {
     radio.addEventListener('change', () => {
-      tagHint.textContent = t(TAG_HINT[radio.value] || 'board.tagHint.default');
+      tagHint.dataset.i18n = TAG_HINT[radio.value] || 'board.tagHint.default';
+      tagHint.textContent = t(tagHint.dataset.i18n);
     });
   });
 
@@ -82,7 +92,7 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
     const name = item.name || ('#' + item.user_num);
     const avatar = item.avatar_url
       ? `<img class="board-avatar" loading="lazy" src="${escapeHtml(item.avatar_url)}" alt="">`
-      : `<span class="board-avatar board-avatar-fallback" aria-hidden="true">${escapeHtml((name || '#').charAt(0).toUpperCase())}</span>`;
+      : `<span class="board-avatar board-avatar-fallback" aria-hidden="true">${escapeHtml(Array.from(name)[0].toUpperCase())}</span>`;
     const badge = item.is_admin ? `<span class="board-admin-badge">${escapeHtml(t('board.admin'))}</span>` : '';
     return `<a class="board-author" data-view-link href="/WebToApp/?u=${item.user_num}" data-board-user="${item.user_num}">${avatar}<span class="board-author-name">${escapeHtml(name)}</span></a>${badge}`;
   }
@@ -96,8 +106,9 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
 
   function likeHtml(item, type) {
     const cls = item.liked ? 'board-like liked' : 'board-like';
-    return `<button type="button" class="${cls}" data-board-like="${type}:${item.id}" aria-pressed="${item.liked ? 'true' : 'false'}">
+    return `<button type="button" class="${cls}" title="${escapeHtml(t('board.like'))}" data-board-like="${type}:${item.id}" aria-pressed="${item.liked ? 'true' : 'false'}">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="${item.liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+      <span class="sr-only">${escapeHtml(t('board.like'))}</span>
       <span class="board-like-count">${item.like_count || 0}</span></button>`;
   }
 
@@ -116,11 +127,13 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
     const del = topic.mine
       ? `<button type="button" class="board-del" data-board-del-topic="${topic.id}">${escapeHtml(t('board.delete'))}</button>` : '';
     const replies = (topic.replies || []).map(replyHtml).join('');
-    const replyToggle = `<button type="button" class="board-reply-toggle" data-board-reply-toggle="${topic.id}">${escapeHtml(t('board.reply'))}</button>`;
+    const replyToggle = `<button type="button" class="board-reply-toggle" data-board-reply-toggle="${topic.id}" aria-expanded="false" aria-controls="board-reply-${topic.id}">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H9l-6 4z"/></svg>
+      ${escapeHtml(t('board.reply'))}</button>`;
     return `<article class="board-topic" data-board-topic="${topic.id}">
       <div class="board-topic-head">
-        <span class="board-tag-chip tag-${escapeHtml(topic.tag)}">${escapeHtml(t('board.tag.' + topic.tag))}</span>
         ${authorHtml(topic)}
+        <span class="board-tag-chip tag-${escapeHtml(topic.tag)}">${escapeHtml(t('board.tag.' + topic.tag))}</span>
         <span class="board-when">${escapeHtml(relTime(topic.created_at))}</span>
         ${del}
       </div>
@@ -132,8 +145,8 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
         <span class="board-reply-count">${topic.reply_count || 0} ${escapeHtml(t('board.replies'))}</span>
       </div>
       <div class="board-replies">${replies}</div>
-      <form class="board-reply-form hidden" data-board-reply-form="${topic.id}">
-        <textarea class="board-reply-input" rows="2" maxlength="500" data-i18n-placeholder="board.replyPlaceholder" placeholder="${escapeHtml(t('board.replyPlaceholder'))}"></textarea>
+      <form id="board-reply-${topic.id}" class="board-reply-form hidden" data-board-reply-form="${topic.id}">
+        <textarea class="board-reply-input" aria-label="${escapeHtml(t('board.replyPlaceholder'))}" rows="2" maxlength="500" data-i18n-placeholder="board.replyPlaceholder" placeholder="${escapeHtml(t('board.replyPlaceholder'))}"></textarea>
         <button type="submit" class="btn-secondary board-reply-submit">${escapeHtml(t('board.sendReply'))}</button>
       </form>
     </article>`;
@@ -215,9 +228,10 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
       pickedFiles = [];
       renderPreviews();
       form.reset();
-      composer.open = false;
-      if (!page.hidden) composer.querySelector('summary').focus();
-      tagHint.textContent = t('board.tagHint.default');
+      showComposer(false);
+      if (!page.hidden) composer.focus();
+      tagHint.dataset.i18n = 'board.tagHint.default';
+      tagHint.textContent = t(tagHint.dataset.i18n);
       notify(t('board.posted'), 'success');
       items = [];
       await loadBoard(false);
@@ -270,8 +284,9 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
       const tid = replyToggle.dataset.boardReplyToggle;
       const rf = listEl.querySelector(`[data-board-reply-form="${tid}"]`);
       if (rf) {
-        rf.classList.toggle('hidden');
-        if (!rf.classList.contains('hidden')) rf.querySelector('textarea').focus();
+        const hidden = rf.classList.toggle('hidden');
+        replyToggle.setAttribute('aria-expanded', String(!hidden));
+        if (!hidden) rf.querySelector('textarea').focus();
       }
       return;
     }
@@ -344,6 +359,8 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
       if (res.ok) {
         input.value = '';
         rf.classList.add('hidden');
+        const toggle = rf.closest('.board-topic').querySelector('[data-board-reply-toggle]');
+        toggle.setAttribute('aria-expanded', 'false');
         await refreshTopic(tid);
       } else {
         const data = await res.json().catch(() => ({}));

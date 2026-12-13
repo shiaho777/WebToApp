@@ -528,6 +528,7 @@ R('de', {
     'board.retry': 'Erneut versuchen',
     'board.loadMore': 'Mehr laden',
     'board.admin': 'Admin',
+    'board.like': 'Gefällt mir',
     'board.reply': 'Antworten',
     'board.replies': 'Antworten',
     'board.replyPlaceholder': 'Antwort schreiben…',

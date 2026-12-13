@@ -550,6 +550,7 @@ R('en', {
     'board.retry': 'Retry',
     'board.loadMore': 'Load more',
     'board.admin': 'Admin',
+    'board.like': 'Like',
     'board.reply': 'Reply',
     'board.replies': 'replies',
     'board.replyPlaceholder': 'Write a reply…',

@@ -41,29 +41,35 @@ window.WtaProfile = function ({ t, locale, relTime, languageLabel, escapeHtml, t
     } catch (_e) {}
   }
 
+  profileBtnAvatar.addEventListener('error', () => {
+    profileBtnAvatar.classList.add('hidden');
+    profileBtnIcon.classList.remove('hidden');
+  });
+
   function paintNavAvatar(profile) {
     if (!profile) return;
     profileSelfNum = profile.user_num;
-    if (profile.avatar_url) {
-      profileBtnAvatar.src = profile.avatar_url;
-      profileBtnAvatar.classList.remove('hidden');
-      profileBtnIcon.classList.add('hidden');
-    }
+    profileBtnAvatar.classList.toggle('hidden', !profile.avatar_url);
+    profileBtnIcon.classList.toggle('hidden', !!profile.avatar_url);
+    if (profile.avatar_url) profileBtnAvatar.src = profile.avatar_url;
   }
 
   function profileShowMessage(msg) {
     profileMsg.textContent = msg || '';
   }
 
-  function profileSetAvatar(url, name, num) {
-    const has = !!url;
-    profileAvatarImg.classList.toggle('hidden', !has);
-    profileAvatarFallback.classList.toggle('hidden', has);
-    if (has) {
-      profileAvatarImg.src = url;
-    } else {
-      profileAvatarFallback.textContent = num ? `#${num}` : (name || '#').charAt(0).toUpperCase();
-    }
+  const anonymousIcon = profileAvatarFallback.querySelector('svg');
+  profileAvatarImg.addEventListener('error', () => {
+    profileAvatarImg.classList.add('hidden');
+    profileAvatarFallback.classList.remove('hidden');
+  });
+
+  function profileSetAvatar(url, name) {
+    const initial = Array.from((name || '').trim())[0];
+    profileAvatarFallback.replaceChildren(initial ? initial.toUpperCase() : anonymousIcon);
+    profileAvatarImg.classList.toggle('hidden', !url);
+    profileAvatarFallback.classList.toggle('hidden', !!url);
+    if (url) profileAvatarImg.src = url;
   }
 
   function profileHostOf(item) {
@@ -109,8 +115,13 @@ window.WtaProfile = function ({ t, locale, relTime, languageLabel, escapeHtml, t
       </div>`).join('');
   }
 
+  profileAppsEl.addEventListener('error', (event) => {
+    if (event.target.matches('.market-card-icon img')) event.target.hidden = true;
+  }, true);
+
   function profileRenderApps(apps, mine) {
     const list = profileSorted(apps);
+    profileAppsSort.classList.toggle('hidden', list.length < 2);
     profileAppsCount.textContent = list.length
       ? t('market.count', { n: list.length.toLocaleString(locale()) })
       : '';
@@ -119,11 +130,12 @@ window.WtaProfile = function ({ t, locale, relTime, languageLabel, escapeHtml, t
       return;
     }
     profileAppsEl.innerHTML = list.map((a) => {
-      const name = a.name || a.app_id;
+      const name = a.name || a.app_id || '?';
       const path = a.public_path || `/a/${a.app_id}`;
-      const icon = a.icon_url
+      const image = a.icon_url
         ? `<img src="${escapeHtml(a.icon_url)}" alt="" loading="lazy" decoding="async">`
-        : `<span class="market-card-letter" aria-hidden="true">${escapeHtml(String(name).charAt(0).toUpperCase())}</span>`;
+        : '';
+      const icon = `<span class="market-card-letter" aria-hidden="true">${escapeHtml(Array.from(String(name))[0].toUpperCase())}</span>${image}`;
       const ratingHtml = Number(a.rating_count || 0) > 0
         ? `<span class="market-card-rating"><span class="market-star">★</span>${Number(a.rating_avg).toFixed(1)}<span class="market-rating-cnt">(${Number(a.rating_count).toLocaleString(locale())})</span></span>`
         : `<span class="market-card-rating is-empty"><span class="market-star market-star-off">★</span><span class="market-rating-cnt">${escapeHtml(t('market.noRatings'))}</span></span>`;
@@ -175,7 +187,7 @@ window.WtaProfile = function ({ t, locale, relTime, languageLabel, escapeHtml, t
     profileJoinedEl.textContent = profile.created_at
       ? t('profile.joined', { d: new Date(profile.created_at).toLocaleDateString(locale()) })
       : '';
-    profileSetAvatar(profile.avatar_url, name, profile.user_num);
+    profileSetAvatar(profile.avatar_url, profile.name);
     profileVisBadge.textContent = t('profile.publicView');
     profileVisBadge.classList.toggle('hidden', mine);
     profileBioView.innerHTML = profile.bio_md ? window.wtaMd(profile.bio_md) : '';
@@ -241,6 +253,8 @@ window.WtaProfile = function ({ t, locale, relTime, languageLabel, escapeHtml, t
   profileEditCancel.addEventListener('click', () => {
     profileEditForm.classList.add('hidden');
     profileEditBtn.classList.remove('hidden');
+    profileShowMessage('');
+    profileEditBtn.focus();
   });
   profileEditForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -281,7 +295,7 @@ window.WtaProfile = function ({ t, locale, relTime, languageLabel, escapeHtml, t
       const data = await res.json();
       if (displayed?.mine) {
         displayed.profile.avatar_url = data.avatar_url;
-        profileSetAvatar(data.avatar_url, profileNameView.textContent, profileSelfNum);
+        profileSetAvatar(data.avatar_url, displayed.profile.name);
       }
       const merged = profileCacheRead() || { user_num: profileSelfNum };
       merged.avatar_url = data.avatar_url;

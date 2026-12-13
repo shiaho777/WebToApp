@@ -1386,6 +1386,8 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn('id="board-btn"', self.html)
         self.assertIn('id="board-page"', self.html)
         self.assertIn('id="board-form"', self.html)
+        self.assertIn('aria-controls="board-form"', self.html)
+        self.assertIn('data-i18n="board.close"', self.html)
         self.assertIn('data-board-filter="suggestion"', self.html)
         self.assertIn('data-board-filter="question"', self.html)
         self.assertIn('data-board-filter="help"', self.html)
@@ -1396,7 +1398,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
         board_keys = [
             "board.title", "board.tag.suggestion", "board.tag.question", "board.tag.help",
             "board.tagHint.suggestion", "board.tagHint.question", "board.tagHint.help",
-            "board.post", "board.reply", "board.delete", "board.confirmDeleteTopic",
+            "board.post", "board.like", "board.reply", "board.delete", "board.confirmDeleteTopic",
             "board.hourlyLimit", "board.imagesTooLarge", "board.admin", "board.loadMore",
         ]
         for lang in LANGS:
