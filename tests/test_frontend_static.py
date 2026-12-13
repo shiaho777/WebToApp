@@ -578,6 +578,12 @@ class FrontendBuildFlowTests(unittest.TestCase):
         "build.busy",
         "build.buttonBusy",
         "build.platformFailed",
+        "build.platformStatus",
+        "build.ready",
+        "build.pending",
+        "build.packing",
+        "build.checking",
+        "build.stopped",
         "build.step.queued",
         "build.step.icon",
         "build.step.shell",
@@ -599,6 +605,17 @@ class FrontendBuildFlowTests(unittest.TestCase):
     def test_live_region_is_separate_from_ticking_timer(self):
         self.assertIn('id="build-progress-live"', self.html)
         self.assertNotRegex(self.html, r'id="build-progress"[^>]*aria-live')
+
+    def test_build_and_result_share_one_platform_list(self):
+        output = self.html.split('id="build-output"', 1)[1].split("</section>", 1)[0]
+        self.assertIn('id="build-progress"', output)
+        self.assertIn('id="result-panel"', output)
+        self.assertEqual(output.count('class="platform-tag"'), 5)
+        self.assertEqual(output.count('id="platform-count"'), 1)
+        start = self.js.split("function startBuildProgress()", 1)[1].split("function finishBuildProgress()", 1)[0]
+        self.assertIn("lastPlatformStatus = {}", start)
+        self.assertIn("resultPanel.classList.add('hidden')", start)
+        self.assertIn("previewFrame.removeAttribute('src')", start)
 
     def test_inline_error_has_retry(self):
         self.assertIn('id="build-error"', self.html)
@@ -1379,8 +1396,8 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("promise.catch(function () {})", self.html)
 
     def test_streaming_assets_are_cache_busted(self):
-        self.assertIn("css/style.css?v=20261211-icons1", self.html)
-        self.assertIn("js/app.v5.js?v=20261213-config1", self.html)
+        self.assertIn("css/style.css?v=20261213-build1", self.html)
+        self.assertIn("js/app.v5.js?v=20261213-build1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

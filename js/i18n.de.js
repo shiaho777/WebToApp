@@ -451,6 +451,12 @@ R('de', {
 R('de', { 'market.loadFailed': 'Der Marktplatz konnte nicht geladen werden. Verbindung prüfen und erneut versuchen.', 'market.retry': 'Erneut versuchen' });
 R('de', { 'profile.saveFailed': 'Profil konnte nicht gespeichert werden. Verbindung prüfen und erneut versuchen.' });
 R('de', {
+    'build.platformStatus': 'Plattformstatus',
+    'build.ready': 'Bereit',
+    'build.pending': 'Ausstehend',
+    'build.checking': 'Wird geprüft',
+    'build.packing': 'Wird erstellt',
+    'build.stopped': 'Gestoppt',
     'build.title': 'Deine App wird erstellt',
     'build.failedTitle': 'Erstellung fehlgeschlagen',
     'build.retry': 'Erneut versuchen',

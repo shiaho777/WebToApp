@@ -451,6 +451,12 @@ R('fr', {
 R('fr', { 'market.loadFailed': 'Impossible de charger le catalogue. Vérifiez votre connexion et réessayez.', 'market.retry': 'Réessayer' });
 R('fr', { 'profile.saveFailed': 'Impossible d’enregistrer le profil. Vérifiez votre connexion et réessayez.' });
 R('fr', {
+    'build.platformStatus': 'État par plateforme',
+    'build.ready': 'Prêt',
+    'build.pending': 'En attente',
+    'build.checking': 'Vérification',
+    'build.packing': 'En cours',
+    'build.stopped': 'Arrêté',
     'build.title': 'Création de votre app',
     'build.failedTitle': 'Échec de la création',
     'build.retry': 'Réessayer',

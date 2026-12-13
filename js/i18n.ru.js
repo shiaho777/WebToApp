@@ -451,6 +451,12 @@ R('ru', {
 R('ru', { 'market.loadFailed': 'Не удалось загрузить каталог. Проверьте соединение и повторите попытку.', 'market.retry': 'Повторить' });
 R('ru', { 'profile.saveFailed': 'Не удалось сохранить профиль. Проверьте соединение и повторите попытку.' });
 R('ru', {
+    'build.platformStatus': 'Статус платформ',
+    'build.ready': 'Готово',
+    'build.pending': 'Ожидание',
+    'build.checking': 'Проверка',
+    'build.packing': 'Сборка',
+    'build.stopped': 'Остановлено',
     'build.title': 'Собираем ваше приложение',
     'build.failedTitle': 'Сборка не удалась',
     'build.retry': 'Повторить',
