@@ -201,6 +201,8 @@ R('ar', {
     'hero.startBtn': 'ابدأ الإنشاء',
     'hero.doneBtn': 'إنهاء الإنشاء',
     'stats.generated': 'تطبيق تم إنشاؤه',
+    'stats.downloads': 'التنزيلات',
+    'stats.views': 'مشاهدات الصفحة',
     'stats.platforms': 'منصة مدعومة',
     'stats.recipes': 'وصفات مشتركة',
 

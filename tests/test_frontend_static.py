@@ -22,6 +22,9 @@ NEW_KEYS = (
     "analysis.failed.hint",
     "market.loadFailed",
     "market.retry",
+    "stats.generated",
+    "stats.downloads",
+    "stats.views",
     "profile.saveFailed",
 )
 

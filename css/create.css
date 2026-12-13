@@ -9,7 +9,7 @@
 #hero {
   max-width: 1232px;
   margin-inline: auto;
-  padding-block: clamp(36px, 7vh, 88px) clamp(28px, 5vh, 56px);
+  padding-block: clamp(36px, 6vh, 72px) clamp(24px, 4vh, 48px);
 }
 
 .hero-center {
@@ -19,18 +19,33 @@
 }
 
 .hero-kicker {
-  margin-bottom: 14px;
-  color: var(--ink-faint);
-  font-size: var(--text-sm);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  color: var(--accent-text);
+  font-size: var(--text-xs);
+  font-weight: 500;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+
+.hero-kicker::before,
+.hero-kicker::after {
+  content: "";
+  width: var(--space-6);
+  height: 1px;
+  background: currentColor;
+  opacity: 0.4;
 }
 
 #hero h1 {
   font-family: var(--font-serif);
   font-weight: 400;
   font-size: clamp(2.6rem, 5.6vw, 4.4rem);
-  line-height: 1.06;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
   letter-spacing: 0;
 }
 
@@ -39,13 +54,13 @@
 }
 
 .hero-card {
-  margin-top: clamp(22px, 3.6vw, 40px);
-  padding: clamp(20px, 3vw, 32px);
+  margin-top: clamp(24px, 3vw, 32px);
+  padding: clamp(16px, 3vw, 32px);
   text-align: center;
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-xl);
-  box-shadow: 0 1px 2px rgba(var(--shadow-rgb), 0.04);
+  box-shadow: 0 2px 4px rgba(var(--shadow-rgb), 0.03), 0 16px 40px -24px rgba(var(--shadow-rgb), 0.18);
 }
 
 /* The URL row and the HTML dropzone keep their content start-aligned even
@@ -58,7 +73,9 @@
 
 .hero-card .url-input-wrap,
 .hero-card .html-input-wrap {
+  width: 100%;
   max-width: 40rem;
+  margin-top: 0;
   margin-inline: auto;
 }
 
@@ -66,61 +83,174 @@
   display: inline-flex;
   align-items: center;
   padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--line-strong);
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
   border-radius: 999px;
-  background: var(--paper-strong);
-  color: var(--ink-soft);
+  background: rgba(var(--accent-rgb), 0.07);
+  color: var(--accent-text);
   font-size: var(--text-sm);
 }
 
 .hero-intro {
   max-width: 42rem;
-  margin-top: 14px;
+  margin-top: var(--space-3);
   margin-inline: auto;
   color: var(--ink-soft);
   line-height: 1.6;
+  text-wrap: balance;
 }
 
 /* The base .hero-form is capped at 34rem and left-aligned; inside the card it
    is the centred column that holds the source toggle, the URL row and the
    dropzone (#353). */
 .hero-card .hero-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
   max-width: 40rem;
-  margin-top: 18px;
+  margin-top: var(--space-5);
   margin-inline: auto;
 }
 
-.hero-card .source-mode {
-  margin-bottom: 14px;
+.hero-card .source-mode,
+#workspace .visibility-toggle {
+  max-width: 100%;
+  justify-self: center;
+  margin-bottom: 0;
+  border-radius: var(--radius-lg);
+}
+
+#hero .mode-btn,
+#workspace .visibility-toggle .mode-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+#hero .mode-btn svg {
+  flex: none;
 }
 
 #hero .mode-btn.active,
 #workspace .visibility-toggle .mode-btn.active {
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-warm);
+  color: var(--on-accent);
   box-shadow: none;
 }
 
 #hero .mode-btn.active:hover,
 #workspace .visibility-toggle .mode-btn.active:hover {
-  background: var(--accent-warm);
-  color: #fff;
+  background: var(--accent-text);
+}
+
+.hero-card .url-input-wrap {
+  padding: var(--space-2);
+  background: var(--surface-strong);
+}
+
+#url-input {
+  padding: var(--space-3);
+}
+
+#distill-btn {
+  min-height: 48px;
+}
+
+[dir="rtl"] #distill-btn svg {
+  transform: scaleX(-1);
+}
+
+.html-dropzone {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  border-radius: var(--radius-xl);
+  border-color: var(--line-emphasis);
+}
+
+.html-dropzone svg {
+  grid-row: span 2;
+  align-self: center;
+  color: var(--accent-text);
+}
+
+#html-file-input:focus-visible + .html-dropzone {
+  outline: 2px solid var(--accent-warm);
+  outline-offset: 2px;
 }
 
 #hero .hero-stats {
-  display: flex;
-  justify-content: center;
-  gap: clamp(18px, 4vw, 48px);
-  margin-top: 24px;
-  padding-top: var(--space-4);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  max-width: 40rem;
+  margin: var(--space-5) auto 0;
+  padding-block: var(--space-4) 0;
   border-top: 1px solid var(--line);
   border-bottom: 0;
+}
+
+#hero .stat {
+  align-items: center;
+  flex-direction: column;
+  gap: var(--space-1);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+#hero .stat + .stat {
+  border-inline-start: 1px solid var(--line);
+}
+
+#hero .stat strong {
+  font-size: clamp(1rem, 4.8vw, 1.625rem);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+#hero .stat span {
+  padding-inline: var(--space-1);
+  hyphens: auto;
+  text-wrap: balance;
 }
 
 /* ——— Workspace: analysis left, configuration right ——— */
 
 #workspace .panel-head {
+  padding-block: var(--space-4);
+  background: rgba(var(--paper-strong-rgb), 0.6);
   border-bottom: 1px solid var(--line);
+}
+
+#analysis-panel .analysis-results {
+  gap: 0;
+}
+
+#analysis-panel .analysis-item {
+  padding-block: var(--space-3);
+}
+
+#analysis-panel .analysis-item .value.info {
+  color: var(--ink);
+}
+
+#config-panel .platform-panel {
+  padding-inline: 0;
+}
+
+#config-panel .platform-tab {
+  padding-inline: var(--space-2);
+  gap: var(--space-1);
+}
+
+#config-panel .feature-grid .feature-card {
+  margin-top: 0;
+}
+
+#generate-btn {
+  margin-top: var(--space-5);
 }
 
 #analysis-panel .platform-overview {
@@ -152,6 +282,7 @@
   display: grid;
   gap: var(--space-4);
   margin-top: var(--space-4);
+  margin-bottom: var(--space-4);
   padding-top: var(--space-4);
   border-top: 1px solid var(--line);
 }
@@ -170,5 +301,42 @@
 
 .visibility-toggle {
   align-self: flex-start;
-  margin-bottom: 0;
+}
+
+@media (max-width: 600px) {
+  #hero {
+    padding-block: var(--space-6) var(--space-4);
+  }
+
+  #hero, #workspace, #market-section {
+    padding-inline: var(--space-4);
+  }
+
+  #hero h1 {
+    font-size: clamp(2rem, 10vw, 2.8rem);
+  }
+
+  .hero-intro {
+    font-size: var(--text-md);
+  }
+
+  #hero .mode-btn,
+  #workspace .visibility-toggle .mode-btn {
+    min-height: 40px;
+    padding-inline: var(--space-3);
+  }
+
+  .hero-card .html-dropzone {
+    padding: var(--space-4);
+  }
+
+  #hero .stat span {
+    font-size: var(--text-xs);
+  }
+
+  #workspace .panel-head,
+  #workspace .panel-body,
+  #analysis-panel .platform-overview {
+    padding-inline: var(--space-4);
+  }
 }
