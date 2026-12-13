@@ -1299,6 +1299,17 @@ class HomeHistoryMarketRedesignTests(unittest.TestCase):
         self.assertIn('id="result-download"', self.html)
         self.assertIn('id="pending-builds"', self.html)
 
+    def test_config_controls_are_wired(self):
+        self.assertIn('id="page-content" data-motion-fold', self.html)
+        self.assertIn('aria-describedby="visibility-hint"', self.html)
+        self.assertIn("tagAdd.addEventListener('click', commitCustomTag)", self.js)
+        self.assertIn("event.isComposing", self.js)
+        self.assertIn("pageContent.open = !!(appDescInput.value || aboutTextInput.value || storedImgs.length)", self.js)
+        for lang in ("en", "zh", "ja", "ko", "ar", "ru", "es", "pt", "fr", "de"):
+            strings = _read(f"js/i18n.{lang}.js")
+            for key in ("config.pageContent", "config.publicHint", "config.privateHint", "config.addTag"):
+                self.assertIn(f"'{key}'", strings)
+
     def test_analysis_panel_is_always_open(self):
         self.assertIn('<div class="panel" id="analysis-panel">', self.html)
         self.assertNotIn('<details class="panel" id="analysis-panel"', self.html)
@@ -1369,7 +1380,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261211-icons1", self.html)
-        self.assertIn("js/app.v5.js?v=20261213-library1", self.html)
+        self.assertIn("js/app.v5.js?v=20261213-config1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
