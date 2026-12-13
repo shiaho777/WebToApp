@@ -528,6 +528,7 @@ R('ar', {
     'board.retry': 'إعادة المحاولة',
     'board.loadMore': 'تحميل المزيد',
     'board.admin': 'مسؤول',
+    'board.like': 'إعجاب',
     'board.reply': 'رد',
     'board.replies': 'ردود',
     'board.replyPlaceholder': 'اكتب رداً…',

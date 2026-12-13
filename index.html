@@ -52,13 +52,13 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="/css/style.css?v=20261211-icons1">
   <link rel="stylesheet" href="/css/library.css?v=20261213-library1">
-  <link rel="stylesheet" href="/css/workspace.css?v=20261213-library1">
-  <link rel="stylesheet" href="/css/board.css?v=20261206-scale1">
+  <link rel="stylesheet" href="/css/workspace.css?v=20261213-community1">
+  <link rel="stylesheet" href="/css/board.css?v=20261213-community1">
   <link rel="stylesheet" href="/css/theme.css?v=20261206-select1">
   <link rel="stylesheet" href="/css/create.css?v=20261213-polish1">
   <link rel="stylesheet" href="/css/motion.css?v=20261201-workspace">
-  <script src="/js/i18n.js?v=20261213-polish1"></script>
-  <script src="/js/i18n.en.js?v=20261211-icons1"></script>
+  <script src="/js/i18n.js?v=20261213-community1"></script>
+  <script src="/js/i18n.en.js?v=20261213-community1"></script>
 </head>
 <body>
   <header id="nav">
@@ -705,48 +705,49 @@
   <section id="profile-page" class="community-page" data-screen="profile" hidden>
     <div class="profile-card">
       <h1 class="page-heading" data-i18n="profile.title">Profile</h1>
-      <div class="profile-head">
-        <div class="profile-avatar-wrap">
-          <img id="profile-avatar" class="profile-avatar hidden" alt="">
-          <span id="profile-avatar-fallback" class="profile-avatar profile-avatar-fallback" aria-hidden="true"></span>
-          <button id="avatar-upload-btn" class="avatar-upload-btn hidden" type="button" data-i18n="profile.uploadAvatar">Change</button>
-          <input id="avatar-file" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp">
-        </div>
-        <div class="profile-id-block">
-          <div class="profile-name-row">
-            <span id="profile-name-view" class="profile-name-view"></span>
-            <span id="profile-num" class="profile-num"></span>
-            <span id="profile-vis-badge" class="profile-vis-badge hidden"></span>
+      <div class="profile-overview">
+        <div class="profile-head">
+          <div class="profile-avatar-wrap">
+            <img id="profile-avatar" class="profile-avatar hidden" alt="">
+            <span id="profile-avatar-fallback" class="profile-avatar profile-avatar-fallback" aria-hidden="true"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></span>
+            <button id="avatar-upload-btn" class="avatar-upload-btn hidden" type="button" data-i18n-aria-label="profile.uploadAvatar" data-i18n-title="profile.uploadAvatar" aria-label="Change avatar" title="Change avatar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+            <input id="avatar-file" hidden type="file" accept="image/png,image/jpeg,image/webp">
           </div>
-          <div id="profile-joined" class="profile-joined"></div>
+          <div class="profile-id-block">
+            <div class="profile-name-row">
+              <span id="profile-name-view" class="profile-name-view"></span>
+              <span id="profile-num" class="profile-num"></span>
+              <span id="profile-vis-badge" class="profile-vis-badge hidden"></span>
+            </div>
+            <div id="profile-joined" class="profile-joined"></div>
+          </div>
           <div class="profile-actions">
-            <button id="profile-copy-link" class="profile-action" type="button" data-i18n="history.copyLink">Copy link</button>
-            <button id="profile-edit-btn" class="profile-action hidden" type="button" data-i18n="profile.edit">Edit profile</button>
+            <button id="profile-copy-link" class="profile-action" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 15 6-6M10 6l2-2a5.66 5.66 0 0 1 8 8l-2 2M14 18l-2 2a5.66 5.66 0 0 1-8-8l2-2"/></svg><span data-i18n="history.copyLink">Copy link</span></button>
+            <button id="profile-edit-btn" class="profile-action hidden" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1L21 7a2.8 2.8 0 0 0-4-4L5 15z"/></svg><span data-i18n="profile.edit">Edit profile</span></button>
           </div>
         </div>
+        <div id="profile-bio-view" class="profile-bio"></div>
+        <form id="profile-edit" class="profile-edit hidden">
+          <label class="profile-field">
+            <span data-i18n="profile.name">Display name</span>
+            <input id="profile-name-input" type="text" maxlength="20" data-i18n-placeholder="profile.nameHint" placeholder="2-20 chars, letters/数字/_-">
+          </label>
+          <label class="profile-field">
+            <span data-i18n="profile.bio">Bio (Markdown supported)</span>
+            <textarea id="profile-bio-input" rows="4" maxlength="2000" data-i18n-placeholder="profile.bioHint" placeholder="Tell people who you are…"></textarea>
+          </label>
+          <div class="profile-edit-actions">
+            <button type="submit" class="profile-save" data-i18n="profile.save">Save</button>
+            <button type="button" id="profile-edit-cancel" class="profile-cancel" data-i18n="profile.cancel">Cancel</button>
+          </div>
+        </form>
+        <dl id="profile-stats" class="profile-stats"></dl>
       </div>
-      <div id="profile-bio-view" class="profile-bio"></div>
-      <dl id="profile-stats" class="profile-stats"></dl>
       <p id="profile-msg" class="profile-msg" role="status"></p>
       <button type="button" class="btn-secondary" id="profile-retry" data-i18n="market.retry">Retry</button>
 
-      <form id="profile-edit" class="profile-edit hidden">
-        <label class="profile-field">
-          <span data-i18n="profile.name">Display name</span>
-          <input id="profile-name-input" type="text" maxlength="20" data-i18n-placeholder="profile.nameHint" placeholder="2-20 chars, letters/数字/_-">
-        </label>
-        <label class="profile-field">
-          <span data-i18n="profile.bio">Bio (Markdown supported)</span>
-          <textarea id="profile-bio-input" rows="4" maxlength="2000" data-i18n-placeholder="profile.bioHint" placeholder="Tell people who you are…"></textarea>
-        </label>
-        <div class="profile-edit-actions">
-          <button type="submit" class="profile-save" data-i18n="profile.save">Save</button>
-          <button type="button" id="profile-edit-cancel" class="profile-cancel" data-i18n="profile.cancel">Cancel</button>
-        </div>
-      </form>
-
       <div class="profile-apps-head">
-        <div class="section-label" id="profile-apps-label" data-i18n="profile.appsLabel">Apps</div>
+        <h2 id="profile-apps-label" data-i18n="profile.appsLabel">Apps</h2>
         <span id="profile-apps-count" class="profile-apps-count"></span>
         <select id="profile-apps-sort" class="tool-select" data-i18n-aria-label="market.sortLabel" aria-label="Sort">
           <option value="newest" data-i18n="market.sortNewest" selected>Newest</option>
@@ -761,34 +762,39 @@
   <!-- ===== FEEDBACK BOARD (#248) ===== -->
   <section id="board-page" class="community-page" data-screen="board" hidden aria-labelledby="board-title">
     <div class="board-card">
-      <div class="board-head">
-        <h1 id="board-title" class="board-title" data-i18n="board.title">Feedback board</h1>
-      </div>
-      <p class="board-intro" data-i18n="board.intro">Suggestions, questions and help requests — no account needed. Admins read and reply here.</p>
+      <div class="board-composer">
+        <div class="board-head">
+          <h1 id="board-title" class="board-title" data-i18n="board.title">Feedback board</h1>
+          <button id="board-composer" type="button" aria-expanded="false" aria-controls="board-form">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+            <span data-i18n="board.compose">New post</span>
+            <span data-i18n="board.close">Close</span>
+          </button>
+        </div>
+        <p class="board-intro" data-i18n="board.intro">Suggestions, questions and help requests — no account needed. Admins read and reply here.</p>
 
-      <details id="board-composer" class="board-composer" data-motion-fold>
-        <summary data-i18n="board.compose">New post</summary>
-        <form id="board-form" class="board-form">
-        <div class="board-tags" role="radiogroup" data-i18n-aria-label="board.tagLabel" aria-label="Choose a tag">
-          <label class="board-tag"><input type="radio" name="board-tag" value="suggestion"><span data-i18n="board.tag.suggestion">Suggestion</span></label>
-          <label class="board-tag"><input type="radio" name="board-tag" value="question"><span data-i18n="board.tag.question">Question</span></label>
-          <label class="board-tag"><input type="radio" name="board-tag" value="help"><span data-i18n="board.tag.help">Help</span></label>
-        </div>
-        <p id="board-tag-hint" class="board-tag-hint" data-i18n="board.tagHint.default">Pick a tag so the right people see your post.</p>
-        <textarea id="board-body" class="board-body" rows="3" maxlength="500" data-i18n-placeholder="board.bodyPlaceholder" placeholder="Share your idea, question or request… (max 500 chars)"></textarea>
-        <div class="board-form-foot">
-          <span id="board-count" class="board-count">0 / 500</span>
-          <label class="board-img-btn">
-            <input id="board-images" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp" multiple>
-            <span data-i18n="board.addImages">Add images</span>
-          </label>
-          <button type="submit" id="board-submit" class="btn-primary board-submit" data-i18n="board.post">Post</button>
-        </div>
-        <div id="board-previews" class="board-previews"></div>
-        <p class="board-rules" data-i18n="board.rules">Up to 3 posts per hour · 500 chars · images ≤5MB total</p>
-        <p id="board-form-msg" class="board-form-msg" role="status"></p>
+        <form id="board-form" class="board-form hidden">
+          <div class="board-tags" role="radiogroup" data-i18n-aria-label="board.tagLabel" aria-label="Choose a tag">
+            <label class="board-tag"><input type="radio" name="board-tag" value="suggestion"><span data-i18n="board.tag.suggestion">Suggestion</span></label>
+            <label class="board-tag"><input type="radio" name="board-tag" value="question"><span data-i18n="board.tag.question">Question</span></label>
+            <label class="board-tag"><input type="radio" name="board-tag" value="help"><span data-i18n="board.tag.help">Help</span></label>
+          </div>
+          <p id="board-tag-hint" class="board-tag-hint" data-i18n="board.tagHint.default">Pick a tag so the right people see your post.</p>
+          <textarea id="board-body" class="board-body" data-i18n-aria-label="board.bodyPlaceholder" aria-label="Post body" aria-describedby="board-count" rows="3" maxlength="500" data-i18n-placeholder="board.bodyPlaceholder" placeholder="Share your idea, question or request… (max 500 chars)"></textarea>
+          <div class="board-form-foot">
+            <span id="board-count" class="board-count">0 / 500</span>
+            <label class="board-img-btn">
+              <input id="board-images" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              <span data-i18n="board.addImages">Add images</span>
+            </label>
+            <button type="submit" id="board-submit" class="btn-primary board-submit" data-i18n="board.post">Post</button>
+          </div>
+          <div id="board-previews" class="board-previews"></div>
+          <p class="board-rules" data-i18n="board.rules">Up to 3 posts per hour · 500 chars · images ≤5MB total</p>
+          <p id="board-form-msg" class="board-form-msg" role="status"></p>
         </form>
-      </details>
+      </div>
 
       <div class="board-filters" role="group" data-i18n-aria-label="board.filterLabel" aria-label="Filter by tag">
         <button type="button" class="board-filter active" data-board-filter="" aria-pressed="true" data-i18n="board.filter.all">All</button>
@@ -816,9 +822,9 @@
   <script src="/js/mdmini.js?v=20261013-ads1"></script>
   <script src="/js/pow.js?v=20261206-net1"></script>
   <script src="/js/pages.js?v=20261201-home-market"></script>
-  <script src="/js/profile.js?v=20261206-profile1"></script>
+  <script src="/js/profile.js?v=20261213-community1"></script>
   <script src="/js/market.js?v=20261213-library1"></script>
-  <script src="/js/board.js?v=20261201-workspace"></script>
+  <script src="/js/board.js?v=20261213-community1"></script>
   <link rel="stylesheet" href="/css/cloud.css?v=20261206-scale1">
   <script src="/js/cloud.js?v=20261201-console"></script>
   <script src="/js/app.v5.js?v=20261213-library1"></script>

@@ -528,6 +528,7 @@ R('ja', {
     'board.retry': '再試行',
     'board.loadMore': 'もっと見る',
     'board.admin': '管理者',
+    'board.like': 'いいね',
     'board.reply': '返信',
     'board.replies': '件の返信',
     'board.replyPlaceholder': '返信を書く…',

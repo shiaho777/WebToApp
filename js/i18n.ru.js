@@ -528,6 +528,7 @@ R('ru', {
     'board.retry': 'Повторить',
     'board.loadMore': 'Загрузить ещё',
     'board.admin': 'Админ',
+    'board.like': 'Нравится',
     'board.reply': 'Ответить',
     'board.replies': 'ответов',
     'board.replyPlaceholder': 'Напишите ответ…',

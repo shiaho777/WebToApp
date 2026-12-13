@@ -533,6 +533,7 @@ R('ko', {
     'board.retry': '다시 시도',
     'board.loadMore': '더 보기',
     'board.admin': '관리자',
+    'board.like': '좋아요',
     'board.reply': '답글',
     'board.replies': '개의 답글',
     'board.replyPlaceholder': '답글 작성…',
