@@ -80,6 +80,27 @@
   transition: border-color var(--transition), color var(--transition);
 }
 .board-img-btn:hover { border-color: var(--line-strong); color: var(--ink); }
+.board-drop-hint { display: none; }
+@media (any-pointer: fine) and (min-width: 760px) {
+  .board-drop-hint {
+    display: block;
+    flex: 1 1 96px;
+    font-size: var(--text-sm);
+    color: var(--ink-faint);
+  }
+}
+
+:is(.board-form, .board-reply-form).is-dragging {
+  outline: 2px dashed var(--accent);
+  outline-offset: 4px;
+  background: rgba(var(--accent-rgb), 0.07);
+}
+.board-reply-form.is-dragging { border-radius: var(--radius-md); }
+.is-dragging :is(.board-body, .board-reply-input, .board-img-btn) {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.09);
+}
+.is-dragging :is(.board-drop-hint, .board-img-btn) { color: var(--accent-text); }
 .board-image-count { color: var(--ink-faint); font-size: var(--text-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .board-submit { width: auto; min-height: 40px; margin-inline-start: auto; font-size: var(--text-md); }
 .board-previews:not(:empty) { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: 10px; }

@@ -550,6 +550,7 @@ R('en', {
     'board.tagHint.help': 'Account or app help — e.g. recover an account or appeal a takedown. Admins reply here.',
     'board.bodyPlaceholder': 'Share your idea, question or request… (max 500 chars)',
     'board.addImages': 'Add images',
+    'board.dropImages': 'Or drop images here',
     'board.post': 'Post',
     'board.rules': 'Up to 3 posts per hour · 500 chars · images ≤5MB total',
     'board.filterLabel': 'Filter by tag',
