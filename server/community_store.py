@@ -12,9 +12,12 @@ independent of the history store's schema.
 """
 
 import json
+import os
 import re
 import sqlite3
 import threading
+import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
@@ -101,6 +104,13 @@ class CommunityStore:
                     created_at TEXT NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS idx_board_replies_topic ON board_replies(topic_id, id);
+                CREATE TABLE IF NOT EXISTS board_uploads (
+                    token TEXT PRIMARY KEY,
+                    fp TEXT NOT NULL,
+                    original_size INTEGER NOT NULL,
+                    stored INTEGER NOT NULL,
+                    expires REAL NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS board_images (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     topic_id INTEGER,
@@ -451,6 +461,110 @@ class CommunityStore:
     MAX_BOARD_BODY_LEN = 500
     MAX_BOARD_IMAGES = 6
 
+    BOARD_UPLOAD_TTL = 20 * 60
+    BOARD_UPLOAD_CAP = 96 * 1024 * 1024
+    BOARD_UPLOADS_PER_DEVICE = 12
+
+    @staticmethod
+    def _remove_pending(root, token):
+        for suffix in (".webp", ".small.webp"):
+            try:
+                (root / ".pending" / (token + suffix)).unlink(missing_ok=True)
+            except OSError:
+                pass
+
+    def purge_board_uploads(self, root, now=None):
+        now = time.time() if now is None else now
+        with self._lock, self._conn:
+            self._conn.execute("BEGIN IMMEDIATE")
+            self._conn.execute("DELETE FROM board_uploads WHERE expires <= ?", (now,))
+            live = {row[0] for row in self._conn.execute("SELECT token FROM board_uploads")}
+            for path in (root / ".pending").glob("*.webp"):
+                if path.name.split(".")[0] not in live:
+                    path.unlink(missing_ok=True)
+
+    def stage_board_upload(self, root, fp, original_size, image):
+        token = uuid.uuid4().hex
+        stored = len(image["data"]) + len(image["small"])
+        expires = time.time() + self.BOARD_UPLOAD_TTL
+        pending = root / ".pending"
+        pending.mkdir(exist_ok=True)
+        try:
+            with self._lock, self._conn:
+                self._conn.execute("BEGIN IMMEDIATE")
+                count, used, mine = self._conn.execute(
+                    "SELECT COUNT(*), COALESCE(SUM(stored),0), COALESCE(SUM(fp=?),0) FROM board_uploads",
+                    (fp,),
+                ).fetchone()
+                if count >= 256 or used + stored > self.BOARD_UPLOAD_CAP or mine >= self.BOARD_UPLOADS_PER_DEVICE:
+                    raise ValueError("upload.busy")
+                (pending / f"{token}.webp").write_bytes(image["data"])
+                if image["small"]:
+                    (pending / f"{token}.small.webp").write_bytes(image["small"])
+                self._conn.execute(
+                    "INSERT INTO board_uploads(token,fp,original_size,stored,expires) VALUES (?,?,?,?,?)",
+                    (token, fp, original_size, stored, expires),
+                )
+        except Exception:
+            self._remove_pending(root, token)
+            raise
+        return token
+
+    def discard_board_upload(self, root, fp, token):
+        with self._lock:
+            removed = self._conn.execute("DELETE FROM board_uploads WHERE fp=? AND token=?", (fp, token))
+            if removed.rowcount:
+                self._remove_pending(root, token)
+
+    def publish_board(self, root, fp, body, admin, tag, topic_id, tokens, images, max_bytes):
+        if len(tokens) + len(images) > self.MAX_BOARD_IMAGES:
+            raise ValueError("board.tooManyImages")
+        if len(set(tokens)) != len(tokens) or (tokens and images):
+            raise ValueError("board.badImage")
+        written = []
+        with self._lock:
+            try:
+                with self._conn:
+                    self._conn.execute("BEGIN IMMEDIATE")
+                    total = 0
+                    for token in tokens:
+                        row = self._conn.execute(
+                            "SELECT original_size FROM board_uploads WHERE token=? AND fp=? AND expires>?",
+                            (token, fp, time.time()),
+                        ).fetchone()
+                        if not row or not (root / ".pending" / f"{token}.webp").is_file():
+                            raise ValueError("board.uploadExpired")
+                        total += row["original_size"]
+                    if total > max_bytes:
+                        raise ValueError("board.imagesTooLarge")
+                    if topic_id is None:
+                        item = self.add_board_topic(fp, tag, body, admin)
+                        parent = {"topic_id": item["id"]}
+                    else:
+                        item = self.add_board_reply(topic_id, fp, body, admin)
+                        parent = {"reply_id": item["id"]}
+                    specs = [{"ext": "webp"} for _ in tokens] or images
+                    item["images"] = self.attach_board_images(specs, **parent)
+                    for i, desc in enumerate(item["images"]):
+                        for key, suffix in (("data", ".webp"), ("small", ".small.webp")):
+                            dest = root / f"{desc['id']}{suffix}"
+                            written.append(dest)
+                            dest.unlink(missing_ok=True)
+                            if tokens:
+                                src = root / ".pending" / (tokens[i] + suffix)
+                                if key == "data" or src.exists():
+                                    os.link(src, dest)
+                            elif images[i][key]:
+                                dest.write_bytes(images[i][key])
+                    self._conn.executemany("DELETE FROM board_uploads WHERE token=?", [(t,) for t in tokens])
+            except Exception:
+                for path in written:
+                    path.unlink(missing_ok=True)
+                raise
+        for token in tokens:
+            self._remove_pending(root, token)
+        return item
+
     def _board_author(self, row, viewer_fp: Optional[str]) -> dict:
         return {
             "user_num": row["user_num"],
@@ -589,6 +703,34 @@ class CommunityStore:
             item["reply_count"] = len(item["replies"])
             return item
 
+    def _board_page_rows(self, rows, kind, viewer_fp):
+        fields = ("id", "tag" if kind == "topic" else "topic_id", "body", "created_at")
+        items = {}
+        for row in rows:
+            item = {field: row[field] for field in fields}
+            item.update(self._board_author(row, viewer_fp))
+            item.update(images=[], like_count=0, liked=False)
+            items[row["id"]] = item
+        ids = list(items)
+        column = "topic_id" if kind == "topic" else "reply_id"
+        for start in range(0, len(ids), 500):
+            batch = ids[start:start + 500]
+            slots = ",".join("?" * len(batch))
+            for image in self._conn.execute(
+                f"SELECT id, ext, {column} AS parent FROM board_images WHERE {column} IN ({slots}) ORDER BY id",
+                batch,
+            ):
+                items[image["parent"]]["images"].append({
+                    "id": image["id"], "url": f"/board/img/{image['id']}.{image['ext']}",
+                })
+            for like in self._conn.execute(
+                f"""SELECT target_id, COUNT(*) AS n, MAX(fp=?) AS mine FROM board_likes
+                    WHERE target_type=? AND target_id IN ({slots}) GROUP BY target_id""",
+                [viewer_fp, kind, *batch],
+            ):
+                items[like["target_id"]].update(like_count=like["n"], liked=bool(like["mine"]))
+        return list(items.values())
+
     def list_board_topics(self, tag: Optional[str] = None, limit: int = 20, offset: int = 0,
                           viewer_fp: Optional[str] = None) -> dict:
         limit = max(1, min(50, int(limit or 20)))
@@ -614,21 +756,7 @@ class CommunityStore:
                 ).fetchall()
             has_more = len(rows) > limit
             rows = rows[:limit]
-            items = []
-            for row in rows:
-                item = {
-                    "id": row["id"],
-                    "tag": row["tag"],
-                    "body": row["body"],
-                    "created_at": row["created_at"],
-                    "images": self._board_images_locked(row["id"], None),
-                }
-                item.update(self._board_author(row, viewer_fp))
-                item.update(self._board_like_info_locked("topic", row["id"], viewer_fp))
-                items.append(item)
-            # The list used to ship reply_count with no replies, so the board
-            # showed "1 reply" above an empty thread and replies were unreadable
-            # (#317). One query for the whole page keeps that from going N+1.
+            items = self._board_page_rows(rows, "topic", viewer_fp)
             replies_by_topic = {}
             if items:
                 placeholders = ",".join("?" * len(items))
@@ -638,9 +766,8 @@ class CommunityStore:
                         WHERE r.topic_id IN ({placeholders}) ORDER BY r.id""",
                     [item["id"] for item in items],
                 ).fetchall()
-                for reply_row in reply_rows:
-                    replies_by_topic.setdefault(reply_row["topic_id"], []).append(
-                        self._board_reply_row_to_dict(reply_row, viewer_fp))
+                for reply in self._board_page_rows(reply_rows, "reply", viewer_fp):
+                    replies_by_topic.setdefault(reply["topic_id"], []).append(reply)
             for item in items:
                 item["replies"] = replies_by_topic.get(item["id"], [])
                 item["reply_count"] = len(item["replies"])

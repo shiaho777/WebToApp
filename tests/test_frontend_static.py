@@ -1407,7 +1407,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261213-build1", self.html)
-        self.assertIn("js/app.v5.js?v=20261213-upload1", self.html)
+        self.assertIn("js/app.v5.js?v=20261213-perf1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
@@ -1425,8 +1425,8 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn('accept="image/png,image/jpeg,image/webp" multiple', self.html)
         for target in ("form", "rf"):
             self.assertIn(f"setupImages({target})", board)
-            self.assertIn(f"boardData({target}, body)", board)
-        self.assertIn("fd.append('images', file, file.name)", board)
+            self.assertIn(f"submitBoard({target}, body", board)
+        self.assertIn("fd.append('image_tokens', entry.token)", board)
         self.assertIn("imagesHtml(reply.images)", board)
 
     def test_feedback_file_drops_share_picker_validation(self):
@@ -1454,6 +1454,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
             "board.title", "board.tag.suggestion", "board.tag.question", "board.tag.help",
             "board.tagHint.suggestion", "board.tagHint.question", "board.tagHint.help",
             "board.post", "board.like", "board.reply", "board.delete", "board.confirmDeleteTopic",
+            "board.waiting", "board.sending", "board.uploadNotice", "board.uploadExpired",
             "board.hourlyLimit", "board.imagesTooLarge", "board.admin", "board.loadMore", "board.dropImages",
         ]
         for lang in LANGS:

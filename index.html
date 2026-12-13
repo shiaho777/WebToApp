@@ -39,7 +39,8 @@
       window.__wtaPrefetch = {
         stats: view === 'create' && optional(fetch('/api/stats')),
         history: view === 'history' && optional(fetch('/api/history', { headers: { 'X-Device-Fingerprint': fp } })),
-        me: optional(fetch('/api/me')),
+        me: optional(fetch(view === 'profile' && !query.has('u') ? '/api/me' : '/api/me?summary=1')),
+        board: view === 'board' && optional(fetch('/api/board/topics?limit=20&offset=0')),
         market: (view === 'create' || view === 'market') && !['tag', 'search', 'language', 'sort'].some(function (key) { return query.has(key); }) && optional(fetch('/api/market?sort=newest&limit=24&offset=0'))
       };
     } catch (_err) { /* prefetch is optional */ }
@@ -53,12 +54,12 @@
   <link rel="stylesheet" href="/css/style.css?v=20261213-build1">
   <link rel="stylesheet" href="/css/library.css?v=20261213-library1">
   <link rel="stylesheet" href="/css/workspace.css?v=20261213-community1">
-  <link rel="stylesheet" href="/css/board.css?v=20261213-drop1">
+  <link rel="stylesheet" href="/css/board.css?v=20261213-perf1">
   <link rel="stylesheet" href="/css/theme.css?v=20261206-select1">
   <link rel="stylesheet" href="/css/create.css?v=20261213-upload1">
   <link rel="stylesheet" href="/css/motion.css?v=20261201-workspace">
-  <script src="/js/i18n.js?v=20261213-upload1"></script>
-  <script src="/js/i18n.en.js?v=20261213-upload1"></script>
+  <script src="/js/i18n.js?v=20261213-perf1"></script>
+  <script src="/js/i18n.en.js?v=20261213-perf1"></script>
 </head>
 <body>
   <header id="nav">
@@ -858,12 +859,12 @@
   <script src="/js/mdmini.js?v=20261013-ads1"></script>
   <script src="/js/pow.js?v=20261206-net1"></script>
   <script src="/js/pages.js?v=20261201-home-market"></script>
-  <script src="/js/profile.js?v=20261213-community1"></script>
+  <script src="/js/profile.js?v=20261213-perf1"></script>
   <script src="/js/market.js?v=20261213-library1"></script>
-  <script src="/js/board.js?v=20261213-drop1"></script>
+  <script src="/js/board.js?v=20261213-perf1"></script>
   <link rel="stylesheet" href="/css/cloud.css?v=20261206-scale1">
   <script src="/js/cloud.js?v=20261201-console"></script>
-  <script src="/js/app.v5.js?v=20261213-upload1"></script>
+  <script src="/js/app.v5.js?v=20261213-perf1"></script>
   <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {

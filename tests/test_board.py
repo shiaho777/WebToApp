@@ -38,6 +38,7 @@ class BoardTests(unittest.TestCase):
         main.history_store = HistoryStore(self.apps_dir / "_history.sqlite3")
         main.community_store = CommunityStore(self.apps_dir / "_community.sqlite3")
         main.board_hourly_limiter._buckets.clear()
+        main.board_image_limiter._buckets.clear()
         main.comment_rate_limiter._buckets.clear()
 
     def tearDown(self):
@@ -51,6 +52,96 @@ class BoardTests(unittest.TestCase):
         data = {"tag": tag, "body": body}
         return self.client.post("/api/board/topics", data=data,
                                 files=files or [], cookies=self._cookies(fp))
+
+    def _stage(self, raw=None, original=None, fp=None):
+        raw = raw or _png_bytes()
+        return self.client.post(f"/api/board/uploads?original_size={original or len(raw)}",
+                                content=raw, cookies=self._cookies(fp))
+
+    def _publish(self, tokens, fp=None, topic=None):
+        url = "/api/board/topics" + (f"/{topic}/replies" if topic else "")
+        return self.client.post(url, cookies=self._cookies(fp),
+                                data={"tag": "question", "body": "test", "image_tokens": tokens})
+
+    def test_stage_private_then_publish_reply_once_without_reencoding(self):
+        tid = self._post_topic(fp=self.FP2).json()["topic"]["id"]
+        upload = self._stage(_png_bytes(size=(960, 540))).json()
+        token = upload["token"]
+        self.assertEqual(upload["ttl"], 1200)
+        self.assertFalse(list(main.BOARD_IMG_DIR.glob("*.webp")))
+        self.assertEqual(self.client.get(f"/board/img/{token}.webp").status_code, 404)
+        self.assertEqual(self._publish([token], self.FP2, tid).status_code, 409)
+        self.client.delete(f"/api/board/uploads/{token}", cookies=self._cookies(self.FP2))
+        with mock.patch.object(main, "_normalize_board_image", side_effect=AssertionError):
+            reply = self._publish([token], topic=tid).json()["reply"]
+        self.assertEqual(self._publish([token], topic=tid).status_code, 409)
+        self.assertFalse(list((main.BOARD_IMG_DIR / ".pending").iterdir()))
+        url = reply["images"][0]["url"]
+        for query, width in (("", 960), ("?thumb=1", 320)):
+            with Image.open(io.BytesIO(self.client.get(url + query).content)) as im:
+                self.assertEqual(im.width, width)
+        self.client.delete(f"/api/board/replies/{reply['id']}", cookies=self._cookies())
+        self.assertFalse(list(main.BOARD_IMG_DIR.glob("*.webp")))
+
+    def test_cancel_expiry_and_sweep(self):
+        token, other = [self._stage().json()["token"] for _ in range(2)]
+        pending = main.BOARD_IMG_DIR / ".pending"
+        self.client.delete(f"/api/board/uploads/{token}", cookies=self._cookies())
+        self.assertEqual(len(list(pending.iterdir())), 1)
+        self.assertEqual(self._publish([token]).status_code, 409)
+        main.community_store._conn.execute("UPDATE board_uploads SET expires=0")
+        self.assertEqual(self._publish([other]).json()["detail"], "board.uploadExpired")
+        (pending / "orphan.webp").write_bytes(b"")
+        main.community_store.purge_board_uploads(main.BOARD_IMG_DIR)
+        self.assertFalse(list(pending.iterdir()))
+        self.assertEqual(self.client.get("/api/board/topics").json()["total"], 0)
+
+    def test_staged_limits_apply_before_compression_and_to_batch(self):
+        self.assertEqual(self._stage(b"bad").status_code, 422)
+        self.assertEqual(self._stage(original=1).status_code, 413)
+        self.assertEqual(self._stage(original=main.BOARD_IMAGE_MAX_BYTES + 1).status_code, 413)
+        tokens = [self._stage(original=900000).json()["token"] for _ in range(7)]
+        self.assertEqual(self._publish(tokens).json()["detail"], "board.tooManyImages")
+        self.assertEqual(self._publish(tokens[:6]).json()["detail"], "board.imagesTooLarge")
+        self.assertEqual(self._publish(tokens[:1] * 2).json()["detail"], "board.badImage")
+
+    def test_staging_quota_and_failed_publish_rollback(self):
+        with mock.patch.object(main.community_store, "BOARD_UPLOAD_CAP", 1):
+            self.assertEqual(self._stage().status_code, 503)
+        tokens = [self._stage().json()["token"] for _ in range(6)]
+        with mock.patch.object(main.community_store, "BOARD_UPLOADS_PER_DEVICE", 6):
+            self.assertEqual(self._stage().status_code, 503)
+        with mock.patch("server.community_store.os.link", side_effect=OSError):
+            with self.assertRaises(OSError):
+                self._publish(tokens)
+        self.assertEqual(main.community_store.list_board_topics()["total"], 0)
+        topic = self._publish(tokens).json()["topic"]
+        self.assertEqual(len(topic["images"]), 6)
+        self.assertEqual(self.client.get("/api/board/topics").json()["items"][0]["images"], topic["images"])
+
+    def test_listing_batches_images_and_votes(self):
+        store = main.community_store
+        for i in range(20):
+            topic = store.add_board_topic(self.FP, "help", str(i))
+            for j in range(4):
+                reply = store.add_board_reply(topic["id"], self.FP2, str(j))
+        store.toggle_board_like("reply", reply["id"], self.FP)
+        statements = []
+        store._conn.set_trace_callback(statements.append)
+        try:
+            items = store.list_board_topics(viewer_fp=self.FP)["items"]
+        finally:
+            store._conn.set_trace_callback(None)
+        self.assertLessEqual(len(statements), 7)
+        self.assertEqual(len(items), 20)
+        self.assertEqual(items[0], store.board_topic_by_id(topic["id"], self.FP))
+        self.assertTrue(items[0]["replies"][-1]["liked"])
+
+    def test_nav_profile_skips_history(self):
+        with mock.patch.object(main.history_store, "list_history", side_effect=AssertionError):
+            data = self.client.get("/api/me?summary=1", cookies=self._cookies()).json()
+        self.assertIn("profile", data)
+        self.assertNotIn("apps", data)
 
     def test_tag_required_and_validated(self):
         self.assertEqual(self._post_topic(tag="").status_code, 422)

@@ -1,11 +1,10 @@
-window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, apiUploadHeaders }) {
+window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, apiUploadHeaders, takePrefetch }) {
   const page = document.getElementById('board-page');
   const composer = document.getElementById('board-composer');
   const form = document.getElementById('board-form');
   const bodyInput = document.getElementById('board-body');
   const countEl = document.getElementById('board-count');
   const imageButton = form.querySelector('.board-img-btn');
-  const submitBtn = document.getElementById('board-submit');
   const formMsg = document.getElementById('board-form-msg');
   const tagHint = document.getElementById('board-tag-hint');
   const listEl = document.getElementById('board-list');
@@ -26,6 +25,7 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
   const imagePickers = new WeakMap();
 
   function showComposer(open) {
+    if (!open) cancelPending(form);
     composer.setAttribute('aria-expanded', String(open));
     const update = () => form.classList.toggle('hidden', !open);
     if (window.WtaMotion) window.WtaMotion.resize(form.parentElement, update);
@@ -51,9 +51,124 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
     countEl.textContent = `${bodyInput.value.length} / 500`;
   });
 
+  const uploadQueue = [];
+  let uploading = 0;
+
+  function prepareImage(entry) {
+    const file = entry.file;
+    if (file.size < 160 * 1024 || !window.Worker || !window.OffscreenCanvas) return file;
+    return new Promise(resolve => {
+      let worker;
+      try {
+        worker = new Worker('/js/board-image-worker.js?v=20261213-perf1');
+      } catch {
+        resolve(file);
+        return;
+      }
+      const finish = blob => {
+        clearTimeout(timer);
+        worker.terminate();
+        entry.abort = null;
+        resolve(blob);
+      };
+      const timer = setTimeout(() => finish(file), 10000);
+      entry.abort = () => finish(file);
+      worker.onmessage = e => {
+        if (e.data.preview && !entry.removed && !entry.img.src) setPreview(entry, e.data.preview);
+        finish(e.data.blob);
+      };
+      worker.onerror = () => finish(file);
+      worker.postMessage(file);
+    });
+  }
+
+  function uploadImage(entry, blob) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `/api/board/uploads?original_size=${entry.file.size}`);
+      xhr.responseType = 'json';
+      xhr.timeout = 240000;
+      let idle;
+      const arm = () => {
+        clearTimeout(idle);
+        idle = setTimeout(() => xhr.abort(), 30000);
+      };
+      xhr.onloadend = () => clearTimeout(idle);
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      entry.abort = () => xhr.abort();
+      xhr.upload.onprogress = e => {
+        arm();
+        if (e.lengthComputable) entry.status.textContent = Math.min(99, Math.floor(100 * e.loaded / e.total)) + '%';
+      };
+      xhr.onabort = xhr.ontimeout = xhr.onerror = () => reject(new Error(t('err.network')));
+      xhr.onload = () => {
+        if (xhr.status === 200 && xhr.response?.token) resolve(xhr.response);
+        else reject(new Error(boardErrorText(xhr.status, xhr.response?.detail)));
+      };
+      xhr.send(blob);
+      arm();
+    });
+  }
+
+  function releaseToken(token) {
+    if (token) fetch(`/api/board/uploads/${token}`, { method: 'DELETE', keepalive: true }).catch(() => {});
+  }
+
+  async function drainUploads() {
+    if (uploading >= 2 || !uploadQueue.length) return;
+    const { entry, done } = uploadQueue.shift();
+    uploading++;
+    try {
+      if (entry.removed) return;
+      const blob = await prepareImage(entry);
+      if (entry.removed) return;
+      if (!entry.img.src) setPreview(entry, blob);
+      const result = await uploadImage(entry, blob);
+      if (entry.removed) return releaseToken(result.token);
+      entry.token = result.token;
+      entry.expires = Date.now() + (result.ttl - 10) * 1000;
+      entry.status.textContent = '✓';
+      entry.status.title = t('build.ready');
+      entry.wrap.dataset.state = 'ready';
+    } catch (error) {
+      if (!entry.removed) {
+        entry.error = error.message;
+        entry.wrap.dataset.state = 'failed';
+        entry.status.textContent = '!';
+        entry.status.title = entry.error;
+        entry.retry.hidden = false;
+        notify(entry.error, 'error');
+      }
+    } finally {
+      entry.abort = null;
+      uploading--;
+      done();
+      drainUploads();
+    }
+  }
+
+  function setPreview(entry, blob) {
+    const url = URL.createObjectURL(blob);
+    entry.url = url;
+    entry.img.onload = entry.img.onerror = () => URL.revokeObjectURL(url);
+    entry.img.src = url;
+  }
+
+  function stageImage(entry) {
+    entry.retry.hidden = true;
+    entry.wrap.dataset.state = 'uploading';
+    entry.status.textContent = '0%';
+    entry.status.title = '';
+    entry.error = '';
+    entry.token = '';
+    entry.task = new Promise(done => uploadQueue.push({ entry, done }));
+    drainUploads();
+  }
+
   function setupImages(target) {
     const files = [];
-    imagePickers.set(target, { files, addFiles });
+    const picker = { files, addFiles, pending: null };
+    imagePickers.set(target, picker);
     const input = target.querySelector('input[type="file"]');
     const acceptedTypes = input.accept.split(',');
     const hint = document.createElement('span');
@@ -61,54 +176,80 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
     hint.dataset.i18n = 'board.dropImages';
     hint.textContent = t('board.dropImages');
     input.closest('.board-img-btn').after(hint);
+    const notice = document.createElement('div');
+    notice.className = 'board-upload-notice';
+    notice.dataset.i18n = 'board.uploadNotice';
+    notice.textContent = t('board.uploadNotice');
+    target.querySelector('.board-form-foot').after(notice);
     const previews = target.querySelector('.board-previews');
     const count = target.querySelector('.board-image-count');
     const updateCount = () => { count.textContent = `${files.length} / ${MAX_IMAGES}`; };
     updateCount();
 
+    function remove(entry) {
+      entry.removed = true;
+      entry.abort?.();
+      releaseToken(entry.token);
+      if (entry.url) URL.revokeObjectURL(entry.url);
+      const queued = uploadQueue.findIndex(task => task.entry === entry);
+      if (queued !== -1) uploadQueue.splice(queued, 1)[0].done();
+      entry.wrap.remove();
+      files.splice(files.indexOf(entry), 1);
+      updateCount();
+    }
+
     function addFiles(selected) {
-      let total = files.reduce((sum, file) => sum + file.size, 0);
+      if (picker.sending) return;
+      cancelPending(target);
+      let total = files.reduce((sum, entry) => sum + entry.file.size, 0);
       for (const file of selected) {
         if (files.length >= MAX_IMAGES) { notify(t('board.tooManyImages'), 'error'); break; }
         const supported = file.type ? acceptedTypes.includes(file.type) : /\.(png|jpe?g|webp)$/i.test(file.name);
         if (!supported || !file.size) { notify(t('board.badImage'), 'error'); continue; }
         if (file.size > MAX_TOTAL) { notify(t('board.imageTooLarge'), 'error'); continue; }
         if (total + file.size > MAX_TOTAL) { notify(t('board.imagesTooLarge'), 'error'); break; }
-        files.push(file);
         total += file.size;
         const wrap = document.createElement('span');
         wrap.className = 'board-preview';
         const img = document.createElement('img');
         img.alt = file.name;
-        img.onload = img.onerror = () => URL.revokeObjectURL(img.src);
-        img.src = URL.createObjectURL(file);
+        img.decoding = 'async';
+        const status = document.createElement('span');
+        status.className = 'board-image-status';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'board-image-retry';
+        retry.dataset.i18n = 'board.retry';
+        retry.textContent = t('board.retry');
+        const entry = { file, wrap, status, retry, img };
+        files.push(entry);
+        retry.onclick = () => stageImage(entry);
         const rm = document.createElement('button');
         rm.type = 'button';
         rm.className = 'board-preview-rm';
         rm.textContent = '×';
         rm.dataset.i18nAriaLabel = 'board.removeImage';
         rm.setAttribute('aria-label', t('board.removeImage'));
-        rm.addEventListener('click', () => {
-          files.splice(files.indexOf(file), 1);
-          wrap.remove();
-          updateCount();
-        });
-        wrap.append(img, rm);
+        rm.onclick = () => {
+          if (picker.sending) return;
+          cancelPending(target);
+          remove(entry);
+        };
+        wrap.append(img, status, retry, rm);
         previews.appendChild(wrap);
+        stageImage(entry);
       }
+      input.value = '';
       updateCount();
     }
 
-    input.addEventListener('change', () => {
-      addFiles(input.files);
-      input.value = '';
-    });
-
-    target.addEventListener('reset', () => {
-      files.length = 0;
-      previews.replaceChildren();
-      updateCount();
-    });
+    input.addEventListener('change', () => addFiles(input.files));
+    target.addEventListener('input', () => cancelPending(target));
+    picker.clear = () => {
+      cancelPending(target);
+      for (const entry of [...files]) remove(entry);
+    };
+    target.addEventListener('reset', picker.clear);
   }
 
   let dropTarget = null;
@@ -150,11 +291,87 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
   });
   document.addEventListener('dragend', () => highlightDropTarget(null));
 
+  function setSendLabel(target, key) {
+    const button = target.querySelector('button[type="submit"]');
+    button.dataset.i18n = key || (target === form ? 'board.post' : 'board.sendReply');
+    button.textContent = t(button.dataset.i18n);
+  }
+
+  function cancelPending(target) {
+    const picker = imagePickers.get(target);
+    if (!picker?.pending || picker.sending) return;
+    picker.pending = null;
+    setSendLabel(target);
+  }
+
   function boardData(target, body) {
     const fd = new FormData();
     fd.append('body', body);
-    imagePickers.get(target).files.forEach((file) => fd.append('images', file, file.name));
+    imagePickers.get(target).files.forEach(entry => fd.append('image_tokens', entry.token));
     return fd;
+  }
+
+  async function submitBoard(target, body, tag) {
+    const picker = imagePickers.get(target);
+    if (picker.pending) {
+      cancelPending(target);
+      return;
+    }
+    const ticket = {};
+    picker.pending = ticket;
+    const button = target.querySelector('button[type="submit"]');
+    const input = target.querySelector('textarea');
+    const tid = target.dataset.boardReplyForm;
+    const endpoint = tid ? `/api/board/topics/${tid}/replies` : '/api/board/topics';
+    try {
+      for (const entry of picker.files) {
+        if (entry.error || (entry.token && Date.now() >= entry.expires)) {
+          releaseToken(entry.token);
+          stageImage(entry);
+        }
+      }
+      if (picker.files.some(entry => !entry.token)) {
+        setSendLabel(target, 'board.waiting');
+        await Promise.all(picker.files.map(entry => entry.task));
+        if (picker.pending !== ticket || !target.isConnected || page.hidden || target.classList.contains('hidden')) return;
+        if (picker.files.some(entry => !entry.token)) return;
+      }
+      picker.sending = true;
+      button.disabled = true;
+      input.readOnly = true;
+      target.setAttribute('aria-busy', 'true');
+      setSendLabel(target, 'board.sending');
+      const fd = boardData(target, body);
+      if (tag) fd.append('tag', tag);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
+      try {
+        const res = await fetch(endpoint, { method: 'POST', headers: apiUploadHeaders(), body: fd, signal: controller.signal });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (data.detail === 'board.uploadExpired') picker.files.forEach(entry => { entry.expires = 0; });
+          throw new Error(boardErrorText(res.status, data.detail));
+        }
+        picker.files.forEach(entry => { entry.token = ''; });
+        target.reset();
+        return data;
+      } finally {
+        clearTimeout(timeout);
+      }
+    } catch (error) {
+      const message = error.name === 'AbortError' || error instanceof TypeError ? t('err.network') : error.message;
+      if (target === form) formMsg.textContent = message;
+      else notify(message, 'error');
+    } finally {
+      if (picker.pending === ticket) {
+        picker.pending = null;
+        picker.sending = false;
+        button.disabled = false;
+        input.readOnly = false;
+        target.removeAttribute('aria-busy');
+        setSendLabel(target);
+      }
+    }
   }
 
   setupImages(form);
@@ -171,7 +388,7 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
   function imagesHtml(images) {
     if (!images || !images.length) return '';
     return `<div class="board-images">${images.map((im) =>
-      `<a class="board-image-link" href="${escapeHtml(im.url)}" target="_blank" rel="noopener"><img class="board-image" loading="lazy" src="${escapeHtml(im.url)}" alt=""></a>`
+      `<a class="board-image-link" href="${escapeHtml(im.url)}" target="_blank" rel="noopener"><img class="board-image" loading="lazy" decoding="async" src="${escapeHtml(im.url)}?thumb=1" alt=""></a>`
     ).join('')}</div>`;
   }
 
@@ -229,7 +446,7 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
 
   function restoreReplyForm(draft) {
     const article = listEl.querySelector(`[data-board-topic="${draft.dataset.boardReplyForm}"]`);
-    if (!article) return;
+    if (!article) return imagePickers.get(draft)?.clear();
     article.querySelector('.board-reply-form').replaceWith(draft);
     article.querySelector('[data-board-reply-toggle]').setAttribute('aria-expanded', String(!draft.classList.contains('hidden')));
   }
@@ -252,7 +469,8 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
     const params = new URLSearchParams({ limit: String(PAGE), offset: append ? String(items.length) : '0' });
     if (currentTag) params.set('tag', currentTag);
     try {
-      const res = await fetch(`/api/board/topics?${params.toString()}`, { headers: apiHeaders() });
+      const initial = !append && !currentTag && takePrefetch('board');
+      const res = (initial && await initial.catch(() => null)) || await fetch(`/api/board/topics?${params.toString()}`, { headers: apiHeaders() });
       if (seq !== reqSeq) return;
       if (!res.ok) throw new Error('load failed');
       const data = await res.json();
@@ -279,6 +497,7 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
         b.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
       items = [];
+      listEl.querySelectorAll('.board-reply-form').forEach(rf => imagePickers.get(rf)?.clear());
       listEl.replaceChildren();
       loadMoreBtn.classList.add('hidden');
       loadBoard(false);
@@ -295,30 +514,20 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
     if (!tag) { formMsg.textContent = t('board.tagRequired'); return; }
     if (!body) { formMsg.textContent = t('board.emptyBody'); return; }
     if (body.length > 500) { formMsg.textContent = t('board.bodyTooLong'); return; }
-    submitBtn.disabled = true;
-    const fd = boardData(form, body);
-    fd.append('tag', tag);
-    try {
-      const res = await fetch('/api/board/topics', { method: 'POST', headers: apiUploadHeaders(), body: fd });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        formMsg.textContent = boardErrorText(res.status, data.detail);
-        return;
-      }
-      bodyInput.value = '';
-      countEl.textContent = '0 / 500';
-      form.reset();
-      showComposer(false);
-      if (!page.hidden) composer.focus();
-      tagHint.dataset.i18n = 'board.tagHint.default';
-      tagHint.textContent = t(tagHint.dataset.i18n);
-      notify(t('board.posted'), 'success');
-      items = [];
-      await loadBoard(false);
-    } catch (_err) {
-      formMsg.textContent = t('board.postFailed');
-    } finally {
-      submitBtn.disabled = false;
+    const result = await submitBoard(form, body, tag);
+    if (!result?.topic) return;
+    countEl.textContent = '0 / 500';
+    showComposer(false);
+    if (!page.hidden) composer.focus();
+    tagHint.dataset.i18n = 'board.tagHint.default';
+    tagHint.textContent = t(tagHint.dataset.i18n);
+    notify(t('board.posted'), 'success');
+    if (currentTag && currentTag !== tag) return;
+    if (loading || !errorEl.classList.contains('hidden')) return loadBoard(false);
+    if (!items.some(item => item.id === result.topic.id)) {
+      items.unshift(result.topic);
+      listEl.insertAdjacentHTML('afterbegin', topicHtml(result.topic));
+      emptyEl.classList.add('hidden');
     }
   });
 
@@ -335,6 +544,8 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
       'board.imagesTooLarge': 'board.imagesTooLarge',
       'board.tooManyImages': 'board.tooManyImages',
       'board.badImage': 'board.badImage',
+      'board.uploadExpired': 'board.uploadExpired',
+      'upload.busy': 'upload.busy',
     };
     return t(map[code] || 'board.postFailed');
   }
@@ -372,6 +583,7 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
           rf.querySelector('.board-form-foot').prepend(button);
           setupImages(rf);
         }
+        if (hidden) cancelPending(rf);
         if (!hidden) rf.querySelector('textarea').focus();
       }
       return;
@@ -440,29 +652,32 @@ window.WtaBoard = function ({ t, relTime, escapeHtml, notify, ask, apiHeaders, a
     const input = rf.querySelector('textarea');
     const body = input.value.trim();
     if (!body) { notify(t('board.emptyBody'), 'error'); input.focus(); return; }
-    const btn = rf.querySelector('button[type="submit"]');
-    if (btn.disabled) return;
-    const fd = boardData(rf, body);
-    btn.disabled = true;
-    rf.inert = true;
-    try {
-      const res = await fetch(`/api/board/topics/${tid}/replies`, { method: 'POST', headers: apiUploadHeaders(), body: fd });
-      if (res.ok) {
-        rf.reset();
-        rf.classList.add('hidden');
-        const toggle = rf.closest('.board-topic').querySelector('[data-board-reply-toggle]');
-        toggle.setAttribute('aria-expanded', 'false');
-        await refreshTopic(tid);
-      } else {
-        const data = await res.json().catch(() => ({}));
-        notify(boardErrorText(res.status, data.detail), 'error');
-      }
-    } catch (_err) {
-      notify(t('board.postFailed'), 'error');
-    } finally {
-      rf.inert = false;
-      btn.disabled = false;
+    const result = await submitBoard(rf, body);
+    if (!result?.reply) return;
+    rf.classList.add('hidden');
+    const article = rf.closest('.board-topic');
+    const topic = items.find(item => String(item.id) === tid);
+    if (!topic || !article) return;
+    article.querySelector('[data-board-reply-toggle]').setAttribute('aria-expanded', 'false');
+    const replies = topic.replies ||= [];
+    if (!replies.some(reply => reply.id === result.reply.id)) {
+      replies.push(result.reply);
+      topic.reply_count = replies.length;
+      article.querySelector('.board-replies').insertAdjacentHTML('beforeend', replyHtml(result.reply));
+      article.querySelector('.board-reply-count').textContent = `${replies.length} ${t('board.replies')}`;
     }
+  });
+
+  new MutationObserver(() => {
+    if (page.hidden) page.querySelectorAll('form').forEach(cancelPending);
+  }).observe(page, { attributes: true, attributeFilter: ['hidden'] });
+
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) return;
+    page.querySelectorAll('form').forEach(target => {
+      const picker = imagePickers.get(target);
+      if (picker && !picker.sending) picker.clear();
+    });
   });
 
   window.addEventListener('i18n:changed', () => {
