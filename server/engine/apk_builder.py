@@ -1200,16 +1200,7 @@ MANIFEST_XML = """<?xml version="1.0" encoding="utf-8"?>
 </manifest>
 """
 
-ADAPTIVE_ICON_XML = """<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_background"/>
-    <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-</adaptive-icon>
-"""
-
-LEGACY_ICON = "res/mipmap/ic_launcher.png"
-ICON_BACKGROUND = "res/drawable-nodpi-v26/ic_launcher_background.png"
-ICON_FOREGROUND = "res/drawable-nodpi-v26/ic_launcher_foreground.png"
-ADAPTIVE_ICON = "res/mipmap-anydpi-v26/ic_launcher.xml"
+LAUNCHER_ICON = "res/mipmap/ic_launcher.png"
 
 
 def _png_bytes(image):
@@ -1224,7 +1215,11 @@ def _fit_icon(art, side):
     return art.resize(dimensions, Image.Resampling.LANCZOS)
 
 
-def _rounded_launcher(art):
+def _rounded_launcher(icon_png):
+    with Image.open(io.BytesIO(icon_png)) as source:
+        source.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+        art = source.convert("RGBA")
+
     size = 512
     inset = 24
     side = size - 2 * inset
@@ -1240,58 +1235,6 @@ def _rounded_launcher(art):
     return _png_bytes(tile)
 
 
-def _extend_edges(logo, canvas):
-    side = logo.width
-    pad = (canvas - side) // 2
-    layer = Image.new("RGBA", (canvas, canvas))
-    layer.paste(logo, (pad, pad))
-    for x, edge in ((0, 0), (pad + side, side - 1)):
-        strip = logo.crop((edge, 0, edge + 1, side))
-        layer.paste(strip.resize((pad, side), Image.Resampling.NEAREST), (x, pad))
-    for y, edge in ((0, pad), (pad + side, pad + side - 1)):
-        strip = layer.crop((0, edge, canvas, edge + 1))
-        layer.paste(strip.resize((canvas, pad), Image.Resampling.NEAREST), (0, y))
-    return layer
-
-
-def _launcher_icons(icon_png, rounded=False):
-    with Image.open(io.BytesIO(icon_png)) as source:
-        source.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
-        art = source.convert("RGBA")
-
-    if rounded:
-        return {LEGACY_ICON: _rounded_launcher(art)}
-
-    density = 4
-    canvas = 108 * density
-    bounds = art.getchannel("A").getbbox()
-    if bounds:
-        art = art.crop(bounds)
-    average = art.resize((1, 1), Image.Resampling.BOX).getpixel((0, 0))
-    full_bleed = art.width == art.height and average[3] >= 235
-    if full_bleed:
-        color = average[:3]
-        size = 72 * density
-    else:
-        red, green, blue = average[:3]
-        light = (299 * red + 587 * green + 114 * blue) >= 180000
-        color = (32, 33, 36) if light else (255, 255, 255)
-        size = 62 * density
-
-    background = Image.new("RGB", (1, 1), color)
-    logo = _fit_icon(art, size)
-    if full_bleed:
-        foreground = _extend_edges(logo, canvas)
-    else:
-        foreground = Image.new("RGBA", (canvas, canvas))
-        foreground.paste(logo, ((canvas - logo.width) // 2, (canvas - logo.height) // 2))
-    return {
-        LEGACY_ICON: _rounded_launcher(art),
-        ICON_BACKGROUND: _png_bytes(background),
-        ICON_FOREGROUND: _png_bytes(foreground),
-    }
-
-
 class ApkBuilder:
     TEMPLATE_PACKAGE = "com.webtoapp.template"
     TEMPLATE_APP_NAME = "WebToApp Template"
@@ -1302,14 +1245,11 @@ class ApkBuilder:
     # silently serve a stale cached template — the old hand-bumped constant
     # relied on developers remembering to change it (AGENTS.md even documented
     # a manual cache-delete workaround for exactly that failure mode).
-    TEMPLATE_REVISION = "2026-12-15-launcher-icons"
+    TEMPLATE_REVISION = "2026-12-15-rounded-launcher"
 
     @classmethod
     def _template_revision(cls) -> str:
-        inputs = (
-            ACTIVITY_JAVA, MANIFEST_XML, MANAGED_JAVA, ADAPTIVE_ICON_XML,
-            LEGACY_ICON, ICON_BACKGROUND, ICON_FOREGROUND, ADAPTIVE_ICON,
-        )
+        inputs = (ACTIVITY_JAVA, MANIFEST_XML, MANAGED_JAVA, LAUNCHER_ICON)
         digest = hashlib.sha256("\n".join(inputs).encode("utf-8")).hexdigest()[:12]
         return f"{cls.TEMPLATE_REVISION}-{digest}"
     # Keystore used only to sign the throwaway base *template* APK. The template
@@ -1402,9 +1342,8 @@ class ApkBuilder:
         if not self.can_build_apk:
             return False
         try:
-            rounded = (feature_options or {}).get("android-rounded-icon") is True
             with self._template_lock:
-                template_apk = self._ensure_template_apk(rounded)
+                template_apk = self._ensure_template_apk()
             if not template_apk or not template_apk.exists():
                 return False
             self._patch_template_apk(
@@ -1426,24 +1365,24 @@ class ApkBuilder:
             log_event("apk_build_failed", error=str(e))
             return False
 
-    def _ensure_template_apk(self, rounded=False):
-        template_apk = self._template_apk_path(rounded)
-        revision_file = self.template_dir / ("rounded.revision" if rounded else "template.revision")
+    def _ensure_template_apk(self):
+        template_apk = self._template_apk_path()
+        revision_file = self.template_dir / "template.revision"
         revision = self._template_revision()
         current_revision = revision_file.read_text().strip() if revision_file.exists() else ""
         if template_apk.exists() and current_revision == revision:
             return template_apk
         if template_apk.exists():
             template_apk.unlink()
-        built = self._build_base_template(template_apk, rounded)
+        built = self._build_base_template(template_apk)
         if built and built.exists():
             revision_file.write_text(revision)
         return built if built and built.exists() else None
 
-    def _template_apk_path(self, rounded=False):
-        return self.template_dir / ("android-rounded.apk" if rounded else self.TEMPLATE_APK_NAME)
+    def _template_apk_path(self):
+        return self.template_dir / self.TEMPLATE_APK_NAME
 
-    def _build_base_template(self, template_apk: Path, rounded=False):
+    def _build_base_template(self, template_apk: Path):
         aapt2_candidates = self._find_tools("aapt2")
         d8 = self._find_tool("d8")
         javac = shutil.which("javac")
@@ -1469,13 +1408,9 @@ class ApkBuilder:
                 )
             )
 
-            resources = _launcher_icons(self._blank_png(), rounded)
-            if not rounded:
-                resources[ADAPTIVE_ICON] = ADAPTIVE_ICON_XML.encode("utf-8")
-            for path, data in resources.items():
-                resource = tmp / path
-                resource.parent.mkdir(parents=True, exist_ok=True)
-                resource.write_bytes(data)
+            launcher = tmp / LAUNCHER_ICON
+            launcher.parent.mkdir(parents=True)
+            launcher.write_bytes(_rounded_launcher(self._blank_png()))
 
             compiled = tmp / "compiled"
             compiled.mkdir()
@@ -1741,7 +1676,6 @@ class ApkBuilder:
 
         - AndroidManifest.xml: AXML string-pool edit + versionCode int patch
         - assets/webtoapp_config.json: rewritten wholesale
-        - legacy and adaptive launcher bitmaps: rewritten wholesale
 
         The template's stale v1 signature files are dropped; build_v1 writes
         a fresh set over the per-app key.
@@ -1751,7 +1685,6 @@ class ApkBuilder:
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp = Path(tmp_dir)
             patched = tmp / "app-patched.apk"
-            rounded = feature_options.get("android-rounded-icon") is True
             self._patch_apk_entries(
                 template_apk,
                 patched,
@@ -1760,7 +1693,7 @@ class ApkBuilder:
                 ),
                 replacements={
                     "assets/webtoapp_config.json": self._config_json(url, feature_options).encode("utf-8"),
-                    **(_launcher_icons(icon_png, rounded) if icon_png else {}),
+                    **({LAUNCHER_ICON: _rounded_launcher(icon_png)} if icon_png else {}),
                 },
             )
 

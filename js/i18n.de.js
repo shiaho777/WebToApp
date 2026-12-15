@@ -268,8 +268,6 @@ R('de', {
     'config.immersiveDesc': 'Blendet die Android-Status- und -Navigationsleiste aus, damit der Inhalt den Bildschirm ausfüllt. iPhone-Apps starten ohnehin standardmäßig im Vollbild.',
     'config.desktopTitle': 'Desktop-Modus',
     'config.desktopDesc': 'Ruft die Website mit einer Desktop-Browser-Kennung auf. Gut für Dashboards, Konsolen und einige Videoseiten.',
-    'config.roundedIconTitle': 'Kompatibilität für abgerundete Symbole',
-    'config.roundedIconDesc': 'Bei einem quadratischen Rahmen für ein abgerundetes Symbol aktivieren und die App neu erstellen. Standardmäßig passt das System die Form an.',
     'config.advancedTitle': 'Erweiterte Einstellungen',
     'config.advancedSub': 'Android-Version und Paketname',
     'config.versionName': 'Android-Versionsname',

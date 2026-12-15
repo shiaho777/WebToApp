@@ -13,48 +13,27 @@ import xml.etree.ElementTree as ET
 import pytest
 from PIL import Image
 
-from server.engine.apk_builder import (
-    ACTIVITY_JAVA, ICON_BACKGROUND, ICON_FOREGROUND, LEGACY_ICON,
-    MANIFEST_XML, ApkBuilder, _launcher_icons, _png_bytes,
-)
+from server.engine.apk_builder import ACTIVITY_JAVA, MANIFEST_XML, ApkBuilder, _png_bytes, _rounded_launcher
 from server.engine.distiller import Distiller
 
 
-def test_full_tile_extends_to_the_edges_without_zooming_the_visible_viewport():
-    art = Image.new("RGB", (288, 288), "pink")
-    art.paste("blue", (0, 0, 30, 288))
-    art.paste("red", (0, 270, 288, 288))
-    icons = _launcher_icons(_png_bytes(art))
-    with Image.open(io.BytesIO(icons[ICON_FOREGROUND])) as layer:
-        assert layer.size == (432, 432)
-        assert layer.getchannel("A").getextrema() == (255, 255)
-        assert layer.crop((72, 72, 360, 360)).convert("RGB").tobytes() == art.tobytes()
-        assert layer.getpixel((0, 90)) == (0, 0, 255, 255)
-        assert layer.getpixel((431, 431)) == (255, 0, 0, 255)
-
-
-def test_transparent_logo_keeps_its_inset_and_contrast():
+def test_launcher_keeps_non_square_logo_proportions():
     art = Image.new("RGBA", (100, 50), "white")
-    icons = _launcher_icons(_png_bytes(art))
-    with Image.open(io.BytesIO(icons[ICON_FOREGROUND])) as layer:
-        assert layer.getbbox() == (92, 154, 340, 278)
-    with Image.open(io.BytesIO(icons[ICON_BACKGROUND])) as layer:
-        assert max(layer.getpixel((0, 0))) < 128
+    with Image.open(io.BytesIO(_rounded_launcher(_png_bytes(art)))) as tile:
+        assert tile.getbbox() == (24, 140, 488, 372)
 
 
-def test_rounded_compatibility_uses_only_a_masked_bitmap():
+def test_launcher_always_uses_rounded_artwork():
     art = Image.new("RGBA", (128, 128), "pink")
     art.paste((0, 0, 0, 0), (48, 48, 80, 80))
-    icons = _launcher_icons(_png_bytes(art), rounded=True)
-    assert set(icons) == {LEGACY_ICON}
-    with Image.open(io.BytesIO(icons[LEGACY_ICON])) as tile:
+    with Image.open(io.BytesIO(_rounded_launcher(_png_bytes(art)))) as tile:
         alpha = tile.getchannel("A")
         assert alpha.getbbox() == (24, 24, 488, 488)
         assert alpha.getpixel((30, 30)) == 0
         assert alpha.getpixel((256, 256)) == 0
         assert alpha.getpixel((256, 30)) == 255
     key = "android-rounded-icon"
-    assert Distiller()._feature_options({key: True})[key] is True
+    assert key not in Distiller()._feature_options({key: True})
     assert key not in Distiller()._feature_options({key: False})
 
 
