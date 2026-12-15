@@ -286,6 +286,8 @@ R('ko', {
     'config.immersiveDesc': 'Android 상태 표시줄과 내비게이션 바를 숨겨 콘텐츠가 화면을 채우게 합니다. iPhone 앱은 기본적으로 전체 화면으로 실행됩니다.',
     'config.desktopTitle': '데스크톱 모드',
     'config.desktopDesc': '데스크톱 브라우저로 인식되어 사이트를 엽니다. 대시보드, 콘솔, 일부 동영상 페이지에 적합합니다.',
+    'config.roundedIconTitle': '둥근 모서리 아이콘 호환 모드',
+    'config.roundedIconDesc': '홈 화면 아이콘에 사각 테두리가 보이면 켜고 다시 빌드하세요. 끄면 시스템 적응형 아이콘을 사용합니다.',
     'config.advancedTitle': '고급 설정',
     'config.advancedSub': 'Android 버전과 패키지 이름',
     'config.versionName': 'Android 버전 이름',

@@ -268,6 +268,8 @@ R('es', {
     'config.immersiveDesc': 'Oculta la barra de estado y de navegación de Android para que el contenido llene la pantalla. Las apps de iPhone ya se abren en pantalla completa de forma predeterminada.',
     'config.desktopTitle': 'Modo escritorio',
     'config.desktopDesc': 'Visita el sitio con identidad de navegador de escritorio. Ideal para paneles, consolas y algunas páginas de vídeo.',
+    'config.roundedIconTitle': 'Compatibilidad con iconos redondeados',
+    'config.roundedIconDesc': 'Si aparece un marco cuadrado, activa esta opción y vuelve a generar la app con un icono redondeado. Por defecto, el sistema adapta la forma.',
     'config.advancedTitle': 'Ajustes avanzados',
     'config.advancedSub': 'Versión de Android y nombre del paquete',
     'config.versionName': 'Nombre de versión de Android',

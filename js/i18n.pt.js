@@ -268,6 +268,8 @@ R('pt', {
     'config.immersiveDesc': 'Oculta a barra de status e de navegação do Android para o conteúdo preencher a tela. Os apps de iPhone já abrem em tela cheia por padrão.',
     'config.desktopTitle': 'Modo desktop',
     'config.desktopDesc': 'Acessa o site com identidade de navegador desktop. Bom para painéis, consoles e algumas páginas de vídeo.',
+    'config.roundedIconTitle': 'Compatibilidade de ícones arredondados',
+    'config.roundedIconDesc': 'Se aparecer uma moldura quadrada, ative e gere o app novamente com um ícone arredondado. Por padrão, o sistema adapta o formato.',
     'config.advancedTitle': 'Configurações avançadas',
     'config.advancedSub': 'Versão do Android e nome do pacote',
     'config.versionName': 'Nome da versão do Android',

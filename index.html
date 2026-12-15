@@ -58,8 +58,8 @@
   <link rel="stylesheet" href="/css/theme.css?v=20261206-select1">
   <link rel="stylesheet" href="/css/create.css?v=20261213-upload1">
   <link rel="stylesheet" href="/css/motion.css?v=20261201-workspace">
-  <script src="/js/i18n.js?v=20261213-perf1"></script>
-  <script src="/js/i18n.en.js?v=20261213-perf1"></script>
+  <script src="/js/i18n.js?v=20261215-icon1"></script>
+  <script src="/js/i18n.en.js?v=20261215-icon1"></script>
 </head>
 <body>
   <header id="nav">
@@ -411,6 +411,19 @@
                                     </div>
                                     <label class="switch">
                                       <input id="feature-desktop-mode" type="checkbox" data-i18n-aria-label="config.desktopTitle" aria-label="Desktop mode">
+                                      <span class="switch-ui"></span>
+                                    </label>
+                                  </section>
+                                  <section class="feature-card">
+                                    <div class="feature-copy">
+                                      <div class="feature-heading-row">
+                                        <strong data-i18n="config.roundedIconTitle">Rounded icon compatibility</strong>
+                                        <span class="feature-tag">Android</span>
+                                      </div>
+                                      <p data-i18n="config.roundedIconDesc">Use a single rounded icon if your launcher shows a square border. Leave off for native adaptive icons.</p>
+                                    </div>
+                                    <label class="switch">
+                                      <input id="android-rounded-icon" type="checkbox" data-i18n-aria-label="config.roundedIconTitle" aria-label="Rounded icon compatibility">
                                       <span class="switch-ui"></span>
                                     </label>
                                   </section>
@@ -864,7 +877,7 @@
   <script src="/js/board.js?v=20261213-perf1"></script>
   <link rel="stylesheet" href="/css/cloud.css?v=20261206-scale1">
   <script src="/js/cloud.js?v=20261201-console"></script>
-  <script src="/js/app.v5.js?v=20261213-perf1"></script>
+  <script src="/js/app.v5.js?v=20261215-icon1"></script>
   <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {

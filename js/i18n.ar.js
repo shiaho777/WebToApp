@@ -268,6 +268,8 @@ R('ar', {
     'config.immersiveDesc': 'إخفاء شريط الحالة وشريط التنقل في Android لملء الشاشة بالمحتوى. تطبيقات iPhone تعمل بملء الشاشة افتراضيًا.',
     'config.desktopTitle': 'وضع سطح المكتب',
     'config.desktopDesc': 'زيارة الموقع بهوية متصفح سطح المكتب. مناسب للوحات التحكم والكونسول وبعض صفحات الفيديو.',
+    'config.roundedIconTitle': 'توافق الأيقونات المستديرة',
+    'config.roundedIconDesc': 'إذا ظهر إطار مربع حول الأيقونة، فعّل الخيار وأعد إنشاء التطبيق لاستخدام أيقونة بحواف مستديرة. يحدّد النظام الشكل افتراضيًا.',
     'config.advancedTitle': 'إعدادات متقدمة',
     'config.advancedSub': 'إصدار Android واسم الحزمة',
     'config.versionName': 'اسم إصدار Android',

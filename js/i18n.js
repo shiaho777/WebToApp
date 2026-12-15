@@ -36,7 +36,7 @@
   // made single-language users download ~90% waste and blocked first paint.
   var TRANSLATIONS = {};
   // Bump together with the per-language files' content (cache busting).
-  var LANG_VERSION = '20261213-perf1';
+  var LANG_VERSION = '20261215-icon1';
   var loadedLangs = { en: true };
   var pendingLangs = {};
 

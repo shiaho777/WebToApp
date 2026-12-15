@@ -34,7 +34,7 @@ from collections import OrderedDict
 from pathlib import Path
 from urllib.parse import urlparse
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw
 
 from server import config
 from server.engine import apk_v2_signer
@@ -1218,10 +1218,49 @@ def _png_bytes(image):
     return output.getvalue()
 
 
-def _launcher_icons(icon_png):
+def _fit_icon(art, side):
+    scale = side / max(art.size)
+    dimensions = tuple(max(1, round(length * scale)) for length in art.size)
+    return art.resize(dimensions, Image.Resampling.LANCZOS)
+
+
+def _rounded_launcher(art):
+    size = 512
+    inset = 24
+    side = size - 2 * inset
+    logo = _fit_icon(art, side)
+    tile = Image.new("RGBA", (size, size))
+    tile.paste(logo, ((size - logo.width) // 2, (size - logo.height) // 2))
+    mask = Image.new("L", (size * 2, size * 2))
+    ImageDraw.Draw(mask).rounded_rectangle(
+        (inset * 2, inset * 2, (size - inset) * 2 - 1, (size - inset) * 2 - 1),
+        radius=side * 2 * 0.28, fill=255,
+    )
+    tile.putalpha(ImageChops.multiply(tile.getchannel("A"), mask.resize(tile.size, Image.Resampling.LANCZOS)))
+    return _png_bytes(tile)
+
+
+def _extend_edges(logo, canvas):
+    side = logo.width
+    pad = (canvas - side) // 2
+    layer = Image.new("RGBA", (canvas, canvas))
+    layer.paste(logo, (pad, pad))
+    for x, edge in ((0, 0), (pad + side, side - 1)):
+        strip = logo.crop((edge, 0, edge + 1, side))
+        layer.paste(strip.resize((pad, side), Image.Resampling.NEAREST), (x, pad))
+    for y, edge in ((0, pad), (pad + side, pad + side - 1)):
+        strip = layer.crop((0, edge, canvas, edge + 1))
+        layer.paste(strip.resize((canvas, pad), Image.Resampling.NEAREST), (0, y))
+    return layer
+
+
+def _launcher_icons(icon_png, rounded=False):
     with Image.open(io.BytesIO(icon_png)) as source:
         source.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
         art = source.convert("RGBA")
+
+    if rounded:
+        return {LEGACY_ICON: _rounded_launcher(art)}
 
     density = 4
     canvas = 108 * density
@@ -1240,13 +1279,14 @@ def _launcher_icons(icon_png):
         size = 62 * density
 
     background = Image.new("RGB", (1, 1), color)
-    foreground = Image.new("RGBA", (canvas, canvas))
-    scale = size / max(art.size)
-    dimensions = tuple(max(1, round(side * scale)) for side in art.size)
-    logo = art.resize(dimensions, Image.Resampling.LANCZOS)
-    foreground.paste(logo, ((canvas - logo.width) // 2, (canvas - logo.height) // 2))
+    logo = _fit_icon(art, size)
+    if full_bleed:
+        foreground = _extend_edges(logo, canvas)
+    else:
+        foreground = Image.new("RGBA", (canvas, canvas))
+        foreground.paste(logo, ((canvas - logo.width) // 2, (canvas - logo.height) // 2))
     return {
-        LEGACY_ICON: icon_png,
+        LEGACY_ICON: _rounded_launcher(art),
         ICON_BACKGROUND: _png_bytes(background),
         ICON_FOREGROUND: _png_bytes(foreground),
     }
@@ -1262,7 +1302,7 @@ class ApkBuilder:
     # silently serve a stale cached template — the old hand-bumped constant
     # relied on developers remembering to change it (AGENTS.md even documented
     # a manual cache-delete workaround for exactly that failure mode).
-    TEMPLATE_REVISION = "2026-09-03-exportbridge-1"
+    TEMPLATE_REVISION = "2026-12-15-launcher-icons"
 
     @classmethod
     def _template_revision(cls) -> str:
@@ -1276,6 +1316,7 @@ class ApkBuilder:
     # is always re-signed per-app afterwards, so this key never reaches users.
     TEMPLATE_KEY_ALIAS = "webtoapp"
     TEMPLATE_APK_NAME = "android-template.apk"
+    _template_lock = threading.Lock()
 
     def __init__(self):
         self.sdk = self._find_sdk()
@@ -1361,7 +1402,9 @@ class ApkBuilder:
         if not self.can_build_apk:
             return False
         try:
-            template_apk = self._ensure_template_apk()
+            rounded = (feature_options or {}).get("android-rounded-icon") is True
+            with self._template_lock:
+                template_apk = self._ensure_template_apk(rounded)
             if not template_apk or not template_apk.exists():
                 return False
             self._patch_template_apk(
@@ -1383,24 +1426,24 @@ class ApkBuilder:
             log_event("apk_build_failed", error=str(e))
             return False
 
-    def _ensure_template_apk(self):
-        template_apk = self._template_apk_path()
-        revision_file = self.template_dir / "template.revision"
+    def _ensure_template_apk(self, rounded=False):
+        template_apk = self._template_apk_path(rounded)
+        revision_file = self.template_dir / ("rounded.revision" if rounded else "template.revision")
         revision = self._template_revision()
         current_revision = revision_file.read_text().strip() if revision_file.exists() else ""
         if template_apk.exists() and current_revision == revision:
             return template_apk
         if template_apk.exists():
             template_apk.unlink()
-        built = self._build_base_template(template_apk)
+        built = self._build_base_template(template_apk, rounded)
         if built and built.exists():
             revision_file.write_text(revision)
         return built if built and built.exists() else None
 
-    def _template_apk_path(self):
-        return self.template_dir / self.TEMPLATE_APK_NAME
+    def _template_apk_path(self, rounded=False):
+        return self.template_dir / ("android-rounded.apk" if rounded else self.TEMPLATE_APK_NAME)
 
-    def _build_base_template(self, template_apk: Path):
+    def _build_base_template(self, template_apk: Path, rounded=False):
         aapt2_candidates = self._find_tools("aapt2")
         d8 = self._find_tool("d8")
         javac = shutil.which("javac")
@@ -1426,8 +1469,9 @@ class ApkBuilder:
                 )
             )
 
-            resources = _launcher_icons(self._blank_png())
-            resources[ADAPTIVE_ICON] = ADAPTIVE_ICON_XML.encode("utf-8")
+            resources = _launcher_icons(self._blank_png(), rounded)
+            if not rounded:
+                resources[ADAPTIVE_ICON] = ADAPTIVE_ICON_XML.encode("utf-8")
             for path, data in resources.items():
                 resource = tmp / path
                 resource.parent.mkdir(parents=True, exist_ok=True)
@@ -1707,6 +1751,7 @@ class ApkBuilder:
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp = Path(tmp_dir)
             patched = tmp / "app-patched.apk"
+            rounded = feature_options.get("android-rounded-icon") is True
             self._patch_apk_entries(
                 template_apk,
                 patched,
@@ -1715,7 +1760,7 @@ class ApkBuilder:
                 ),
                 replacements={
                     "assets/webtoapp_config.json": self._config_json(url, feature_options).encode("utf-8"),
-                    **(_launcher_icons(icon_png) if icon_png else {}),
+                    **(_launcher_icons(icon_png, rounded) if icon_png else {}),
                 },
             )
 

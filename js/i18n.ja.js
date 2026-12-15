@@ -268,6 +268,8 @@ R('ja', {
     'config.immersiveDesc': 'Android のステータスバーとナビゲーションバーを隠して、コンテンツを画面いっぱいに表示します。iPhone アプリはデフォルトで全画面の独立ウィンドウで起動します。',
     'config.desktopTitle': 'デスクトップモード',
     'config.desktopDesc': 'デスクトップブラウザの識別子でサイトにアクセスします。管理画面、コンソール、一部の動画ページに適しています。',
+    'config.roundedIconTitle': '角丸アイコン互換モード',
+    'config.roundedIconDesc': 'ホーム画面のアイコンに四角い枠が出る場合、オンにして再ビルドすると角丸の単一画像を使えます。オフでは標準のアダプティブアイコンを使います。',
     'config.advancedTitle': '詳細設定',
     'config.advancedSub': 'Android のバージョンとパッケージ名',
     'config.versionName': 'Android バージョン名',

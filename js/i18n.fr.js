@@ -268,6 +268,8 @@ R('fr', {
     'config.immersiveDesc': 'Masque la barre d\u2019état et la barre de navigation d\u2019Android pour que le contenu remplisse l\u2019écran. Les applications iPhone s\u2019ouvrent déjà en plein écran par défaut.',
     'config.desktopTitle': 'Mode bureau',
     'config.desktopDesc': 'Accède au site avec une identité de navigateur de bureau. Idéal pour les tableaux de bord, les consoles et certaines pages vidéo.',
+    'config.roundedIconTitle': 'Compatibilité des icônes arrondies',
+    'config.roundedIconDesc': 'Si un cadre carré apparaît, activez cette option et recréez l’application avec une icône arrondie. Par défaut, le système adapte la forme.',
     'config.advancedTitle': 'Paramètres avancés',
     'config.advancedSub': 'Version Android et nom du package',
     'config.versionName': 'Nom de version Android',
