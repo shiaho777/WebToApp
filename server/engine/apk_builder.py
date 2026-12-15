@@ -18,6 +18,7 @@ Fallback strategy:
 
 import hashlib
 import html
+import io
 import json
 import os
 import re
@@ -32,6 +33,8 @@ import zlib
 from collections import OrderedDict
 from pathlib import Path
 from urllib.parse import urlparse
+
+from PIL import Image
 
 from server import config
 from server.engine import apk_v2_signer
@@ -1171,6 +1174,7 @@ MANIFEST_XML = """<?xml version="1.0" encoding="utf-8"?>
         <intent><action android:name="org.unifiedpush.android.distributor.REGISTER"/></intent>
     </queries>
     <application android:label="{name}" android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">
         <service android:name="w.Managed$WakeService" android:exported="true">
             <intent-filter><action android:name="org.unifiedpush.android.connector.RAISE_TO_FOREGROUND"/></intent-filter>
@@ -1196,6 +1200,57 @@ MANIFEST_XML = """<?xml version="1.0" encoding="utf-8"?>
 </manifest>
 """
 
+ADAPTIVE_ICON_XML = """<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background"/>
+    <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+</adaptive-icon>
+"""
+
+LEGACY_ICON = "res/mipmap/ic_launcher.png"
+ICON_BACKGROUND = "res/drawable-nodpi-v26/ic_launcher_background.png"
+ICON_FOREGROUND = "res/drawable-nodpi-v26/ic_launcher_foreground.png"
+ADAPTIVE_ICON = "res/mipmap-anydpi-v26/ic_launcher.xml"
+
+
+def _png_bytes(image):
+    output = io.BytesIO()
+    image.save(output, format="PNG")
+    return output.getvalue()
+
+
+def _launcher_icons(icon_png):
+    with Image.open(io.BytesIO(icon_png)) as source:
+        source.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+        art = source.convert("RGBA")
+
+    density = 4
+    canvas = 108 * density
+    bounds = art.getchannel("A").getbbox()
+    if bounds:
+        art = art.crop(bounds)
+    average = art.resize((1, 1), Image.Resampling.BOX).getpixel((0, 0))
+    full_bleed = art.width == art.height and average[3] >= 235
+    if full_bleed:
+        color = average[:3]
+        size = 72 * density
+    else:
+        red, green, blue = average[:3]
+        light = (299 * red + 587 * green + 114 * blue) >= 180000
+        color = (32, 33, 36) if light else (255, 255, 255)
+        size = 62 * density
+
+    background = Image.new("RGB", (1, 1), color)
+    foreground = Image.new("RGBA", (canvas, canvas))
+    scale = size / max(art.size)
+    dimensions = tuple(max(1, round(side * scale)) for side in art.size)
+    logo = art.resize(dimensions, Image.Resampling.LANCZOS)
+    foreground.paste(logo, ((canvas - logo.width) // 2, (canvas - logo.height) // 2))
+    return {
+        LEGACY_ICON: icon_png,
+        ICON_BACKGROUND: _png_bytes(background),
+        ICON_FOREGROUND: _png_bytes(foreground),
+    }
+
 
 class ApkBuilder:
     TEMPLATE_PACKAGE = "com.webtoapp.template"
@@ -1211,9 +1266,11 @@ class ApkBuilder:
 
     @classmethod
     def _template_revision(cls) -> str:
-        digest = hashlib.sha256(
-            (ACTIVITY_JAVA + "\n" + MANIFEST_XML + "\n" + MANAGED_JAVA).encode("utf-8")
-        ).hexdigest()[:12]
+        inputs = (
+            ACTIVITY_JAVA, MANIFEST_XML, MANAGED_JAVA, ADAPTIVE_ICON_XML,
+            LEGACY_ICON, ICON_BACKGROUND, ICON_FOREGROUND, ADAPTIVE_ICON,
+        )
+        digest = hashlib.sha256("\n".join(inputs).encode("utf-8")).hexdigest()[:12]
         return f"{cls.TEMPLATE_REVISION}-{digest}"
     # Keystore used only to sign the throwaway base *template* APK. The template
     # is always re-signed per-app afterwards, so this key never reaches users.
@@ -1304,7 +1361,7 @@ class ApkBuilder:
         if not self.can_build_apk:
             return False
         try:
-            template_apk = self._ensure_template_apk(icon_png)
+            template_apk = self._ensure_template_apk()
             if not template_apk or not template_apk.exists():
                 return False
             self._patch_template_apk(
@@ -1326,7 +1383,7 @@ class ApkBuilder:
             log_event("apk_build_failed", error=str(e))
             return False
 
-    def _ensure_template_apk(self, icon_png=None):
+    def _ensure_template_apk(self):
         template_apk = self._template_apk_path()
         revision_file = self.template_dir / "template.revision"
         revision = self._template_revision()
@@ -1335,7 +1392,7 @@ class ApkBuilder:
             return template_apk
         if template_apk.exists():
             template_apk.unlink()
-        built = self._build_base_template(template_apk, icon_png)
+        built = self._build_base_template(template_apk)
         if built and built.exists():
             revision_file.write_text(revision)
         return built if built and built.exists() else None
@@ -1343,7 +1400,7 @@ class ApkBuilder:
     def _template_apk_path(self):
         return self.template_dir / self.TEMPLATE_APK_NAME
 
-    def _build_base_template(self, template_apk: Path, icon_png=None):
+    def _build_base_template(self, template_apk: Path):
         aapt2_candidates = self._find_tools("aapt2")
         d8 = self._find_tool("d8")
         javac = shutil.which("javac")
@@ -1369,12 +1426,12 @@ class ApkBuilder:
                 )
             )
 
-            mipmap = tmp / "res" / "mipmap"
-            mipmap.mkdir(parents=True)
-            if icon_png:
-                (mipmap / "ic_launcher.png").write_bytes(icon_png)
-            else:
-                (mipmap / "ic_launcher.png").write_bytes(self._blank_png())
+            resources = _launcher_icons(self._blank_png())
+            resources[ADAPTIVE_ICON] = ADAPTIVE_ICON_XML.encode("utf-8")
+            for path, data in resources.items():
+                resource = tmp / path
+                resource.parent.mkdir(parents=True, exist_ok=True)
+                resource.write_bytes(data)
 
             compiled = tmp / "compiled"
             compiled.mkdir()
@@ -1636,11 +1693,11 @@ class ApkBuilder:
         re-encoding it, yet the patch set is tiny: the manifest's package /
         version / label, one JSON asset and the launcher icon. All of those
         live in plain ZIP entries, so the per-app APK is now a byte-level
-        rewrite of three entries followed by re-alignment and re-signing:
+        rewrite followed by re-alignment and re-signing:
 
         - AndroidManifest.xml: AXML string-pool edit + versionCode int patch
         - assets/webtoapp_config.json: rewritten wholesale
-        - res/mipmap/ic_launcher.png: rewritten wholesale
+        - legacy and adaptive launcher bitmaps: rewritten wholesale
 
         The template's stale v1 signature files are dropped; build_v1 writes
         a fresh set over the per-app key.
@@ -1658,7 +1715,7 @@ class ApkBuilder:
                 ),
                 replacements={
                     "assets/webtoapp_config.json": self._config_json(url, feature_options).encode("utf-8"),
-                    **({"res/mipmap/ic_launcher.png": icon_png} if icon_png else {}),
+                    **(_launcher_icons(icon_png) if icon_png else {}),
                 },
             )
 
