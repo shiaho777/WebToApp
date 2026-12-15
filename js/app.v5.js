@@ -135,6 +135,7 @@
   const androidVersionNameInput = document.getElementById('android-version-name');
   const androidVersionCodeInput = document.getElementById('android-version-code');
   const androidPackagePrefixInput = document.getElementById('android-package-prefix');
+  const roundedIconInput = document.getElementById('android-rounded-icon');
   const immersiveFullscreenInput = document.getElementById('feature-immersive-fullscreen');
   const desktopModeInput = document.getElementById('feature-desktop-mode');
   const windowsWidthInput = document.getElementById('windows-window-width');
@@ -418,6 +419,7 @@
     return {
       immersiveFullscreen,
       desktopMode,
+      roundedIcon: options['android-rounded-icon'] === true,
       ...windowOpts,
     };
   }
@@ -426,6 +428,7 @@
     const options = normalizeFeatureOptions(raw);
     immersiveFullscreenInput.checked = options.immersiveFullscreen;
     desktopModeInput.checked = options.desktopMode;
+    roundedIconInput.checked = options.roundedIcon;
     syncInputValue(windowsWidthInput, options['windows-window-width'] ? String(options['windows-window-width']) : '');
     syncInputValue(windowsHeightInput, options['windows-window-height'] ? String(options['windows-window-height']) : '');
     windowsMaximizedInput.checked = options['windows-window-maximized'];
@@ -448,6 +451,7 @@
     return {
       'feature-immersive-fullscreen': featureOptions.immersiveFullscreen,
       'feature-desktop-mode': featureOptions.desktopMode,
+      'android-rounded-icon': roundedIconInput.checked,
       'windows-window-width': featureOptions['windows-window-width'],
       'windows-window-height': featureOptions['windows-window-height'],
       'windows-window-maximized': featureOptions['windows-window-maximized'],

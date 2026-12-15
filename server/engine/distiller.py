@@ -502,6 +502,8 @@ class Distiller:
                 raw.get("feature-desktop-mode") or raw.get("feature_desktop_mode")
             ),
         }
+        if raw.get("android-rounded-icon") is True:
+            normalized["android-rounded-icon"] = True
         # Desktop browser-app shells (Windows .bat, Linux .desktop) honor
         # Chromium's --window-size / --start-maximized flags. Each OS gets its
         # own namespaced keys so a kiosk-style Linux box and a Windows laptop
