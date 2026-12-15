@@ -161,6 +161,7 @@ class DistillerMacosLauncherTests(unittest.TestCase):
         self.assertEqual(blob[:4], b"\xca\xfe\xba\xbe")
         self.assertGreater(len(blob), 4096)
         self.assertIn(b"setApplicationNameForUserAgent:", blob)
+        self.assertIn(b"requestWithURL:cachePolicy:timeoutInterval:", blob)
         self.assertIn(b"Safari/605.1.15", blob)
         self.assertIn(b"webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:", blob)
 
@@ -169,6 +170,7 @@ class DistillerMacosLauncherTests(unittest.TestCase):
         app_js = entries["My App.app/Contents/Resources/app.js"].decode()
         self.assertIn("applicationNameForUserAgent = 'Safari/605.1.15'", app_js)
         self.assertIn("initWithFrameConfiguration(frame, config)", app_js)
+        self.assertIn("$.NSURLRequestReloadIgnoringLocalCacheData", app_js)
 
     def test_macos_native_navigation(self):
         import os
@@ -192,7 +194,7 @@ class DistillerMacosLauncherTests(unittest.TestCase):
                 self.end_headers()
                 if self.path == "/":
                     self.wfile.write(b'<a href="/video" target="_blank">Video</a>'
-                                     b'<script>document.querySelector("a").click()</script>')
+                                     b'<script>onload = () => setTimeout(() => document.querySelector("a").click(), 400)</script>')
                 elif self.path == "/video":
                     self.wfile.write(b'<script>if (!window.opener && history.length > 1) fetch("/ok")</script>')
 

@@ -100,7 +100,10 @@ static NSString *Env(NSString *key) {
 
     // Plain-http loads need the bundle Info.plist ATS exception; without it
     // WKWebView refuses them and the user sees a blank page.
-    [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
+    NSURLRequest *request = [NSURLRequest requestWithURL:url
+                                             cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
+                                         timeoutInterval:60];
+    [self.webView loadRequest:request];
     [self.window makeKeyAndOrderFront:nil];
 
     if (getenv("WTA_DEBUG")) {

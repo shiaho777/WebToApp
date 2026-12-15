@@ -99,7 +99,9 @@ ObjC.import('WebKit');
   });
   var delegate = $.WTALauncherDelegate.alloc.init;
   win.setDelegate(delegate);
-  wv.loadRequest($.NSURLRequest.requestWithURL($.NSURL.URLWithString(url)));
+  var request = $.NSURLRequest.requestWithURLCachePolicyTimeoutInterval(
+    $.NSURL.URLWithString(url), $.NSURLRequestReloadIgnoringLocalCacheData, 60);
+  wv.loadRequest(request);
   win.makeKeyAndOrderFront(null);
   app.run();
 })();
