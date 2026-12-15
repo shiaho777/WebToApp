@@ -290,8 +290,6 @@ R('zh', {
     'config.immersiveDesc': '隐藏 Android 状态栏与导航栏，让内容铺满屏幕。iPhone 应用默认即以全屏独立窗口启动。',
     'config.desktopTitle': '桌面模式',
     'config.desktopDesc': '使用桌面浏览器标识访问网站，适合后台、控制台和部分视频页面。',
-    'config.roundedIconTitle': '圆角图标兼容模式',
-    'config.roundedIconDesc': '如果桌面图标出现方形外框，开启后重新构建即可使用单层圆角图标。默认由系统自适应裁切。',
     'config.advancedTitle': '高级设置',
     'config.advancedSub': 'Android 版本与包名',
     'config.versionName': 'Android 版本名',

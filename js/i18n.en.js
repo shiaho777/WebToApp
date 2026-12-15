@@ -290,8 +290,6 @@ R('en', {
     'config.immersiveDesc': 'Hide the Android status and navigation bars so content fills the screen. iPhone apps already launch fullscreen by default.',
     'config.desktopTitle': 'Desktop mode',
     'config.desktopDesc': 'Visit the site with a desktop browser identity. Good for dashboards, consoles and some video pages.',
-    'config.roundedIconTitle': 'Rounded icon compatibility',
-    'config.roundedIconDesc': 'Use a single rounded icon if your launcher shows a square border. Leave off for native adaptive icons.',
     'config.advancedTitle': 'Advanced settings',
     'config.advancedSub': 'Android version and package name',
     'config.versionName': 'Android version name',
