@@ -91,7 +91,7 @@ class DistillerMacosLauncherTests(unittest.TestCase):
             with zipfile.ZipFile(Path(tmp) / "macos.zip") as z:
                 for info in z.infolist():
                     entries[info.filename] = z.read(info.filename)
-                    modes[info.filename] = (info.external_attr >> 16) & 0o7777
+                    modes[info.filename] = info.external_attr >> 16
         return entries, modes
 
     def _launcher(self, entries, name="My App"):
@@ -119,7 +119,7 @@ class DistillerMacosLauncherTests(unittest.TestCase):
         self.assertIn("windowWillClose:", app_js)
         self.assertIn("WTA_URL", app_js)
         # Launcher stays executable through the zip round-trip.
-        self.assertEqual(modes["My App.app/Contents/MacOS/launcher"], 0o755)
+        self.assertEqual(modes["My App.app/Contents/MacOS/launcher"], 0o100755)
 
     def test_launcher_shell_quotes_names_and_urls(self):
         import shlex
@@ -156,10 +156,62 @@ class DistillerMacosLauncherTests(unittest.TestCase):
         entries, modes = self._build()
         key = f"My App.app/Contents/MacOS/{_MACOS_HELPER_NAME}"
         blob = entries[key]
-        self.assertEqual(modes[key], 0o755)
+        self.assertEqual(modes[key], 0o100755)
         # Universal binaries start with the fat-binary magic 0xCAFEBABE.
         self.assertEqual(blob[:4], b"\xca\xfe\xba\xbe")
         self.assertGreater(len(blob), 4096)
+        self.assertIn(b"setApplicationNameForUserAgent:", blob)
+        self.assertIn(b"Safari/605.1.15", blob)
+        self.assertIn(b"webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:", blob)
+
+    def test_fallback_webview_advertises_desktop_safari(self):
+        entries, _ = self._build()
+        app_js = entries["My App.app/Contents/Resources/app.js"].decode()
+        self.assertIn("applicationNameForUserAgent = 'Safari/605.1.15'", app_js)
+        self.assertIn("initWithFrameConfiguration(frame, config)", app_js)
+
+    def test_macos_native_navigation(self):
+        import os
+        import sys
+
+        if sys.platform != "darwin" or os.environ.get("WTA_NATIVE_TEST") != "1":
+            self.skipTest("Set WTA_NATIVE_TEST=1 on macOS to open a test window")
+
+        import subprocess
+        import tempfile
+        import time
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        requests = {}
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                requests[self.path] = self.headers.get("User-Agent", "")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.end_headers()
+                if self.path == "/":
+                    self.wfile.write(b'<a href="/video" target="_blank">Video</a>'
+                                     b'<script>document.querySelector("a").click()</script>')
+                elif self.path == "/video":
+                    self.wfile.write(b'<script>if (!window.opener && history.length > 1) fetch("/ok")</script>')
+
+        with HTTPServer(("127.0.0.1", 0), Handler) as server, tempfile.TemporaryDirectory() as tmp:
+            server.timeout = 0.3
+            root = Path(tmp)
+            url = f"http://127.0.0.1:{server.server_port}/"
+            Distiller()._build_macos(root, {"id": "abcd1234", "name": "Test"}, None, url)
+            subprocess.run(["ditto", "-x", "-k", root / "macos.zip", root], check=True)
+            helper = root / "Test.app/Contents/MacOS/wta_webview"
+            with subprocess.Popen([helper], env={**os.environ, "WTA_URL": url}) as process:
+                try:
+                    deadline = time.monotonic() + 10
+                    while "/ok" not in requests and time.monotonic() < deadline and process.poll() is None:
+                        server.handle_request()
+                    self.assertIn("Safari/", requests.get("/", ""))
+                    self.assertIn("/ok", requests)
+                finally:
+                    process.terminate()
 
 
 class DistillerDesktopWindowTests(unittest.TestCase):

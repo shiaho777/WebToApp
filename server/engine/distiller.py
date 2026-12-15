@@ -81,7 +81,10 @@ ObjC.import('WebKit');
   var x = screen.origin.x + (screen.size.width - W) / 2;
   var y = screen.origin.y + (screen.size.height - H) / 2;
   win.setFrameDisplay($.NSMakeRect(x, y, W, H), true);
-  var wv = $.WKWebView.alloc.initWithFrame(frame);
+  var config = $.WKWebViewConfiguration.alloc.init;
+  config.applicationNameForUserAgent = 'Safari/605.1.15';
+  var wv = $.WKWebView.alloc.initWithFrameConfiguration(frame, config);
+  wv.allowsBackForwardNavigationGestures = true;
   win.contentView = wv;
   // Quit the whole app when the window closes. NSWindow does not retain its
   // delegate, so the instance must stay alive in this scope while run() spins.
@@ -1649,11 +1652,11 @@ open "$WTA_URL"
         helper_path = _MACOS_TEMPLATE_DIR / _MACOS_HELPER_NAME
         with zipfile.ZipFile(dl / "macos.zip", 'w', zipfile.ZIP_DEFLATED) as z:
             info = zipfile.ZipInfo(f"{n_fs}.app/Contents/MacOS/launcher")
-            info.external_attr = 0o755 << 16
+            info.external_attr = 0o100755 << 16
             z.writestr(info, launcher)
             if helper_path.exists():
                 helper_info = zipfile.ZipInfo(f"{n_fs}.app/Contents/MacOS/{_MACOS_HELPER_NAME}")
-                helper_info.external_attr = 0o755 << 16
+                helper_info.external_attr = 0o100755 << 16
                 z.writestr(helper_info, helper_path.read_bytes())
             z.writestr(f"{n_fs}.app/Contents/Resources/app.js", _MACOS_WEBVIEW_APP_JS)
             z.writestr(f"{n_fs}.app/Contents/Info.plist", plist)

@@ -21,7 +21,34 @@ static NSString *Env(NSString *key) {
     return [[[NSProcessInfo processInfo] environment] objectForKey:key];
 }
 
-@interface AppDelegate : NSObject <NSApplicationDelegate>
+@interface WebWindow : NSWindow
+@end
+
+@implementation WebWindow
+
+- (BOOL)performKeyEquivalent:(NSEvent *)event {
+    if ((event.modifierFlags & NSEventModifierFlagDeviceIndependentFlagsMask) == NSEventModifierFlagCommand) {
+        WKWebView *view = (WKWebView *)self.contentView;
+        NSString *key = event.charactersIgnoringModifiers;
+        if ([key isEqualToString:@"["] && view.canGoBack) {
+            [view goBack];
+            return YES;
+        }
+        if ([key isEqualToString:@"]"] && view.canGoForward) {
+            [view goForward];
+            return YES;
+        }
+        if ([key isEqualToString:@"r"]) {
+            [view reload];
+            return YES;
+        }
+    }
+    return [super performKeyEquivalent:event];
+}
+
+@end
+
+@interface AppDelegate : NSObject <NSApplicationDelegate, WKUIDelegate>
 @property(strong) NSWindow *window;
 @property(strong) WKWebView *webView;
 @end
@@ -44,7 +71,7 @@ static NSString *Env(NSString *key) {
     CGFloat width = 1280, height = 800;
     NSWindowStyleMask mask = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
                              NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
-    self.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, width, height)
+    self.window = [[WebWindow alloc] initWithContentRect:NSMakeRect(0, 0, width, height)
                                               styleMask:mask
                                                 backing:NSBackingStoreBuffered
                                                   defer:NO];
@@ -52,7 +79,12 @@ static NSString *Env(NSString *key) {
     self.window.contentMinSize = NSMakeSize(480, 320);
     [self.window center];
 
-    self.webView = [[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, width, height)];
+    WKWebViewConfiguration *configuration = [WKWebViewConfiguration new];
+    configuration.applicationNameForUserAgent = @"Safari/605.1.15";
+    self.webView = [[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, width, height)
+                                      configuration:configuration];
+    self.webView.UIDelegate = self;
+    self.webView.allowsBackForwardNavigationGestures = YES;
     self.window.contentView = self.webView;
 
     if (iconPath) {
@@ -76,6 +108,19 @@ static NSString *Env(NSString *key) {
                 NSBundle.mainBundle.bundlePath.UTF8String ?: "(none)",
                 urlString.UTF8String);
     }
+}
+
+- (WKWebView *)webView:(WKWebView *)webView
+    createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration
+    forNavigationAction:(WKNavigationAction *)action
+    windowFeatures:(WKWindowFeatures *)features {
+    NSString *scheme = action.request.URL.scheme.lowercaseString;
+    if (!action.targetFrame && action.sourceFrame.isMainFrame &&
+        action.navigationType == WKNavigationTypeLinkActivated &&
+        ([scheme isEqualToString:@"https"] || [scheme isEqualToString:@"http"])) {
+        [webView loadRequest:action.request];
+    }
+    return nil;
 }
 
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender {
