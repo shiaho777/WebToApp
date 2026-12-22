@@ -266,7 +266,16 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
   window.addEventListener('i18n:changed', () => {
     if (marketTotal != null) renderMarket(lastMarketItems);
   });
-  return function openMarket() {
+  return function openMarket(purged = []) {
+    if (purged.length) {
+      marketRequestSeq++;
+      if (marketAbort) marketAbort.abort();
+      takePrefetch('market');
+      writeRenderCache('market', null);
+      const remaining = lastMarketItems.filter(item => !purged.includes(item.app_id));
+      if (marketTotal != null) marketTotal -= lastMarketItems.length - remaining.length;
+      renderMarket(remaining, false);
+    }
     if (marketList.closest('[hidden]')) return;
     const params = new URLSearchParams(location.search);
     marketSearchInput.value = params.get('search') || '';

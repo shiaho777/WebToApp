@@ -19,7 +19,7 @@ import threading
 import time
 import uuid
 from collections import OrderedDict
-from contextlib import closing
+from contextlib import ExitStack, closing
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -27,7 +27,7 @@ from urllib.parse import urlparse
 
 import httpx
 from PIL import Image, ImageOps
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, FileResponse, JSONResponse, RedirectResponse, PlainTextResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -1567,7 +1567,10 @@ async def _purge_launch_cache(app_id: str) -> Optional[bool]:
     base = config.public_base_url()
     if not base:
         return None
-    target = f"{base.rstrip('/')}/a/{app_id}/launch"
+    return await _purge_edge_files([f"{base.rstrip('/')}/a/{app_id}/launch"])
+
+
+async def _purge_edge_files(urls: List[str]) -> bool:
     try:
         resp = await http_client.post(
             f"https://api.cloudflare.com/client/v4/zones/{config.cloudflare_zone_id()}/purge_cache",
@@ -1575,14 +1578,14 @@ async def _purge_launch_cache(app_id: str) -> Optional[bool]:
                 "Authorization": f"Bearer {config.cloudflare_api_token()}",
                 "Content-Type": "application/json",
             },
-            json={"files": [target]},
+            json={"files": urls},
             timeout=8.0,
         )
     except Exception as exc:  # noqa: BLE001
-        print(f"[CF Purge] {app_id}: {exc}")
+        log_event("edge_purge_failed", count=len(urls), error=str(exc))
         return False
     if resp.status_code >= 400:
-        print(f"[CF Purge] {app_id}: HTTP {resp.status_code} {resp.text[:200]}")
+        log_event("edge_purge_failed", count=len(urls), status=resp.status_code)
         return False
     return True
 
@@ -1846,9 +1849,12 @@ def _purge_app_fully(app_ids) -> List[str]:
             continue
         app_dir = APPS_DIR / app_id
         try:
+            if r2_storage.configured:
+                r2_storage.delete_app(app_id)
             if app_dir.exists():
                 shutil.rmtree(app_dir)
-        except Exception:
+        except Exception as exc:
+            log_event("app_purge_failed", app_id=app_id, error=str(exc))
             continue
         purged.append(app_id)
     if not purged:
@@ -1859,28 +1865,58 @@ def _purge_app_fully(app_ids) -> List[str]:
         for app_id in purged:
             _recipe_cache.pop(app_id, None)
     _purge_keystores_for_apps(purged)
-    _purge_orphan_keystores()
-    if r2_storage.configured:
-        for app_id in purged:
-            try:
-                r2_storage.delete_app(app_id)
-            except Exception:  # noqa: BLE001
-                pass
+    _invalidate_disk_usage_cache()
     log_event("apps_purged_on_history_delete", count=len(purged), app_ids=purged[:20])
     return purged
 
 
+def _delete_history(fp: str, app_ids: List[str], edit_tokens: dict[str, str], tasks: BackgroundTasks):
+    ids = list(dict.fromkeys(app_ids))
+    if edit_tokens.keys() - set(ids):
+        raise HTTPException(400, "Unexpected app credentials")
+    owned = [app_id for app_id in ids if app_id in edit_tokens]
+    local = [app_id for app_id in ids if app_id not in edit_tokens]
+    purged = []
+    if owned:
+        with ExitStack() as stack:
+            for lock in sorted({_app_write_lock(app_id) for app_id in owned}, key=id):
+                stack.enter_context(lock)
+            for app_id in owned:
+                if not _APP_ID_PATTERN.fullmatch(app_id) or not history_store.device_owns_app(fp, app_id):
+                    raise HTTPException(404, "History item not found")
+                expected = str(_load_recipe(app_id).get("edit_token") or "")
+                creator = community_store.creator_of(app_id)
+                supplied = edit_tokens[app_id]
+                if (not expected or not secrets.compare_digest(expected.encode(), supplied.encode())
+                        or (creator and creator != fp)):
+                    raise HTTPException(403, "Not the app owner")
+                if cloud_store.managed(app_id):
+                    raise HTTPException(409, "Retire managed apps from cloud management")
+            purged = _purge_app_fully(owned)
+        if purged and config.cloudflare_purge_available() and config.public_base_url():
+            base = config.public_base_url().rstrip("/")
+            paths = ["", "/launch", "/icon.png", "/manifest.json", "/sw.js"]
+            paths.extend(f"/download/{platform}" for platform in DOWNLOAD_TYPES)
+            urls = [f"{base}/a/{app_id}{path}" for app_id in purged for path in paths]
+            for start in range(0, len(urls), 30):
+                tasks.add_task(_purge_edge_files, urls[start:start + 30])
+        if not purged:
+            raise HTTPException(503, "Could not delete applications")
+    removed = set(purged)
+    if local:
+        removed.update(history_store.remove_many_from_device(fp, local))
+    return [app_id for app_id in ids if app_id in removed], purged
+
+
 @app.delete("/api/history/{app_id}")
-async def delete_history_item(app_id: str, request: Request):
-    device_fingerprint = _device_fingerprint(request)
-    if not device_fingerprint:
-        raise HTTPException(400, "Missing device fingerprint")
-    removed = await asyncio.to_thread(history_store.remove_from_device, device_fingerprint, app_id)
+def delete_history_item(app_id: str, request: Request, tasks: BackgroundTasks, purge: bool = False):
+    fp = _require_fingerprint(request)
+    tokens = {app_id: request.headers.get("x-edit-token", "")} if purge else {}
+    removed, purged = _delete_history(fp, [app_id], tokens, tasks)
     if not removed:
         raise HTTPException(404, "History item not found")
-    history = await asyncio.to_thread(_history_payload, request)
-    return {"removed": True, "app_id": app_id, "purged": False,
-            "history": history}
+    return {"removed": True, "app_id": app_id, "purged": bool(purged),
+            "history": _history_payload(request)}
 
 
 HISTORY_BULK_DELETE_MAX = 500
@@ -2398,20 +2434,14 @@ def _save_app_visibility(app_id: str, payload: VisibilityPayload, request: Reque
 
 
 @app.post("/api/history/delete-bulk")
-def delete_history_bulk(payload: HistoryBulkDeletePayload, request: Request):
-    # Sync endpoint on purpose: FastAPI runs it in the threadpool, so the
-    # blocking SQLite work stays off the event loop while a large clean-up
-    # removes every entry in one lock acquisition and one payload rebuild.
-    device_fingerprint = _device_fingerprint(request)
-    if not device_fingerprint:
-        raise HTTPException(400, "Missing device fingerprint")
-    app_ids = [app_id for app_id in payload.app_ids if app_id]
-    if not app_ids:
-        return {"removed": [], "history": _history_payload(request)}
-    if len(app_ids) > HISTORY_BULK_DELETE_MAX:
+def delete_history_bulk(payload: HistoryBulkDeletePayload, request: Request, tasks: BackgroundTasks):
+    fp = _require_fingerprint(request)
+    if len(payload.app_ids) > HISTORY_BULK_DELETE_MAX:
         raise HTTPException(400, "Too many app ids")
-    removed = history_store.remove_many_from_device(device_fingerprint, app_ids)
-    return {"removed": removed, "purged": [], "history": _history_payload(request)}
+    ids = [app_id for app_id in payload.app_ids if app_id]
+    removed, purged = _delete_history(fp, ids, payload.edit_tokens, tasks)
+    failed = [key for key in payload.edit_tokens if key not in purged]
+    return {"removed": removed, "purged": purged, "failed": failed, "history": _history_payload(request)}
 
 
 @app.on_event("shutdown")

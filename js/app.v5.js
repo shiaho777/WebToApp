@@ -1022,7 +1022,7 @@
             <button type="button" role="menuitem" data-regenerate="${escapeHtml(appId)}">${escapeHtml(t('history.regenerate'))}</button>` : ''}
             ${editTokens[appId] ? `<button type="button" role="menuitem" data-visibility-toggle="${escapeHtml(appId)}">${escapeHtml(t(isPublic ? 'publish.unlist' : 'publish.action'))}</button>` : ''}
             <button type="button" role="menuitem" data-report="${escapeHtml(appId)}">${escapeHtml(t('history.report'))}</button>
-            <button type="button" role="menuitem" class="danger" data-delete="${escapeHtml(appId)}">${escapeHtml(t('history.delete'))}</button>
+            <button type="button" role="menuitem" class="danger" data-delete="${escapeHtml(appId)}">${escapeHtml(t(editTokens[appId] ? 'history.delete' : 'history.removeLocal'))}</button>
           </div>
         </div>
         <div class="app-row-detail" hidden>
@@ -2845,18 +2845,18 @@
     if (target.dataset.delete) {
       const appId = target.dataset.delete;
       const name = (item && (item.name || item.app_id)) || appId;
-      if (!(await ask(t('history.confirmDelete', { name }), { danger: true }))) return;
+      const token = editTokens[appId];
+      const message = t(token ? 'history.confirmPurge' : 'history.confirmDelete', { name });
+      const okText = t(token ? 'history.delete' : 'history.removeLocal');
+      if (!(await ask(message, { danger: true, okText }))) return;
+      target.disabled = true;
       try {
-        target.disabled = true;
-        const res = await fetch(`/api/history/${encodeURIComponent(appId)}`, {
-          method: 'DELETE',
-          headers: { 'X-Device-Fingerprint': deviceFingerprint },
+        const headers = { 'X-Device-Fingerprint': deviceFingerprint };
+        if (token) headers['X-Edit-Token'] = token;
+        const res = await fetch(`/api/history/${encodeURIComponent(appId)}${token ? '?purge=true' : ''}`, {
+          method: 'DELETE', headers,
         });
-        if (!res.ok) throw new Error('delete failed');
-        const data = await res.json();
-        renderHistory((data.history && data.history.items) || []);
-        loadMarket();
-        notify(t('history.deleted'), 'success');
+        await finishHistoryDelete(res, token ? [appId] : [], false);
       } catch (_err) {
         notify(t('err.removeRetry'), 'error');
       } finally {
@@ -2995,6 +2995,8 @@
     const visible = visibleHistoryItems();
     historySelectCount.textContent = t('history.selectedCount', { n: String(historySelected.size) });
     historyDeleteSelectedBtn.disabled = historySelected.size === 0;
+    const onlyLocal = historySelected.size && !Array.from(historySelected).some(id => editTokens[id]);
+    historyDeleteSelectedBtn.textContent = t(onlyLocal ? 'history.removeLocal' : 'history.deleteSelected');
     historySelectAll.checked = visible.length > 0
       && visible.every((entry) => historySelected.has(entry.app_id || ''));
     historySelectAll.indeterminate = historySelected.size > 0 && !historySelectAll.checked;
@@ -3046,25 +3048,69 @@
     renderHistory(lastHistoryItems);
   });
 
+  async function finishHistoryDelete(res, owned, bulk) {
+    if (!res.ok) {
+      const key = res.status === 409 ? 'history.managedDelete' :
+        res.status === 403 ? 'history.deleteDenied' : 'err.removeRetry';
+      notify(t(key), 'error');
+      if (res.status >= 500 || res.status === 404) await loadHistory();
+      return;
+    }
+    const data = await res.json();
+    const purged = bulk ? data.purged : (data.purged ? [data.app_id] : []);
+    const failed = owned.filter(id => !purged?.includes(id));
+    if (purged.length) {
+      try {
+        const stored = JSON.parse(localStorage.getItem(EDIT_TOKENS_KEY) || '{}');
+        for (const id of purged) {
+          if (stored[id] === editTokens[id]) delete stored[id];
+        }
+        localStorage.setItem(EDIT_TOKENS_KEY, JSON.stringify(stored));
+      } catch (_err) {}
+      for (const id of purged) delete editTokens[id];
+      if (resultApp && purged.includes(resultApp.app_id)) resetCreationWorkspace();
+      loadMarket(purged);
+    }
+    historyRequest++;
+    takePrefetch('history');
+    const items = data.history.items;
+    writeRenderCache('history', { items });
+    if (bulk && failed.length) {
+      historySelected.clear();
+      for (const id of failed) historySelected.add(id);
+    } else if (bulk) {
+      setHistorySelectMode(false);
+    }
+    renderHistory(items);
+    if (failed.length) {
+      notify(t('err.removeRetry'), 'error');
+      return;
+    }
+    notify(t(purged.length ? 'history.purged' : 'history.deleted', { n: purged.length }), 'success');
+  }
+
   historyDeleteSelectedBtn.addEventListener('click', async () => {
     const ids = Array.from(historySelected);
     if (!ids.length) return;
-    if (!(await ask(t('history.confirmDeleteBulk', { n: String(ids.length) }), { danger: true }))) return;
+    const owned = ids.filter(id => editTokens[id]);
+    const edit_tokens = Object.fromEntries(owned.map(id => [id, editTokens[id]]));
+    const messages = [];
+    if (owned.length) messages.push(t('history.confirmPurgeBulk', { n: owned.length }));
+    if (ids.length > owned.length) messages.push(t('history.confirmDeleteBulk', { n: ids.length - owned.length }));
+    const okText = t(owned.length ? 'history.deleteSelected' : 'history.removeLocal');
+    if (!(await ask(messages.join(' '), { danger: true, okText }))) return;
     try {
       historyDeleteSelectedBtn.disabled = true;
       const res = await fetch('/api/history/delete-bulk', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Device-Fingerprint': deviceFingerprint },
-        body: JSON.stringify({ app_ids: ids }),
+        headers: apiHeaders(),
+        body: JSON.stringify({ app_ids: ids, edit_tokens }),
       });
-      if (!res.ok) throw new Error('bulk delete failed');
-      setHistorySelectMode(false);
-      await loadHistory();
-      loadMarket();
+      await finishHistoryDelete(res, owned, true);
     } catch (_err) {
       notify(t('err.removeRetry'), 'error');
     } finally {
-      historyDeleteSelectedBtn.disabled = false;
+      updateHistorySelectBar();
     }
   });
 

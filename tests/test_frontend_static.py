@@ -1243,6 +1243,11 @@ class HomeHistoryMarketRedesignTests(unittest.TestCase):
         self.assertIn("/api/history/${encodeURIComponent(appId)}", self.js)
         self.assertIn('@app.delete("/api/history/{app_id}")', self.server)
         self.assertIn("history.confirmDelete", self.strings)
+        self.assertIn("history.confirmPurge", self.strings)
+        self.assertIn("history.removeLocal", self.strings)
+        self.assertIn("headers['X-Edit-Token'] = token", self.js)
+        self.assertIn("?purge=true", self.js)
+        self.assertIn("JSON.stringify({ app_ids: ids, edit_tokens })", self.js)
 
     def test_history_select_all_respects_active_filter(self):
         self.assertIn("const visible = visibleHistoryItems();", self.js)
@@ -1407,7 +1412,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261213-build1", self.html)
-        self.assertIn("js/app.v5.js?v=20261215-icon2", self.html)
+        self.assertIn("js/app.v5.js?v=20261222-delete1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

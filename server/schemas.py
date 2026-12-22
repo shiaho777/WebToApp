@@ -34,6 +34,7 @@ class HistoryImportPayload(BaseModel):
 
 class HistoryBulkDeletePayload(BaseModel):
     app_ids: List[str] = Field(default_factory=list)
+    edit_tokens: dict[str, str] = Field(default_factory=dict)
 
 
 class ProfileUpdatePayload(BaseModel):
