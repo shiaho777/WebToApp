@@ -62,7 +62,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
       const langChip = `<span class="market-tag market-lang">${escapeHtml(languageLabel(item.language_category || 'und'))}</span>`;
       const letter = `<span class="market-card-letter" aria-hidden="true">${escapeHtml((item.name || item.app_id || '?').charAt(0).toUpperCase())}</span>`;
       const iconHtml = item.icon_url
-        ? `${letter}<img src="${escapeHtml(item.icon_url)}" alt="" loading="lazy" decoding="async">`
+        ? `${letter}<img src="${escapeHtml(item.icon_preview_url || item.icon_url)}" alt="" loading="lazy" decoding="async">`
         : letter;
       const creatorAvatar = item.creator_avatar_url
         ? `<img class="market-creator-avatar" src="${escapeHtml(item.creator_avatar_url)}" alt="" loading="lazy">`

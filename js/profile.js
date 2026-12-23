@@ -133,7 +133,7 @@ window.WtaProfile = function ({ t, locale, relTime, languageLabel, escapeHtml, t
       const name = a.name || a.app_id || '?';
       const path = a.public_path || `/a/${a.app_id}`;
       const image = a.icon_url
-        ? `<img src="${escapeHtml(a.icon_url)}" alt="" loading="lazy" decoding="async">`
+        ? `<img src="${escapeHtml(a.icon_preview_url || a.icon_url)}" alt="" loading="lazy" decoding="async">`
         : '';
       const icon = `<span class="market-card-letter" aria-hidden="true">${escapeHtml(Array.from(String(name))[0].toUpperCase())}</span>${image}`;
       const ratingHtml = Number(a.rating_count || 0) > 0
@@ -301,12 +301,13 @@ window.WtaProfile = function ({ t, locale, relTime, languageLabel, escapeHtml, t
       const res = await fetch('/api/me/avatar', { method: 'POST', body: fd });
       if (!res.ok) throw new Error('avatar failed');
       const data = await res.json();
+      const avatarUrl = data.avatar_preview_url || data.avatar_url;
       if (displayed?.mine) {
-        displayed.profile.avatar_url = data.avatar_url;
-        profileSetAvatar(data.avatar_url, displayed.profile.name);
+        displayed.profile.avatar_url = avatarUrl;
+        profileSetAvatar(avatarUrl, displayed.profile.name);
       }
       const merged = profileCacheRead() || { user_num: profileSelfNum };
-      merged.avatar_url = data.avatar_url;
+      merged.avatar_url = avatarUrl;
       profileCacheWrite(merged);
       paintNavAvatar(merged);
     } catch (_err) {

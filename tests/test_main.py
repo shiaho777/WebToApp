@@ -347,6 +347,32 @@ class MarketAndVisibilityTests(unittest.TestCase):
             "https://www.google.com/s2/favicons?domain=noicon.test&sz=128",
         )
 
+    def test_market_preview_is_small_cached_and_tracks_source_changes(self):
+        self._build("preview1", "public", ["tools"])
+        source = self.apps_dir / "preview1" / "icon.png"
+        image = Image.effect_noise((512, 256), 60).convert("RGBA")
+        image.putalpha(180)
+        image.save(source)
+
+        def preview_url():
+            return self.client.get("/api/market").json()["items"][0]["icon_preview_url"]
+
+        url = preview_url()
+        preview = self.client.get(url)
+        self.assertEqual(preview.headers["content-type"], "image/webp")
+        self.assertIn("immutable", preview.headers["cache-control"])
+        with Image.open(io.BytesIO(preview.content)) as thumbnail:
+            self.assertEqual(thumbnail.size, (128, 64))
+            self.assertEqual(thumbnail.mode, "RGBA")
+        self.assertLess(len(preview.content), source.stat().st_size)
+        self.assertEqual(self.client.get("/a/preview1/icon.png").content, source.read_bytes())
+        self.assertEqual(self.client.get(url, headers={"If-None-Match": preview.headers["etag"]}).status_code, 304)
+        Image.new("RGB", (512, 512), "blue").save(source)
+        self.assertNotEqual(url, preview_url())
+        self.assertNotEqual(self.client.get(preview_url()).content, preview.content)
+        source.unlink()
+        self.assertEqual(self.client.get(url).status_code, 404)
+
     def test_market_exposes_description_when_set(self):
         self._build("descapp", "public", ["tools"],
                     extra={"description": "A tiny RSS reader"})
@@ -933,6 +959,10 @@ class CommunityEndpointTests(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         url = resp.json()["avatar_url"]
         self.assertTrue(url.startswith("/u/1/avatar.png"))
+        preview = resp.json()["avatar_preview_url"]
+        self.assertEqual(self.client.get("/api/me", cookies=self._cookies(self.FP_A)).json()["profile"]["avatar_url"], preview)
+        with Image.open(io.BytesIO(self.client.get(preview).content)) as thumb:
+            self.assertLessEqual(max(thumb.size), 128)
         served = self.client.get(url.split("?")[0])
         self.assertEqual(served.status_code, 200)
         self.assertEqual(served.headers["content-type"], "image/png")

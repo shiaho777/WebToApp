@@ -137,7 +137,7 @@ class CommunityStore:
             "user_num": row["user_num"],
             "name": row["name"] or "",
             "bio_md": row["bio_md"] or "",
-            "avatar_url": f"/u/{row['user_num']}/avatar.png?v={row['avatar']}" if row["avatar"] else None,
+            "avatar_url": f"/u/{row['user_num']}/avatar.webp?v={row['avatar']}" if row["avatar"] else None,
             "created_at": row["created_at"],
         }
 
@@ -332,7 +332,7 @@ class CommunityStore:
             "created_at": row["created_at"],
             "user_num": row["user_num"],
             "name": row["name"] or "",
-            "avatar_url": f"/u/{row['user_num']}/avatar.png?v={row['avatar']}" if row["avatar"] else None,
+            "avatar_url": f"/u/{row['user_num']}/avatar.webp?v={row['avatar']}" if row["avatar"] else None,
             "mine": bool(viewer_fp) and row["fp"] == viewer_fp,
         }
 
@@ -569,7 +569,7 @@ class CommunityStore:
         return {
             "user_num": row["user_num"],
             "name": row["name"] or "",
-            "avatar_url": f"/u/{row['user_num']}/avatar.png?v={row['avatar']}" if row["avatar"] else None,
+            "avatar_url": f"/u/{row['user_num']}/avatar.webp?v={row['avatar']}" if row["avatar"] else None,
             "is_admin": bool(row["is_admin"]),
             "mine": bool(viewer_fp) and row["fp"] == viewer_fp,
         }
