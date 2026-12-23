@@ -2317,7 +2317,7 @@
       credentials: alternate ? 'omit' : 'same-origin',
     });
     const ack = await response.json().catch(() => null);
-    if (response.ok && ack?.index === index && ack.size === session.file.size) return;
+    if (response.ok && ack?.index === index && ack.size === session.file.size) return ack;
     const detail = ack?.detail;
     if (!alternate && (detail || response.status === 429) && response.status < 500) {
       if (detail?.code === 'upload.expired' && session === htmlUploadSession) htmlUploadSession = null;
@@ -2343,10 +2343,21 @@
         attempt ? 'upload.retrying' : 'mode.htmlUploading', attempt);
     }
     async function sync(attempt) {
-      const state = await htmlRequest(`/api/upload/html/${session.uploadId}`, null, { method: 'GET', timeout: 15000 });
+      let state;
+      for (const timeout of [4000, 8000, 15000]) {
+        checkActive();
+        if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+        try {
+          state = await htmlRequest(`/api/upload/html/${session.uploadId}`, null, { method: 'GET', timeout });
+          break;
+        } catch (error) {
+          if (!error.transient || timeout === 15000) throw error;
+          await sleep(300);
+        }
+      }
       checkActive();
-      if (state.size !== file.size || !Array.isArray(state.parts)) throw new Error(t('err.network'));
-      confirmed.clear();
+      if (state.size !== file.size || !Array.isArray(state.parts)
+          || state.parts.some(i => !Number.isInteger(i) || i < 0 || i >= total)) throw new Error(t('err.network'));
       for (const i of state.parts) confirmed.add(i);
       report(attempt);
     }
@@ -2360,11 +2371,13 @@
       const cancel = () => part.abort();
       signal.addEventListener('abort', cancel, { once: true });
       const useBackup = alternate && attempt === 1 && blob.size <= 32768;
-      const timeout = setTimeout(cancel, blob.size <= 8192 ? [5000, 10000, 30000][attempt] : 90000);
+      const timeout = setTimeout(cancel, blob.size <= 8192 ? [9000, 15000, 30000][attempt] : 90000);
+      let ack;
       try {
-        await sendHtmlPart(session, index, blob, useBackup, part.signal);
+        ack = await sendHtmlPart(session, index, blob, useBackup, part.signal);
       } catch (error) {
-        if (signal.aborted || error.htmlUploadFailure) throw error;
+        if (signal.aborted) return;
+        if (error.htmlUploadFailure) throw error;
         return;
       } finally {
         clearTimeout(timeout);
@@ -2372,7 +2385,12 @@
       }
       checkActive();
       if (signal.aborted) return;
-      confirmed.add(index);
+      if (ack.received === file.size && ack.next_index === total) {
+        for (const i of indices) confirmed.add(i);
+        controller.abort();
+      } else {
+        confirmed.add(index);
+      }
       report(attempt);
     }
     try {
@@ -2386,7 +2404,7 @@
           while (!signal.aborted && cursor < pending.length) await send(pending[cursor++], attempt);
         }));
         checkActive();
-        if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+        if (signal.aborted && confirmed.size !== total) throw new DOMException('Cancelled', 'AbortError');
         if (confirmed.size < total) await sync(Math.min(2, attempt + 1));
       }
       if (session.received !== file.size) throw new Error(t('err.network'));
