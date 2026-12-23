@@ -243,6 +243,9 @@
   const historySelected = new Set();
   let analysisPending = false;
   let analysisSequence = 0;
+  let nameEditedAt = -1;
+  let colorEditedAt = -1;
+  let iconEditedAt = -1;
   let resultApp = null;
   // A finished build turns the hero button into "finish creating", which
   // resets the page in place instead of forcing a reload (#325).
@@ -1885,13 +1888,18 @@
   }
 
   // --- Color picker sync ---
-  appColorInput.addEventListener('input', () => { colorHex.textContent = appColorInput.value; });
+  appNameInput.addEventListener('input', () => { nameEditedAt = analysisSequence; });
+  appColorInput.addEventListener('input', () => {
+    colorEditedAt = analysisSequence;
+    colorHex.textContent = appColorInput.value;
+  });
   ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((eventName) => {
     window.addEventListener(eventName, cancelPendingAutoScroll, { passive: true });
   });
   customIconInput.addEventListener('change', async () => {
     const file = customIconInput.files && customIconInput.files[0];
     if (!file) return;
+    iconEditedAt = analysisSequence;
     try {
       customIconDataUrl = await readFileAsDataUrl(file);
       if (customIconFileName) customIconFileName.textContent = file.name;
@@ -1911,6 +1919,7 @@
     }
   });
   customIconClearBtn.addEventListener('click', () => {
+    iconEditedAt = analysisSequence;
     if (restoreIconDataUrl) {
       fillIconPreview(restoreIconDataUrl, restoreIconLabel || t('icon.recovered'));
       if (customIconFileName) customIconFileName.textContent = restoreIconFileName || t('icon.recovered');
@@ -2445,19 +2454,14 @@
     analysisBody.innerHTML = `<div class="analysis-loader"><div class="loader-bar"></div><p id="loader-text">${escapeHtml(t('analysis.fetching'))}</p></div>`;
     scheduleWorkspaceReveal(120);
 
-    const steps = [
-      t('analysis.stepFetch'),
-      t('analysis.stepDom'),
-      t('analysis.stepDesign'),
-      t('analysis.stepOptimize'),
-    ];
-    let stepIndex = 0;
-    const loaderTimer = setInterval(() => {
-      const loader = document.getElementById('loader-text');
-      if (!loader) return;
-      loader.textContent = steps[Math.min(stepIndex, steps.length - 1)];
-      stepIndex += 1;
-    }, 450);
+    const unlockTimer = setTimeout(() => {
+      if (sequence !== analysisSequence || buildInFlight) return;
+      analysisPending = false;
+      generateBtn.disabled = false;
+      if (!reanalyzingUpdate) applySiteDefaults(simulateAnalysis(url));
+      analysisBody.innerHTML = `<div class="analysis-item analysis-notice"><span class="value info">${escapeHtml(t('analysis.waiting'))}</span></div>`;
+      if (revealAfterAnalysis) scheduleWorkspaceReveal(0);
+    }, 2200);
 
     let data;
     let failureReason = '';
@@ -2476,7 +2480,7 @@
     } catch (_err) {
       failureReason = t('analysis.failed.network');
     } finally {
-      clearInterval(loaderTimer);
+      clearTimeout(unlockTimer);
     }
 
     if (!data) {
@@ -2484,10 +2488,11 @@
       data.analysisFailed = true;
       data.failureReason = failureReason || t('analysis.failed.generic');
     }
-    if (sequence !== analysisSequence) return;
+    if (sequence !== analysisSequence || buildInFlight || creationDone) return;
     analysisPending = false;
     generateBtn.disabled = buildInFlight;
     showAnalysisResults(data);
+    if (data.iconToken) loadAnalysisIcon(data.iconToken, sequence);
     if (revealAfterAnalysis) scheduleWorkspaceReveal(0);
   }
 
@@ -2573,34 +2578,62 @@
     }
   }
 
+  function applySiteIcon(dataUrl) {
+    detectedIconDataUrl = dataUrl || '';
+    if (detectedIconDataUrl) {
+      setRestoreIconState(detectedIconDataUrl, {
+        label: t('icon.autoFetched'),
+        fileName: t('icon.autoFetchedFile'),
+        buttonLabel: t('icon.restoreAutoFetch'),
+      });
+      if (iconEditedAt === analysisSequence) return;
+      fillIconPreview(detectedIconDataUrl, t('icon.autoFetched'));
+      if (customIconFileName) customIconFileName.textContent = t('icon.autoFetchedFile');
+    } else {
+      setRestoreIconState('', {});
+      if (iconEditedAt !== analysisSequence) fillIconPreview('', '');
+    }
+  }
+
+  function applySiteDefaults(data) {
+    if (nameEditedAt !== analysisSequence) {
+      const name = String(data.suggestedName || data.siteName || data.title || data.host || '').trim();
+      syncInputValue(appNameInput, name);
+      updateAppNameSourceNote(data.suggestedNameSource, name);
+    }
+    if (colorEditedAt !== analysisSequence) {
+      const color = String(data.themeColor || '#7c3aed').trim() || '#7c3aed';
+      syncInputValue(appColorInput, color);
+      colorHex.textContent = color.toUpperCase();
+    }
+    applySiteIcon(data.faviconDataUrl);
+  }
+
+  async function loadAnalysisIcon(token, sequence) {
+    let icon = '';
+    try {
+      const res = await fetch('/api/analyze/icon/' + encodeURIComponent(token), { cache: 'no-store' });
+      if (res.ok) icon = (await res.json()).faviconDataUrl || '';
+    } catch {}
+    if (sequence !== analysisSequence || buildInFlight || creationDone) return;
+    if (icon) applySiteIcon(icon);
+    const label = analysisBody.querySelector('[data-icon-status]');
+    if (label) {
+      label.className = icon ? 'value good' : 'value info';
+      label.textContent = t(icon ? 'analysis.iconAutoFetched' : 'analysis.iconNotDetected');
+    }
+  }
+
   function showAnalysisResults(data) {
     const status = data.partial ? 'analysis.statusPartial' : 'analysis.statusDone';
     analysisStatus.textContent = t(data.analysisFailed ? 'analysis.statusFailed' : status);
     analysisStatus.className = data.analysisFailed ? 'status-badge warn' : 'status-badge done';
     const title = String(data.title || data.host || '').trim();
     const suggestedName = String(data.suggestedName || data.siteName || data.title || data.host || '').trim();
-    const suggestedNameSource = String(data.suggestedNameSource || '').trim();
-    const suggestedNameSourceLabel = nameSourceLabel(suggestedNameSource);
-    const themeColor = String(data.themeColor || '#7c3aed').trim() || '#7c3aed';
-    syncInputValue(appNameInput, suggestedName);
-    updateAppNameSourceNote(suggestedNameSource, suggestedName);
-    syncInputValue(appColorInput, themeColor);
-    colorHex.textContent = themeColor.toUpperCase();
+    const suggestedNameSourceLabel = nameSourceLabel(data.suggestedNameSource);
+    const iconStatus = data.iconToken ? 'analysis.iconLoading' : data.faviconDataUrl ? 'analysis.iconAutoFetched' : 'analysis.iconNotDetected';
     setIconMissingNote(false);
-    if (data.faviconDataUrl) {
-      detectedIconDataUrl = String(data.faviconDataUrl);
-      setRestoreIconState(detectedIconDataUrl, {
-        label: t('icon.autoFetched'),
-        fileName: t('icon.autoFetchedFile'),
-        buttonLabel: t('icon.restoreAutoFetch'),
-      });
-      fillIconPreview(String(data.faviconDataUrl), t('icon.autoFetched'));
-      if (customIconFileName) customIconFileName.textContent = t('icon.autoFetchedFile');
-    } else {
-      detectedIconDataUrl = '';
-      setRestoreIconState('', {});
-      fillIconPreview('', '');
-    }
+    applySiteDefaults(data);
 
     if (data.analysisFailed) {
       analysisBody.innerHTML = `
@@ -2652,7 +2685,7 @@
         <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.siteTitle'))}</span><span class="value info">${escapeHtml(title)}</span></div>
         <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.suggestedName'))}</span><span class="value good">${escapeHtml(suggestedName)}</span></div>
         <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.nameSource'))}</span><span class="value info">${escapeHtml(suggestedNameSourceLabel)}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.iconStatus'))}</span><span class="value ${data.faviconDataUrl ? 'good' : 'info'}">${escapeHtml(data.faviconDataUrl ? t('analysis.iconAutoFetched') : t('analysis.iconNotDetected'))}</span></div>
+        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.iconStatus'))}</span><span data-icon-status class="value ${data.faviconDataUrl ? 'good' : 'info'}">${escapeHtml(t(iconStatus))}</span></div>
         ${metrics}
       </div>`;
   }

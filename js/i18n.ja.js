@@ -211,6 +211,8 @@ R('ja', {
 
     'analysis.title': 'サイト分析',
     'analysis.statusAnalyzing': '分析中',
+    'analysis.iconLoading': 'アイコンを取得中',
+    'analysis.waiting': 'サイトの応答を待っています。先に設定を入力できます。編集した内容は保持されます。',
     'analysis.statusPartial': '一部解析',
     'analysis.partialNotice': 'ページが大きいため、冒頭のみ解析しました。名前とアイコンを確認してからアプリを生成してください。',
     'analysis.statusDone': '完了',

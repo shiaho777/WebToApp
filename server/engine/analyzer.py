@@ -8,10 +8,11 @@ import time
 import base64
 import httpx
 import re
+import secrets
 from urllib.parse import urljoin, urlparse
 
 from server.engine.distiller import Distiller
-from server.engine.cache import analysis_cache, html_cache, icon_cache, icon_miss_cache
+from server.engine.cache import TTLCache, analysis_cache, html_cache, icon_cache, icon_miss_cache
 from server.htmlmeta import parse_html_metadata
 from server.net import apinned_targets, aread_page_response, avalidate_public_http_url, redirect_target
 from server import config
@@ -99,8 +100,10 @@ class SiteAnalyzer:
             trust_env=False,
         )
         self.icon_distiller = Distiller()
+        self._icon_jobs = TTLCache(max_size=128, ttl_seconds=60)
+        self._pending_icons = {}
 
-    async def analyze(self, url: str) -> dict:
+    async def analyze(self, url: str, *, defer_icon=False) -> dict:
         if not url.startswith('http'):
             url = 'https://' + url
         started = time.perf_counter()
@@ -108,6 +111,11 @@ class SiteAnalyzer:
         cached = analysis_cache.get(cache_key)
         if cached is not None:
             result = dict(cached)
+            if token := result.get("iconToken"):
+                job = self._icon_jobs.get(token)
+                if job is None or job.done() or not defer_icon:
+                    result.pop("iconToken")
+                    result["faviconDataUrl"] = await self.icon_result(token) or self._cached_icon(result["url"])
             result["cacheHit"] = True
             result["durationMs"] = int((time.perf_counter() - started) * 1000)
             return result
@@ -123,7 +131,7 @@ class SiteAnalyzer:
                 html_cache.set(f"bytes:{final_url}", raw)
                 if final_url != url:
                     html_cache.set(f"bytes:{url}", raw)
-            result = await self._analyze_html(final_url, html, content_length)
+            result = await self._analyze_html(final_url, html, content_length, defer_icon=defer_icon)
         result["cacheHit"] = False
         result["durationMs"] = int((time.perf_counter() - started) * 1000)
         analysis_cache.set(cache_key, dict(result))
@@ -214,7 +222,42 @@ class SiteAnalyzer:
                 await ctx.__aexit__(None, None, None)
         raise httpx.TooManyRedirects(f"Exceeded redirect limit for {url}")
 
-    async def _analyze_html(self, url: str, html: str, content_length: int | None) -> dict:
+    def _cached_icon(self, url):
+        png = icon_cache.get(f"icon:{urlparse(url).netloc.lower()}")
+        return "data:image/png;base64," + base64.b64encode(png).decode("ascii") if png else ""
+
+    async def icon_result(self, token):
+        job = self._icon_jobs.get(token)
+        if job is None or job.cancelled():
+            return None
+        return await asyncio.shield(job)
+
+    async def _load_icon(self, url, doc, budget):
+        if budget is None:
+            return await asyncio.to_thread(self._favicon_data_url, url, doc)
+        deadline = time.monotonic() + budget
+        try:
+            return await asyncio.wait_for(
+                asyncio.to_thread(self._favicon_data_url, url, doc, deadline),
+                budget + 0.25,
+            )
+        except asyncio.TimeoutError:
+            return ""
+
+    def _start_icon(self, url, doc, partial):
+        host = urlparse(url).netloc.lower()
+        if host in self._pending_icons:
+            return self._pending_icons[host][0]
+        if len(self._pending_icons) >= 16 or icon_miss_cache.get(f"icon:{host}") is not None:
+            return None
+        token = secrets.token_urlsafe(18)
+        job = asyncio.create_task(self._load_icon(url, doc, PARTIAL_ICON_SECONDS if partial else 8.0))
+        self._pending_icons[host] = (token, job)
+        self._icon_jobs.set(token, job)
+        job.add_done_callback(lambda _: self._pending_icons.pop(host, None))
+        return token
+
+    async def _analyze_html(self, url: str, html: str, content_length: int | None, *, defer_icon=False) -> dict:
         parsed = urlparse(url)
         host = parsed.hostname or ''
         doc = parse_html_metadata(html)
@@ -224,17 +267,11 @@ class SiteAnalyzer:
         description = doc.meta_content('description', 'og:description')
         theme_color = doc.meta_content('theme-color') or '#7c3aed'
         favicon = self._extract_favicon(doc, url)
-        if content_length is None:
-            deadline = time.monotonic() + PARTIAL_ICON_SECONDS
-            try:
-                favicon_data_url = await asyncio.wait_for(
-                    asyncio.to_thread(self._favicon_data_url, url, doc, deadline),
-                    PARTIAL_ICON_SECONDS + 0.25,
-                )
-            except asyncio.TimeoutError:
-                favicon_data_url = ""
+        if defer_icon:
+            favicon_data_url = self._cached_icon(url)
         else:
-            favicon_data_url = await asyncio.to_thread(self._favicon_data_url, url, doc)
+            budget = PARTIAL_ICON_SECONDS if content_length is None else None
+            favicon_data_url = await self._load_icon(url, doc, budget)
         suggested_name, suggested_name_source = self._suggest_app_name(
             title,
             host,
@@ -254,6 +291,10 @@ class SiteAnalyzer:
             "themeColor": theme_color,
             "description": description,
         }
+        if defer_icon and not favicon_data_url:
+            token = self._start_icon(url, doc, content_length is None)
+            if token:
+                result["iconToken"] = token
         if content_length is None:
             return {**result, "partial": True, "originalSize": "N/A", "distilledSize": "N/A", "speedBoost": "N/A"}
 

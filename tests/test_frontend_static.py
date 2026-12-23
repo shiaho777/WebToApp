@@ -17,6 +17,8 @@ NEW_KEYS = (
     "ui.cancel",
     "ui.confirm",
     "analysis.statusFailed",
+    "analysis.iconLoading",
+    "analysis.waiting",
     "analysis.statusPartial",
     "analysis.partialNotice",
     "analysis.failed.generic",
@@ -1414,7 +1416,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261213-build1", self.html)
-        self.assertIn("js/app.v5.js?v=20261222-analysis1", self.html)
+        self.assertIn("js/app.v5.js?v=20261224-quick1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

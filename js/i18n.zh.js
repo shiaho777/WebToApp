@@ -211,6 +211,8 @@ R('zh', {
 
     'analysis.title': '站点分析',
     'analysis.statusAnalyzing': '分析中',
+    'analysis.iconLoading': '正在获取图标',
+    'analysis.waiting': '还在等待网站响应。你可以先填写配置，已修改的内容会保留。',
     'analysis.statusPartial': '部分分析',
     'analysis.partialNotice': '网页较大，只分析了开头部分。请确认名称和图标后继续生成。',
     'analysis.statusDone': '完成',
