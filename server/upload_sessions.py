@@ -6,8 +6,8 @@ one POST, and the same file used to be sent twice (analyze, then build).
 Smaller chunks reduce the time spent on each request, and one session feeds both
 steps.
 
-Layout: ``<root>/<session_id>/meta.json`` plus ``data.bin`` appended in
-order. Sessions are bound to a device identity and expire after an hour;
+Layout: ``<root>/<session_id>/meta.json`` plus ``data.bin`` written sequentially
+or at fixed offsets for negotiated parallel uploads. Sessions are bound to a device identity and expire after an hour;
 ``purge_stale`` runs on every create so crashed clients leave nothing for
 long.
 """
@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
 import threading
 import time
@@ -88,12 +89,15 @@ def purge_stale(root: Path, now: Optional[float] = None) -> int:
     return removed
 
 
-def create(root: Path, filename: str, size: int, device: str, max_bytes: int) -> str:
+def create(root: Path, filename: str, size: int, device: str, max_bytes: int, *,
+           part_bytes: int = 0, write_token: str = "") -> str:
     """Open a session for ``size`` bytes (declared up front by the client)."""
     if not device:
         raise UploadSessionError("upload.deviceRequired", "A device identity is required", 403)
     if size <= 0 or size > max_bytes:
         raise UploadSessionError("htmlUpload.tooLarge", "Uploaded file is too large", 413)
+    if part_bytes and (part_bytes < 16384 or part_bytes > CHUNK_MAX_BYTES or size > 128 * part_bytes):
+        raise UploadSessionError("upload.invalid", "Invalid part size", 400)
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
     purge_stale(root)
@@ -122,6 +126,9 @@ def create(root: Path, filename: str, size: int, device: str, max_bytes: int) ->
             "filename": str(filename or ""),
             "size": int(size),
             "device": str(device),
+            "part_bytes": part_bytes,
+            "parts": {},
+            "write_token": write_token if part_bytes else "",
             "next_index": 0,
             "received": 0,
         })
@@ -131,7 +138,7 @@ def create(root: Path, filename: str, size: int, device: str, max_bytes: int) ->
     return session_id
 
 
-def _load(root: Path, session_id: str, device: str) -> Tuple[Path, dict]:
+def _load(root: Path, session_id: str, device: str, *, write_token: str = "") -> Tuple[Path, dict]:
     target = _session_dir(root, session_id)
     meta_path = target / "meta.json"
     if not meta_path.is_file():
@@ -140,7 +147,10 @@ def _load(root: Path, session_id: str, device: str) -> Tuple[Path, dict]:
     if _is_stale(meta, time.time()):
         shutil.rmtree(target, ignore_errors=True)
         raise UploadSessionError("upload.expired", "Upload session has expired", 409)
-    if str(meta.get("device") or "") != str(device or ""):
+    if write_token:
+        if not secrets.compare_digest(write_token.encode(), meta.get("write_token", "").encode()):
+            raise UploadSessionError("upload.expired", "Upload session has expired", 409)
+    elif str(meta.get("device") or "") != str(device or ""):
         # Never confirm another device's session exists.
         raise UploadSessionError("upload.expired", "Upload session has expired", 409)
     return target, meta
@@ -149,7 +159,10 @@ def _load(root: Path, session_id: str, device: str) -> Tuple[Path, dict]:
 def progress(root: Path, session_id: str, device: str) -> dict:
     with _meta_lock:
         _, meta = _load(root, session_id, device)
-        return {key: meta[key] for key in ("received", "size", "next_index")}
+        result = {key: meta[key] for key in ("received", "size", "next_index")}
+        if meta.get("part_bytes"):
+            result["parts"] = sorted(map(int, meta["parts"]))
+        return result
 
 
 def _decode_gzip(data: bytes, limit: int) -> bytes:
@@ -165,21 +178,49 @@ def _decode_gzip(data: bytes, limit: int) -> bytes:
     return decoded
 
 
-def append_chunk(root: Path, session_id: str, device: str, index: int, data: bytes, *, compressed: bool = False) -> dict:
-    """Append in order or acknowledge a replay of the most recent chunk."""
+def _write_part(target: Path, meta: dict, index: int, data: bytes, digest: str) -> dict:
+    width = meta["part_bytes"]
+    offset = index * width
+    if index < 0 or len(data) != min(width, meta["size"] - offset):
+        raise UploadSessionError("upload.invalid", "Invalid part index or size", 400)
+    key = str(index)
+    parts = meta["parts"]
+    if key in parts:
+        if parts[key] != digest:
+            raise UploadSessionError("upload.conflict", "Part already stored with different bytes", 409)
+    else:
+        try:
+            with (target / "data.bin").open("r+b") as handle:
+                handle.seek(offset)
+                handle.write(data)
+            parts[key] = digest
+            meta["received"] += len(data)
+            while str(meta["next_index"]) in parts:
+                meta["next_index"] += 1
+            _write_meta(target / "meta.json", meta)
+        except OSError as exc:
+            raise UploadSessionError("upload.failed", "Could not stage the upload", 503) from exc
+    return {"index": index, "received": meta["received"], "size": meta["size"], "next_index": meta["next_index"]}
+
+
+def append_chunk(root: Path, session_id: str, device: str, index: int, data: bytes, *,
+                 compressed: bool = False, write_token: str = "") -> dict:
+    """Store an upload chunk or acknowledge an identical replay."""
     if not data:
         raise UploadSessionError("upload.invalid", "Empty chunk", 400)
     if len(data) > CHUNK_MAX_BYTES:
         raise UploadSessionError("upload.chunkTooLarge", "Chunk is too large", 413)
     if compressed:
         with _meta_lock:
-            _, meta = _load(root, session_id, device)
-        data = _decode_gzip(data, min(CHUNK_MAX_BYTES, int(meta["size"])))
+            _, meta = _load(root, session_id, device, write_token=write_token)
+        data = _decode_gzip(data, min(meta.get("part_bytes") or CHUNK_MAX_BYTES, int(meta["size"])))
         if not data:
             raise UploadSessionError("upload.invalid", "Empty chunk", 400)
     digest = hashlib.sha256(data).hexdigest()
     with _meta_lock:
-        target, meta = _load(root, session_id, device)
+        target, meta = _load(root, session_id, device, write_token=write_token)
+        if meta.get("part_bytes"):
+            return _write_part(target, meta, index, data, digest)
         next_index = int(meta.get("next_index") or 0)
         received = int(meta.get("received") or 0)
         if index == next_index - 1 and meta.get("last_digest") == digest:
