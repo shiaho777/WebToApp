@@ -211,6 +211,8 @@ R('es', {
 
     'analysis.title': 'Análisis del sitio',
     'analysis.statusAnalyzing': 'Analizando',
+    'analysis.iconLoading': 'Cargando icono',
+    'analysis.waiting': 'Seguimos esperando la respuesta del sitio. Ya puedes configurar la aplicación. Se conservarán tus cambios.',
     'analysis.statusPartial': 'Análisis parcial',
     'analysis.partialNotice': 'La página es grande y solo se analizó el inicio. Revisa el nombre y el icono antes de generar la aplicación.',
     'analysis.statusDone': 'Listo',

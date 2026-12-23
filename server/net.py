@@ -122,6 +122,7 @@ def read_limited_response(resp, max_bytes: int) -> bytes:
 
 
 HTML_BODY_SECONDS = 1.0
+HTML_HEAD_GRACE_SECONDS = 0.12
 
 
 async def aread_page_response(resp, max_bytes: int, *, allow_partial: bool = True) -> tuple[bytes, bool]:
@@ -137,6 +138,7 @@ async def aread_page_response(resp, max_bytes: int, *, allow_partial: bool = Tru
     stream = resp.aiter_bytes()
     loop = asyncio.get_running_loop()
     deadline = None
+    head_complete = False
     while True:
         try:
             if deadline is None:
@@ -162,8 +164,13 @@ async def aread_page_response(resp, max_bytes: int, *, allow_partial: bool = Tru
             return bytes(body), True
         start = max(0, len(body) - 6)
         body.extend(chunk)
-        if oversized and (len(body) == max_bytes or b"</head>" in body[start:].lower()):
+        if allow_partial and not head_complete:
+            suffix = body[start:].lower()
+            head_complete = b"</head>" in suffix or b"<body" in suffix
+        if oversized and (len(body) == max_bytes or head_complete):
             return bytes(body), True
+        if head_complete and len(body) >= 65536:
+            deadline = min(deadline, loop.time() + HTML_HEAD_GRACE_SECONDS)
 
 
 async def aread_limited_response(resp, max_bytes: int) -> bytes:

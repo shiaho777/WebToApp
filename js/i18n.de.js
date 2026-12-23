@@ -211,6 +211,8 @@ R('de', {
 
     'analysis.title': 'Website-Analyse',
     'analysis.statusAnalyzing': 'Analyse läuft',
+    'analysis.iconLoading': 'Symbol wird geladen',
+    'analysis.waiting': 'Wir warten noch auf die Website. Du kannst die App bereits einrichten. Deine Änderungen bleiben erhalten.',
     'analysis.statusPartial': 'Teilanalyse',
     'analysis.partialNotice': 'Die Seite ist groß. Wir haben nur den Anfang analysiert. Prüfe vor dem Erstellen der App den Namen und das Symbol.',
     'analysis.statusDone': 'Fertig',

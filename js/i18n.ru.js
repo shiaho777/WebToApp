@@ -211,6 +211,8 @@ R('ru', {
 
     'analysis.title': 'Анализ сайта',
     'analysis.statusAnalyzing': 'Анализ',
+    'analysis.iconLoading': 'Загружаем значок',
+    'analysis.waiting': 'Ждём ответа сайта. Уже можно настроить приложение. Ваши изменения сохранятся.',
     'analysis.statusPartial': 'Частичный анализ',
     'analysis.partialNotice': 'Страница большая, поэтому мы проанализировали только начало. Проверьте название и значок перед созданием приложения.',
     'analysis.statusDone': 'Готово',

@@ -211,6 +211,8 @@ R('en', {
 
     'analysis.title': 'Site analysis',
     'analysis.statusAnalyzing': 'Analyzing',
+    'analysis.iconLoading': 'Fetching icon',
+    'analysis.waiting': 'Still waiting for the site. You can configure your app now. Your edits will be preserved.',
     'analysis.statusPartial': 'Partial',
     'analysis.partialNotice': 'This page is large, so we analyzed only the beginning. Check the name and icon before generating your app.',
     'analysis.statusDone': 'Done',

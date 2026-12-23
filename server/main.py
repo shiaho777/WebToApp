@@ -310,11 +310,11 @@ def _app_write_lock(app_id: str):
 
 # --- API Routes ---
 @app.post("/api/analyze")
-async def analyze_url(req: AnalyzeRequest, request: Request):
+async def analyze_url(req: AnalyzeRequest, request: Request, defer_icon: bool = True):
     if not await analyze_rate_limiter.allow(_client_ip(request)):
         raise HTTPException(status_code=429, detail="提交太频繁，请稍后再试。")
     try:
-        result = await analyzer.analyze(str(req.url))
+        result = await analyzer.analyze(str(req.url), defer_icon=defer_icon)
         with _analyze_stats_lock:
             _analyze_stats["total"] += 1
             if result.get("cacheHit"):
@@ -331,6 +331,14 @@ async def analyze_url(req: AnalyzeRequest, request: Request):
     except Exception as e:
         log_event("analyze_failed", url=str(req.url), error=str(e))
         raise HTTPException(status_code=422, detail=str(e))
+
+
+@app.get("/api/analyze/icon/{token}")
+async def analysis_icon(token: str):
+    icon = await analyzer.icon_result(token)
+    if icon is None:
+        raise HTTPException(404, "Icon preview expired")
+    return JSONResponse({"faviconDataUrl": icon}, headers={"Cache-Control": "no-store"})
 
 
 def _resolve_base_url(request: Request) -> str:

@@ -68,6 +68,61 @@ def test_analyze_cache_hit_returns_copy_and_duration(monkeypatch):
     assert cache.data["analyze:https://cached.example"]["cacheHit"] is False
 
 
+def test_deferred_icon_is_shared_and_does_not_block_metadata(monkeypatch):
+    from server import main
+
+    for name in ("analysis_cache", "html_cache", "icon_cache", "icon_miss_cache"):
+        monkeypatch.setattr(analyzer_module, name, DummyCache())
+    url = "https://delayed.example/"
+    analyzer = SiteAnalyzer()
+    analyzer._fetch_page = AsyncMock(return_value=(url, "<title>Real title</title>", None, None, ""))
+    monkeypatch.setattr(main, "analyzer", analyzer)
+    monkeypatch.setattr(main.analyze_rate_limiter, "allow", AsyncMock(return_value=True))
+
+    async def run():
+        release = asyncio.Event()
+
+        async def delayed_icon(*args):
+            await release.wait()
+            return "data:image/png;base64,aWNvbg=="
+
+        analyzer._load_icon = AsyncMock(side_effect=delayed_icon)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="https://test") as client:
+            async def analyze():
+                response = await client.post("/api/analyze", json={"url": url})
+                assert response.status_code == 200
+                return response.json()
+
+            first = await asyncio.wait_for(analyze(), 1)
+            assert first["partial"] and first["title"] == "Real title" and not first["faviconDataUrl"]
+            token = first["iconToken"]
+            assert (await analyze())["iconToken"] == token
+            assert (await client.get("/api/analyze/icon/unknown")).status_code == 404
+            release.set()
+            icon = await client.get("/api/analyze/icon/" + token)
+            assert icon.headers["cache-control"] == "no-store"
+            assert icon.json()["faviconDataUrl"] == "data:image/png;base64,aWNvbg=="
+            cached = await analyze()
+            assert "iconToken" not in cached and cached["faviconDataUrl"] == icon.json()["faviconDataUrl"]
+            assert analyzer._load_icon.await_count == analyzer._fetch_page.await_count == 1
+        await analyzer.client.aclose()
+
+    asyncio.run(run())
+
+
+def test_finished_head_shortens_wait_for_a_large_stalled_body(monkeypatch):
+    monkeypatch.setattr(net, "HTML_HEAD_GRACE_SECONDS", 0.01)
+    prefix = b"<title>Fast</title></head>" + b"x" * 65536
+
+    async def stream():
+        yield prefix
+        await asyncio.sleep(0.35)
+        yield b"tail"
+
+    response = httpx.Response(200, content=stream(), headers={"Content-Type": "text/html"})
+    assert asyncio.run(net.aread_page_response(response, 4 << 20)) == (prefix, True)
+
+
 def test_analyze_miss_normalizes_url_and_populates_alias_caches(monkeypatch):
     analysis = DummyCache()
     html = DummyCache()
@@ -81,7 +136,7 @@ def test_analyze_miss_normalizes_url_and_populates_alias_caches(monkeypatch):
 
     result = asyncio.run(analyzer.analyze("start.example"))
     analyzer._fetch_page.assert_awaited_once_with("https://start.example")
-    analyzer._analyze_html.assert_awaited_once_with("https://final.example/page", "<title>Final</title>", 20)
+    analyzer._analyze_html.assert_awaited_once_with("https://final.example/page", "<title>Final</title>", 20, defer_icon=False)
     assert result["cacheHit"] is False
     assert html.data["bytes:https://final.example/page"] == b"raw html"
     assert html.data["bytes:https://start.example"] == b"raw html"
