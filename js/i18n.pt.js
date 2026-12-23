@@ -211,6 +211,8 @@ R('pt', {
 
     'analysis.title': 'Análise do site',
     'analysis.statusAnalyzing': 'Analisando',
+    'analysis.statusPartial': 'Análise parcial',
+    'analysis.partialNotice': 'A página é grande e só o início foi analisado. Confira o nome e o ícone antes de gerar o app.',
     'analysis.statusDone': 'Concluído',
     'analysis.statusRecovered': 'Recuperado',
     'analysis.fetching': 'Buscando a página...',

@@ -121,23 +121,33 @@ def read_limited_response(resp, max_bytes: int) -> bytes:
     return b"".join(chunks)
 
 
-async def aread_limited_response(resp, max_bytes: int) -> bytes:
-    length = resp.headers.get("content-length")
-    if length:
-        try:
-            parsed_length = int(length)
-        except ValueError:
-            parsed_length = None
-        if parsed_length is not None and parsed_length > max_bytes:
-            raise ValueError("Response too large")
-    chunks = []
-    total = 0
+async def aread_page_response(resp, max_bytes: int, *, allow_partial: bool = True) -> tuple[bytes, bool]:
+    media_type = resp.headers.get("content-type", "").partition(";")[0].strip().lower()
+    allow_partial = allow_partial and media_type in {"", "text/html", "application/xhtml+xml"}
+    try:
+        oversized = int(resp.headers.get("content-length", "")) > max_bytes
+    except ValueError:
+        oversized = False
+    if oversized and not allow_partial:
+        raise ValueError("Response too large")
+    body = bytearray()
     async for chunk in resp.aiter_bytes():
-        total += len(chunk)
-        if total > max_bytes:
-            raise ValueError("Response too large")
-        chunks.append(chunk)
-    return b"".join(chunks)
+        remaining = max_bytes - len(body)
+        if len(chunk) > remaining:
+            if not allow_partial:
+                raise ValueError("Response too large")
+            body.extend(memoryview(chunk)[:remaining])
+            return bytes(body), True
+        start = max(0, len(body) - 6)
+        body.extend(chunk)
+        if oversized and (len(body) == max_bytes or b"</head>" in body[start:].lower()):
+            return bytes(body), True
+    return bytes(body), oversized
+
+
+async def aread_limited_response(resp, max_bytes: int) -> bytes:
+    body, _ = await aread_page_response(resp, max_bytes, allow_partial=False)
+    return body
 
 
 def fetch_public_url_bytes(

@@ -13,7 +13,7 @@ from urllib.parse import urljoin, urlparse
 from server.engine.distiller import Distiller
 from server.engine.cache import analysis_cache, html_cache, icon_cache, icon_miss_cache
 from server.htmlmeta import parse_html_metadata
-from server.net import apinned_targets, aread_limited_response, avalidate_public_http_url, redirect_target
+from server.net import apinned_targets, aread_page_response, avalidate_public_http_url, redirect_target
 from server import config
 
 
@@ -159,7 +159,7 @@ class SiteAnalyzer:
             "authProvider": provider,
         }
 
-    async def _fetch_page(self, url: str) -> tuple[str, str, int, bytes, str]:
+    async def _fetch_page(self, url: str) -> tuple[str, str, int | None, bytes | None, str]:
         """Fetch the page, following redirects manually.
 
         Returns ``(final_url, html, content_length, raw_bytes, auth_provider)``
@@ -201,14 +201,17 @@ class SiteAnalyzer:
                     current_url = await asyncio.to_thread(redirect_target, current_url, location)
                     continue
                 resp.raise_for_status()
-                raw = await aread_limited_response(resp, config.outbound_response_max_bytes())
+                raw, partial = await aread_page_response(resp, config.outbound_response_max_bytes())
                 encoding = getattr(resp, "encoding", None) or "utf-8"
-                return current_url, raw.decode(encoding, errors="ignore"), len(raw), raw, ""
+                html = raw.decode(encoding, errors="ignore")
+                if partial:
+                    return current_url, html, None, None, ""
+                return current_url, html, len(raw), raw, ""
             finally:
                 await ctx.__aexit__(None, None, None)
         raise httpx.TooManyRedirects(f"Exceeded redirect limit for {url}")
 
-    async def _analyze_html(self, url: str, html: str, content_length: int) -> dict:
+    async def _analyze_html(self, url: str, html: str, content_length: int | None) -> dict:
         parsed = urlparse(url)
         host = parsed.hostname or ''
         doc = parse_html_metadata(html)
@@ -218,13 +221,28 @@ class SiteAnalyzer:
         description = doc.meta_content('description', 'og:description')
         theme_color = doc.meta_content('theme-color') or '#7c3aed'
         favicon = self._extract_favicon(doc, url)
-        favicon_data_url = await asyncio.to_thread(self._favicon_data_url, url)
+        favicon_data_url = await asyncio.to_thread(self._favicon_data_url, url, doc)
         suggested_name, suggested_name_source = self._suggest_app_name(
             title,
             host,
             site_name,
             site_name_source,
         )
+
+        result = {
+            "title": title,
+            "suggestedName": suggested_name,
+            "suggestedNameSource": suggested_name_source,
+            "siteName": site_name,
+            "url": url,
+            "host": host,
+            "favicon": favicon,
+            "faviconDataUrl": favicon_data_url,
+            "themeColor": theme_color,
+            "description": description,
+        }
+        if content_length is None:
+            return {**result, "partial": True, "originalSize": "N/A", "distilledSize": "N/A", "speedBoost": "N/A"}
 
         scripts = list(doc.script_srcs)
         # Bloat signals below feed ONLY the distilled-size/speed estimate.
@@ -251,16 +269,7 @@ class SiteAnalyzer:
         )
 
         return {
-            "title": title,
-            "suggestedName": suggested_name,
-            "suggestedNameSource": suggested_name_source,
-            "siteName": site_name,
-            "url": url,
-            "host": host,
-            "favicon": favicon,
-            "faviconDataUrl": favicon_data_url,
-            "themeColor": theme_color,
-            "description": description,
+            **result,
             "originalSize": f"{original_kb:.0f} KB" if original_kb < 1024 else f"{original_kb/1024:.1f} MB",
             "distilledSize": f"{estimated_distilled_kb:.0f} KB",
             "speedBoost": f"{speed_boost}x",
@@ -395,13 +404,13 @@ class SiteAnalyzer:
         parsed = urlparse(base_url)
         return f"https://www.google.com/s2/favicons?domain={parsed.hostname}&sz=64"
 
-    def _favicon_data_url(self, url: str) -> str:
+    def _favicon_data_url(self, url: str, doc=None) -> str:
         try:
             host = urlparse(url).netloc.lower()
             cache_key = f"icon:{host}"
             icon_png = icon_cache.get(cache_key)
             if icon_png is None and icon_miss_cache.get(cache_key) is None:
-                candidates = self.icon_distiller._collect_icon_candidates(url)
+                candidates = self.icon_distiller._collect_icon_candidates(url, doc)
                 picked = self.icon_distiller._choose_best_icon(candidates)
                 icon_png = picked[0] if isinstance(picked, tuple) else picked
                 if icon_png:

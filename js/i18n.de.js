@@ -211,6 +211,8 @@ R('de', {
 
     'analysis.title': 'Website-Analyse',
     'analysis.statusAnalyzing': 'Analyse läuft',
+    'analysis.statusPartial': 'Teilanalyse',
+    'analysis.partialNotice': 'Die Seite ist groß. Wir haben nur den Anfang analysiert. Prüfe vor dem Erstellen der App den Namen und das Symbol.',
     'analysis.statusDone': 'Fertig',
     'analysis.statusRecovered': 'Wiederhergestellt',
     'analysis.fetching': 'Seite wird abgerufen...',
