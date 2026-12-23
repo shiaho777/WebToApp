@@ -1298,7 +1298,7 @@ async def start_html_upload(request: Request, body: HtmlUploadStartRequest):
         if exc.code == "htmlUpload.tooLarge":
             detail["limit"] = config.html_upload_max_bytes()
         raise HTTPException(status_code=exc.status, detail=detail) from exc
-    return {"upload_id": upload_id, "chunk_max_bytes": upload_sessions.CHUNK_MAX_BYTES}
+    return {"upload_id": upload_id, "chunk_max_bytes": upload_sessions.CHUNK_MAX_BYTES, "gzip_chunks": True}
 
 
 @app.get("/api/upload/html/{upload_id}")
@@ -1342,7 +1342,8 @@ async def upload_html_chunk(upload_id: str, index: int, request: Request):
         pieces.append(piece)
     try:
         return await asyncio.to_thread(
-            upload_sessions.append_chunk, _upload_sessions_root(), upload_id, identity, index, b"".join(pieces)
+            upload_sessions.append_chunk, _upload_sessions_root(), upload_id, identity, index, b"".join(pieces),
+            compressed=request.headers.get("content-type", "").split(";", 1)[0].strip().lower() == "application/gzip",
         )
     except upload_sessions.UploadSessionError as exc:
         raise HTTPException(

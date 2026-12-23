@@ -1,5 +1,6 @@
 """Tests for the HTML-to-App feature: staging, validation, serving, endpoints."""
 
+import gzip
 import io
 import json
 import os
@@ -670,6 +671,39 @@ class ChunkedUploadEndpointTests(unittest.TestCase):
             )
             self.assertEqual(put.status_code, 200, put.text)
         return upload_id
+
+    def test_compressed_chunks_resume_and_replay_using_original_bytes(self):
+        raw = INDEX_HTML + b" " * 600000
+        owner = {"webtoapp_device_fingerprint": "device-1"}
+        start = self.client.post("/api/upload/html", json={"filename": "a.html", "size": len(raw)}, cookies=owner).json()
+        self.assertTrue(start["gzip_chunks"])
+        path = "/api/upload/html/" + start["upload_id"]
+        headers = {"Content-Type": "application/gzip"}
+        first = raw[:400000]
+        packed = gzip.compress(first)
+        other = self.client.put(path + "/0", content=packed, headers=headers,
+                                cookies={"webtoapp_device_fingerprint": "device-2"})
+        self.assertEqual(other.status_code, 409)
+        ack = self.client.put(path + "/0", content=packed, headers=headers, cookies=owner).json()
+        self.assertEqual(ack, {"received": len(first), "next_index": 1, "size": len(raw)})
+        self.assertEqual(self.client.get(path, cookies=owner).json(), ack)
+        self.assertEqual(self.client.put(path + "/0", content=first, cookies=owner).json(), ack)
+        self.assertEqual(self.client.put(path + "/1", content=raw[len(first):], cookies=owner).status_code, 200)
+        self.assertEqual((self.tmp / "_uploads" / start["upload_id"] / "data.bin").read_bytes(), raw)
+        result = self.client.post("/api/analyze/html", data={"upload_id": start["upload_id"]}, cookies=owner)
+        self.assertEqual(result.json()["name"], "My Html App")
+
+    def test_invalid_gzip_does_not_advance_progress(self):
+        owner = {"webtoapp_device_fingerprint": "device-1"}
+        start = self.client.post("/api/upload/html", json={"filename": "a.html", "size": 500}, cookies=owner).json()
+        path = "/api/upload/html/" + start["upload_id"]
+        packed = gzip.compress(b"abc")
+        for data, status in [(b"invalid", 400), (packed[:-2], 400), (packed + packed, 400),
+                             (gzip.compress(b""), 400), (gzip.compress(b"a" * 10000), 413)]:
+            with self.subTest(status=status, length=len(data)):
+                res = self.client.put(path + "/0", content=data, headers={"Content-Type": "application/gzip"}, cookies=owner)
+                self.assertEqual(res.status_code, status)
+                self.assertEqual(self.client.get(path, cookies=owner).json()["received"], 0)
 
     def test_progress_after_lost_response_is_private_and_resumable(self):
         owner = {"webtoapp_device_fingerprint": "device-1"}

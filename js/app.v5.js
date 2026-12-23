@@ -2263,9 +2263,36 @@
     });
   }
 
+  async function htmlUploadChunk(session) {
+    const { file, received, chunkBytes, maxBytes } = session;
+    const slice = bytes => file.slice(received, received + bytes);
+    if (session.gzip) {
+      try {
+        let size = Math.min(maxBytes, Math.ceil(chunkBytes * session.expansion));
+        for (let pass = 0; pass < 2; pass++) {
+          const raw = slice(size);
+          const stream = raw.stream().pipeThrough(new CompressionStream('gzip'));
+          const packed = await new Response(stream).blob();
+          session.expansion = Math.max(1, raw.size / packed.size);
+          if (packed.size >= raw.size * 0.95) break;
+          if (packed.size <= chunkBytes) {
+            return { blob: packed.slice(0, packed.size, 'application/gzip'), rawBytes: raw.size };
+          }
+          size = Math.floor(chunkBytes * session.expansion * 0.95);
+        }
+      } catch {
+        session.gzip = false;
+      }
+    }
+    const blob = slice(chunkBytes);
+    return { blob, rawBytes: blob.size };
+  }
+
   async function prepareHtmlUpload(file) {
     if (htmlUploadSession && htmlUploadSession.file !== file) discardHtmlUpload();
-    if (!file || file.size <= HTML_CHUNK_THRESHOLD) return '';
+    if (!file) return '';
+    const gzip = /\.html?$/i.test(file.name) && typeof CompressionStream === 'function';
+    if (file.size <= (gzip ? 64 * 1024 : HTML_CHUNK_THRESHOLD)) return '';
     const sequence = analysisSequence;
     if (!htmlUploadSession) {
       const start = await htmlRequest('/api/upload/html', { filename: file.name, size: file.size }, {
@@ -2274,9 +2301,12 @@
       if (sequence !== analysisSequence) throw new DOMException('Cancelled', 'AbortError');
       if (!start.upload_id) throw new Error(t('err.network'));
       const maxBytes = Math.min(Number(start.chunk_max_bytes) || HTML_CHUNK_BYTES, 1024 * 1024);
+      const canCompress = gzip && start.gzip_chunks === true;
+      const chunkBytes = Math.min(maxBytes, canCompress ? 64 * 1024 : HTML_CHUNK_BYTES);
       htmlUploadSession = {
         file, uploadId: start.upload_id, received: 0, index: 0, maxBytes,
-        chunkBytes: Math.min(maxBytes, HTML_CHUNK_BYTES), pendingSizes: new Set(),
+        gzip: canCompress, expansion: maxBytes / chunkBytes,
+        chunkBytes, pendingSizes: new Set(),
       };
     }
     const session = htmlUploadSession;
@@ -2303,17 +2333,18 @@
             if (status.next_index !== index || status.received !== received) throw new Error(t('err.network'));
             session.chunkBytes = shrink();
           }
-          const blob = file.slice(received, received + session.chunkBytes);
-          const progress = ratio => setHtmlUploadProgress(percent(received + ratio * blob.size),
+          const { blob, rawBytes } = await htmlUploadChunk(session);
+          checkActive();
+          const progress = ratio => setHtmlUploadProgress(percent(received + ratio * rawBytes),
             attempt ? 'upload.retrying' : 'mode.htmlUploading', attempt);
           progress(0);
-          session.pendingSizes.add(blob.size);
+          session.pendingSizes.add(rawBytes);
           const started = performance.now();
           const ack = await htmlRequest(`/api/upload/html/${uploadId}/${index}`, blob, {
             method: 'PUT', timeout: 90000, onProgress: progress,
           });
           checkActive();
-          if (ack.received !== received + blob.size || ack.next_index !== index + 1) {
+          if (ack.received !== received + rawBytes || ack.next_index !== index + 1) {
             throw new Error(t('err.network'));
           }
           session.received = ack.received;
