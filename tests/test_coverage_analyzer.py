@@ -7,6 +7,7 @@ import pytest
 
 import server.engine.analyzer as analyzer_module
 from server.engine.analyzer import SiteAnalyzer
+from server import net
 
 
 class DummyCache:
@@ -118,12 +119,15 @@ def test_fetch_page_uses_cached_bytes(monkeypatch):
     assert analyzer.client.requests == []
 
 
-@pytest.mark.parametrize("mode", ["declared", "chunked", "gzip"])
+@pytest.mark.parametrize("mode", ["declared", "chunked", "gzip", "slow_gzip"])
 def test_large_page_preserves_metadata_without_caching_or_refetching_html(monkeypatch, mode):
     url = "https://large.example/path/"
     head = b'<head><title>Portal</title><meta name="theme-color" content="#112233"><link rel="icon" href="app.png"></HEAD>'
     body = head + b"x" * 4096
     headers = {"Content-Type": "text/html; charset=utf-8"}
+    if mode == "slow_gzip":
+        headers["Content-Encoding"] = "gzip"
+        monkeypatch.setattr(net, "HTML_BODY_SECONDS", 0.02)
     if mode == "declared":
         headers["Content-Length"] = str(len(body))
     if mode == "gzip":
@@ -132,7 +136,11 @@ def test_large_page_preserves_metadata_without_caching_or_refetching_html(monkey
         assert len(body) < 256
 
     async def stream():
-        if mode == "declared":
+        if mode == "slow_gzip":
+            await asyncio.sleep(0.04)
+            yield gzip.compress(head)
+            await asyncio.sleep(1)
+        elif mode == "declared":
             yield head[:-3]
             yield head[-3:]
         else:
@@ -158,6 +166,7 @@ def test_large_page_preserves_metadata_without_caching_or_refetching_html(monkey
         fetch.assert_not_called()
         estimate.assert_not_called()
         assert choose.call_args.args[0][0] == url + "app.png"
+        assert choose.call_args.kwargs["deadline"] is not None
     assert result["partial"] is True
     assert result["suggestedName"] == "Portal"
     assert result["themeColor"] == "#112233"
@@ -457,6 +466,18 @@ def test_favicon_data_url_cache_hit_miss_empty_and_exception(monkeypatch):
     cache.get.side_effect = RuntimeError("cache failed")
     monkeypatch.setattr(analyzer_module, "icon_cache", cache)
     assert analyzer._favicon_data_url("https://error.example") == ""
+
+
+def test_partial_icon_timeout_does_not_block_a_build_retry(monkeypatch):
+    analyzer = SiteAnalyzer()
+    monkeypatch.setattr(analyzer_module, "icon_cache", DummyCache())
+    misses = DummyCache()
+    monkeypatch.setattr(analyzer_module, "icon_miss_cache", misses)
+    doc = analyzer_module.parse_html_metadata('<link rel="manifest" href="/manifest.json">')
+    with patch.object(analyzer.icon_distiller, "_fetch_url_bytes") as fetch:
+        assert analyzer._favicon_data_url("https://slow.example", doc, deadline=0) == ""
+        fetch.assert_not_called()
+    assert not misses.set_calls
 
 
 def test_tracker_detection_keyword_ad_domain_and_clean():
