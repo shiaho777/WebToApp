@@ -20,6 +20,7 @@ import shutil
 import threading
 import time
 import uuid
+import zlib
 from pathlib import Path
 from typing import Optional, Tuple
 
@@ -151,12 +152,31 @@ def progress(root: Path, session_id: str, device: str) -> dict:
         return {key: meta[key] for key in ("received", "size", "next_index")}
 
 
-def append_chunk(root: Path, session_id: str, device: str, index: int, data: bytes) -> dict:
+def _decode_gzip(data: bytes, limit: int) -> bytes:
+    decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    try:
+        decoded = decoder.decompress(data, limit + 1)
+    except zlib.error as exc:
+        raise UploadSessionError("upload.invalid", "Invalid gzip chunk", 400) from exc
+    if len(decoded) > limit:
+        raise UploadSessionError("upload.chunkTooLarge", "Chunk is too large", 413)
+    if not decoder.eof or decoder.unused_data:
+        raise UploadSessionError("upload.invalid", "Expected one complete gzip chunk", 400)
+    return decoded
+
+
+def append_chunk(root: Path, session_id: str, device: str, index: int, data: bytes, *, compressed: bool = False) -> dict:
     """Append in order or acknowledge a replay of the most recent chunk."""
     if not data:
         raise UploadSessionError("upload.invalid", "Empty chunk", 400)
     if len(data) > CHUNK_MAX_BYTES:
         raise UploadSessionError("upload.chunkTooLarge", "Chunk is too large", 413)
+    if compressed:
+        with _meta_lock:
+            _, meta = _load(root, session_id, device)
+        data = _decode_gzip(data, min(CHUNK_MAX_BYTES, int(meta["size"])))
+        if not data:
+            raise UploadSessionError("upload.invalid", "Empty chunk", 400)
     digest = hashlib.sha256(data).hexdigest()
     with _meta_lock:
         target, meta = _load(root, session_id, device)
