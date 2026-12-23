@@ -941,6 +941,9 @@ class ChunkedHtmlUploadTests(unittest.TestCase):
         self.assertIn("if (confirmed.size < total) await sync(", parallel)
         self.assertIn("alternate && attempt === 1", parallel)
         self.assertNotIn("Promise.any", parallel)
+        self.assertIn("ack.received === file.size && ack.next_index === total", parallel)
+        self.assertIn("if (!error.transient || timeout === 15000) throw error", parallel)
+        self.assertNotIn("confirmed.clear()", parallel)
 
     def test_expired_sessions_are_forgotten(self):
         self.assertIn(
@@ -1429,7 +1432,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261213-build1", self.html)
-        self.assertIn("js/app.v5.js?v=20261224-parallel2", self.html)
+        self.assertIn("js/app.v5.js?v=20261224-parallel3", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
