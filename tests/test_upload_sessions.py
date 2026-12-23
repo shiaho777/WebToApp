@@ -5,6 +5,7 @@ slow link; chunks plus a staged session let the file cross the network once
 and feed both the analysis and the build.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 import tempfile
 import time
 import unittest
@@ -26,6 +27,24 @@ class UploadSessionStoreTests(unittest.TestCase):
 
     def _session(self, size=8, device="device-1", filename="app.html"):
         return upload_sessions.create(self.root, filename, size, device, self.cap)
+
+    def test_parallel_writers_only_count_distinct_parts(self):
+        width = 16384
+        parts = [bytes([i]) * width for i in range(24)]
+        session = upload_sessions.create(self.root, "a.html", width * len(parts), "device-1",
+                                         self.cap, part_bytes=width)
+
+        def put(i):
+            return upload_sessions.append_chunk(self.root, session, "device-1", i, parts[i])
+
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            list(pool.map(put, list(reversed(range(len(parts)))) * 2))
+        data, _ = upload_sessions.read_bytes(self.root, session, "device-1", self.cap)
+        self.assertEqual(data, b"".join(parts))
+
+    def test_parallel_part_count_is_bounded(self):
+        with self.assertRaises(upload_sessions.UploadSessionError):
+            upload_sessions.create(self.root, "a.html", 129 * 16384, "device-1", 4194304, part_bytes=16384)
 
     def test_chunks_reassemble_in_order(self):
         session = self._session(size=6)

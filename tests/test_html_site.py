@@ -672,6 +672,44 @@ class ChunkedUploadEndpointTests(unittest.TestCase):
             self.assertEqual(put.status_code, 200, put.text)
         return upload_id
 
+    def test_parallel_parts_allow_reordering_and_scoped_write_replay(self):
+        owner = {"webtoapp_device_fingerprint": "test-owner"}
+        other = {"webtoapp_device_fingerprint": "test-other"}
+        width = 16384
+        raw = INDEX_HTML + b" " * (3 * width)
+        start = self.client.post("/api/upload/html", cookies=owner, json={
+            "filename": "test.html", "size": len(raw), "part_bytes": width,
+        }).json()
+        self.assertEqual(start["part_bytes"], width)
+        path = "/api/upload/html/" + start["upload_id"]
+        token = {"X-Upload-Token": start["write_token"]}
+        last = raw[3 * width:]
+        self.assertEqual(self.client.put(path + "/3", cookies=other, content=last).status_code, 409)
+        self.assertEqual(self.client.put(path + "/3", content=last, cookies=other,
+                                         headers={"X-Upload-Token": "wrong"}).status_code, 409)
+        ack = self.client.put(path + "/3", content=last, headers=token, cookies=other).json()
+        self.assertEqual(ack, {"size": len(raw), "index": 3, "next_index": 0, "received": len(last)})
+        self.assertEqual(self.client.get(path, headers=token, cookies=other).status_code, 409)
+        self.assertEqual(self.client.delete(path, headers=token, cookies=other).status_code, 409)
+        self.assertEqual(self.client.put(path + "/3", content=last, cookies=owner).json(), ack)
+        self.assertEqual(self.client.put(path + "/3", cookies=owner, content=b"x" * len(last)).status_code, 409)
+        for index, data in [(-1, last), (4, last), (1, b"x"), (3, raw[:width])]:
+            self.assertEqual(self.client.put(f"{path}/{index}", cookies=owner, content=data).status_code, 400)
+        self.assertEqual(self.client.put(path + "/2", cookies=owner, content=gzip.compress(b"a" * (width + 1)),
+                                         headers={"Content-Type": "application/gzip"}).status_code, 413)
+        pending = self.client.post("/api/analyze/html", data={"upload_id": start["upload_id"]}, cookies=owner)
+        self.assertEqual(pending.json()["detail"]["code"], "upload.incomplete")
+        self.assertEqual(self.client.get(path, cookies=owner).json()["parts"], [3])
+        for i in [1, 0, 2]:
+            data = gzip.compress(raw[i * width:(i + 1) * width])
+            ack = self.client.put(f"{path}/{i}", content=data, cookies=owner,
+                                  headers={"Content-Type": "application/gzip"}).json()
+        self.assertEqual(ack["received"], len(raw))
+        self.assertEqual(ack["next_index"], 4)
+        self.assertEqual((self.tmp / "_uploads" / start["upload_id"] / "data.bin").read_bytes(), raw)
+        result = self.client.post("/api/analyze/html", data={"upload_id": start["upload_id"]}, cookies=owner)
+        self.assertEqual(result.json()["name"], "My Html App")
+
     def test_compressed_chunks_resume_and_replay_using_original_bytes(self):
         raw = INDEX_HTML + b" " * 600000
         owner = {"webtoapp_device_fingerprint": "device-1"}
