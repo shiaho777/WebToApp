@@ -2279,7 +2279,7 @@
       } catch {}
     }
     if (wireSize <= 32 * 1024) return 0;
-    const count = Math.min(96, Math.ceil(file.size / 16384), Math.ceil(wireSize / 8000));
+    const count = Math.min(96, Math.ceil(file.size / 16384), Math.ceil(wireSize / 5500));
     const width = Math.max(16384, Math.ceil(file.size / count));
     return width <= 1024 * 1024 ? width : 0;
   }
@@ -2332,83 +2332,64 @@
     const controller = new AbortController();
     session.controller = controller;
     const { signal } = controller;
-    const alternate = location.origin === 'https://shiaho.sbs' && !!session.writeToken && typeof Promise.any === 'function';
+    const alternate = location.origin === 'https://shiaho.sbs' && !!session.writeToken;
     const total = Math.ceil(file.size / partBytes);
-    let cursor = 0;
-    const report = () => {
+    const indices = Array.from({ length: total }, (_, i) => i);
+    const concurrency = partBytes <= 32768 ? 12 : 5;
+    function report(attempt) {
       session.received = 0;
       for (const i of confirmed) session.received += Math.min(partBytes, file.size - i * partBytes);
-      setHtmlUploadProgress(Math.min(99, Math.floor(session.received * 100 / file.size)));
-    };
-    async function send(index, blob, attempt) {
+      setHtmlUploadProgress(Math.min(99, Math.floor(session.received * 100 / file.size)),
+        attempt ? 'upload.retrying' : 'mode.htmlUploading', attempt);
+    }
+    async function sync(attempt) {
+      const state = await htmlRequest(`/api/upload/html/${session.uploadId}`, null, { method: 'GET', timeout: 15000 });
+      checkActive();
+      if (state.size !== file.size || !Array.isArray(state.parts)) throw new Error(t('err.network'));
+      confirmed.clear();
+      for (const i of state.parts) confirmed.add(i);
+      report(attempt);
+    }
+    async function send(index, attempt) {
+      const raw = file.slice(index * partBytes, (index + 1) * partBytes);
+      const packed = session.gzip ? await gzipHtmlBlob(raw).catch(() => null) : null;
+      const blob = packed && packed.size < raw.size * 0.95 ? packed : raw;
+      checkActive();
+      if (signal.aborted) return;
       const part = new AbortController();
       const cancel = () => part.abort();
       signal.addEventListener('abort', cancel, { once: true });
-      const timeout = setTimeout(cancel, blob.size <= 16384 ? 12000 : 90000);
-      let hedge;
+      const useBackup = alternate && attempt === 1 && blob.size <= 32768;
+      const timeout = setTimeout(cancel, blob.size <= 8192 ? [5000, 10000, 30000][attempt] : 90000);
       try {
-        const primary = sendHtmlPart(session, index, blob, false, part.signal);
-        if (!alternate || attempt || blob.size > 16384) return await primary;
-        const backup = new Promise((resolve, reject) => {
-          const resend = () => {
-            if (part.signal.aborted) return reject(new DOMException('Cancelled', 'AbortError'));
-            sendHtmlPart(session, index, blob, true, part.signal).then(resolve, reject);
-          };
-          hedge = setTimeout(resend, 1100);
-          primary.catch(error => {
-            if (error.htmlUploadFailure) {
-              clearTimeout(hedge);
-              reject(error);
-            }
-          });
-        });
-        await Promise.any([primary, backup]).catch(error => { throw error.errors[0]; });
+        await sendHtmlPart(session, index, blob, useBackup, part.signal);
+      } catch (error) {
+        if (signal.aborted || error.htmlUploadFailure) throw error;
+        return;
       } finally {
-        clearTimeout(hedge);
         clearTimeout(timeout);
         signal.removeEventListener('abort', cancel);
-        cancel();
       }
-    }
-    async function worker() {
-      while (cursor < total && !signal.aborted) {
-        const index = cursor++;
-        if (confirmed.has(index)) continue;
-        const raw = file.slice(index * partBytes, (index + 1) * partBytes);
-        const packed = session.gzip ? await gzipHtmlBlob(raw).catch(() => null) : null;
-        const blob = packed && packed.size < raw.size * 0.95 ? packed : raw;
-        for (let attempt = 0; ; attempt++) {
-          checkActive();
-          if (signal.aborted) return;
-          try {
-            await send(index, blob, attempt);
-            break;
-          } catch (error) {
-            if (signal.aborted || error.htmlUploadFailure || attempt >= 2) throw error;
-            setHtmlUploadProgress(Math.floor(session.received * 100 / file.size), 'upload.retrying', attempt + 1);
-            await sleep(350 * (attempt + 1));
-          }
-        }
-        checkActive();
-        if (signal.aborted) return;
-        confirmed.add(index);
-        report();
-      }
+      checkActive();
+      if (signal.aborted) return;
+      confirmed.add(index);
+      report(attempt);
     }
     try {
-      if (session.syncParts) {
-        const state = await htmlRequest(`/api/upload/html/${session.uploadId}`, null, { method: 'GET', timeout: 15000 });
-        checkActive();
-        if (state.size !== file.size || !Array.isArray(state.parts)) throw new Error(t('err.network'));
-        confirmed.clear();
-        for (const i of state.parts) confirmed.add(i);
-        report();
-      }
+      if (session.syncParts) await sync(0);
       session.syncParts = true;
-      const concurrency = partBytes <= 32768 ? 16 : 5;
-      await Promise.all(Array.from({ length: Math.min(total, concurrency) }, worker));
-      checkActive();
-      if (signal.aborted || session.received !== file.size) throw new Error(t('err.network'));
+      for (let attempt = 0; attempt <= 2 && confirmed.size < total; attempt++) {
+        const pending = indices.filter(i => !confirmed.has(i));
+        const workers = Math.min(pending.length, attempt ? 4 : concurrency);
+        let cursor = 0;
+        await Promise.all(Array.from({ length: workers }, async () => {
+          while (!signal.aborted && cursor < pending.length) await send(pending[cursor++], attempt);
+        }));
+        checkActive();
+        if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+        if (confirmed.size < total) await sync(Math.min(2, attempt + 1));
+      }
+      if (session.received !== file.size) throw new Error(t('err.network'));
     } finally {
       controller.abort();
       if (session.controller === controller) session.controller = null;
