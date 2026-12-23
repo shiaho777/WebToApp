@@ -935,6 +935,13 @@ class ChunkedHtmlUploadTests(unittest.TestCase):
         self.assertIn("session.received = ack.received", self.js)
         self.assertIn("htmlUploadRetry.addEventListener('click'", self.js)
 
+    def test_parallel_retries_only_resend_missing_parts(self):
+        parallel = self.js.split("async function uploadParallelParts")[1].split("async function prepareHtmlUpload")[0]
+        self.assertIn("indices.filter(i => !confirmed.has(i))", parallel)
+        self.assertIn("if (confirmed.size < total) await sync(", parallel)
+        self.assertIn("alternate && attempt === 1", parallel)
+        self.assertNotIn("Promise.any", parallel)
+
     def test_expired_sessions_are_forgotten(self):
         self.assertIn(
             "if (err && err.detail && err.detail.code === 'upload.expired') htmlUploadSession = null;", self.js
@@ -1422,7 +1429,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261213-build1", self.html)
-        self.assertIn("js/app.v5.js?v=20261224-parallel1", self.html)
+        self.assertIn("js/app.v5.js?v=20261224-parallel2", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
