@@ -223,8 +223,8 @@
   // analysis and the build, so a large file is streamed only once.
   let htmlUploadSession = null;
   let activeHtmlRequest = null;
-  const HTML_CHUNK_BYTES = 256 * 1024;
-  const HTML_CHUNK_THRESHOLD = 4 * 1024 * 1024;
+  const HTML_CHUNK_BYTES = 128 * 1024;
+  const HTML_CHUNK_THRESHOLD = 256 * 1024;
   let editingApp = null;
   let pendingAutoScrollTimer = null;
   let revealAfterAnalysis = false;
@@ -966,7 +966,7 @@
         .map(([platform, count]) => `<span class="detail-chip">${escapeHtml(platform)} ${Number(count).toLocaleString(locale())}</span>`)
         .join('');
       const iconHtml = item.icon_url
-        ? `<img src="${escapeHtml(item.icon_url)}" alt="" loading="lazy" decoding="async">`
+        ? `<img src="${escapeHtml(item.icon_preview_url || item.icon_url)}" alt="" loading="lazy" decoding="async">`
         : '';
       const initial = Array.from(item.name || appId || '?')[0].toUpperCase();
       const isHtmlApp = !!(item.recipe && item.recipe.source_type === 'html');
@@ -1267,6 +1267,7 @@
   function clearAppUpdate() {
     if (!editingApp || buildInFlight) return;
     editingApp = null;
+    discardHtmlUpload();
     updateHtml.value = '';
     analysisSequence += 1;
     analysisPending = false;
@@ -1781,7 +1782,7 @@
     const formFile = sourceType === 'html' ? (update ? updateHtml.files[0] : htmlFile) : null;
     // Large HTML uploads stream once (analysis) and the build reuses the
     // staged session; expired sessions are re-uploaded here (#341).
-    const stagedUploadId = !update && formFile ? await prepareHtmlUpload(formFile) : '';
+    const stagedUploadId = formFile ? await prepareHtmlUpload(formFile) : '';
     const formUrl = update && sourceType === 'url' ? normalizedUpdateUrl() : currentUrl;
     if (update && sourceType === 'url' && !formUrl) throw new Error(t('update.invalidUrl'));
     if (sourceType === 'html' && !formFile && !update) throw new Error(t('err.htmlNoFile'));
@@ -1863,7 +1864,7 @@
     const installLink = getAbsoluteUrl(data.url);
     appLink.value = installLink;
     resultDownload.href = installLink;
-    showOutputIdentity(data.recipe?.name || record.name, `/a/${encodeURIComponent(data.app_id)}/icon.png?v=${buildStartedAt}`);
+    showOutputIdentity(data.recipe?.name || record.name, `/a/${encodeURIComponent(data.app_id)}/icon.webp?v=${buildStartedAt}`);
     resultApp = { app_id: data.app_id, recipe: data.recipe, visibility: data.recipe?.visibility };
     renderResultVisibility();
     resultPanel.classList.remove('hidden');
@@ -2225,15 +2226,8 @@
       xhr.timeout = timeout;
       const headers = json ? apiHeaders() : apiUploadHeaders();
       for (const [key, value] of Object.entries(headers)) xhr.setRequestHeader(key, value);
-      let idleTimer;
-      const watchChunk = () => {
-        if (method !== 'PUT') return;
-        window.clearTimeout(idleTimer);
-        idleTimer = window.setTimeout(() => xhr.abort(), 20000);
-      };
       if (onProgress) {
         xhr.upload.onprogress = (event) => {
-          watchChunk();
           if (activeHtmlRequest === xhr && event.lengthComputable) onProgress(event.loaded / event.total);
         };
       }
@@ -2249,11 +2243,12 @@
           return;
         }
         const detail = response?.detail;
-        if (status === 408 || [502, 504, 524].includes(status) || (!detail && (status === 400 || status >= 500 || status < 300))) {
+        if (status === 408 || detail?.code === 'upload.outOfOrder' || [502, 504, 524].includes(status)
+            || (!detail && (status === 400 || status >= 500 || status < 300))) {
           interrupted();
           return;
         }
-        if (detail?.code === 'upload.expired') htmlUploadSession = null;
+        if (activeHtmlRequest === xhr && detail?.code === 'upload.expired') htmlUploadSession = null;
         const failure = htmlUploadFailure(detail, status);
         if (status === 429 || status >= 500 || detail?.code?.startsWith('upload.')) {
           failure.hint = false;
@@ -2262,15 +2257,14 @@
         fail(failure);
       };
       xhr.onloadend = () => {
-        window.clearTimeout(idleTimer);
         if (activeHtmlRequest === xhr) activeHtmlRequest = null;
       };
       xhr.send(json ? JSON.stringify(body) : body);
-      watchChunk();
     });
   }
 
   async function prepareHtmlUpload(file) {
+    if (htmlUploadSession && htmlUploadSession.file !== file) discardHtmlUpload();
     if (!file || file.size <= HTML_CHUNK_THRESHOLD) return '';
     const sequence = analysisSequence;
     if (!htmlUploadSession) {
@@ -2279,30 +2273,55 @@
       });
       if (sequence !== analysisSequence) throw new DOMException('Cancelled', 'AbortError');
       if (!start.upload_id) throw new Error(t('err.network'));
+      const maxBytes = Math.min(Number(start.chunk_max_bytes) || HTML_CHUNK_BYTES, 1024 * 1024);
       htmlUploadSession = {
-        uploadId: start.upload_id, received: 0, index: 0,
-        chunkBytes: Math.min(Math.max(1, Number(start.chunk_max_bytes) || HTML_CHUNK_BYTES), HTML_CHUNK_BYTES),
+        file, uploadId: start.upload_id, received: 0, index: 0, maxBytes,
+        chunkBytes: Math.min(maxBytes, HTML_CHUNK_BYTES), pendingSizes: new Set(),
       };
     }
     const session = htmlUploadSession;
     const percent = (bytes) => Math.min(99, Math.floor(bytes * 100 / file.size));
+    const checkActive = () => {
+      if (sequence !== analysisSequence || session !== htmlUploadSession) throw new DOMException('Cancelled', 'AbortError');
+    };
+    const shrink = () => Math.min(session.maxBytes, Math.max(32 * 1024, Math.floor(session.chunkBytes / 2)));
     while (session.received < file.size) {
-      const { uploadId, index, received, chunkBytes } = session;
-      const blob = file.slice(received, received + chunkBytes);
+      const { uploadId, index, received } = session;
       for (let attempt = 0; ; attempt++) {
-        if (sequence !== analysisSequence) throw new DOMException('Cancelled', 'AbortError');
-        const progress = ratio => setHtmlUploadProgress(percent(received + ratio * blob.size),
-          attempt ? 'upload.retrying' : 'mode.htmlUploading', attempt);
-        progress(0);
+        checkActive();
         try {
+          if (session.pendingSizes.size) {
+            const status = await htmlRequest(`/api/upload/html/${uploadId}`, null, { method: 'GET', timeout: 15000 });
+            checkActive();
+            if (status.size !== file.size) throw new Error(t('err.network'));
+            if (status.next_index === index + 1 && session.pendingSizes.has(status.received - received)) {
+              session.received = status.received;
+              session.index = status.next_index;
+              session.pendingSizes.clear();
+              break;
+            }
+            if (status.next_index !== index || status.received !== received) throw new Error(t('err.network'));
+            session.chunkBytes = shrink();
+          }
+          const blob = file.slice(received, received + session.chunkBytes);
+          const progress = ratio => setHtmlUploadProgress(percent(received + ratio * blob.size),
+            attempt ? 'upload.retrying' : 'mode.htmlUploading', attempt);
+          progress(0);
+          session.pendingSizes.add(blob.size);
+          const started = performance.now();
           const ack = await htmlRequest(`/api/upload/html/${uploadId}/${index}`, blob, {
-            method: 'PUT', timeout: 60000, onProgress: progress,
+            method: 'PUT', timeout: 90000, onProgress: progress,
           });
+          checkActive();
           if (ack.received !== received + blob.size || ack.next_index !== index + 1) {
             throw new Error(t('err.network'));
           }
           session.received = ack.received;
           session.index = ack.next_index;
+          session.pendingSizes.clear();
+          const elapsed = performance.now() - started;
+          if (elapsed < 1500) session.chunkBytes = Math.min(session.maxBytes, session.chunkBytes * 2);
+          else if (elapsed > 6000) session.chunkBytes = shrink();
           break;
         } catch (err) {
           if (sequence !== analysisSequence || !err.transient || attempt >= 2) throw err;
@@ -2311,6 +2330,7 @@
         }
       }
     }
+    checkActive();
     return session.uploadId;
   }
 

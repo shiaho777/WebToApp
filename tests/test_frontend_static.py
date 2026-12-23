@@ -902,15 +902,15 @@ class ChunkedHtmlUploadTests(unittest.TestCase):
         self.js = _read("js/app.v5.js")
 
     def test_large_files_chunk_and_small_files_do_not(self):
-        self.assertIn("const HTML_CHUNK_BYTES = 256 * 1024;", self.js)
-        self.assertIn("const HTML_CHUNK_THRESHOLD = 4 * 1024 * 1024;", self.js)
+        self.assertIn("const HTML_CHUNK_BYTES = 128 * 1024;", self.js)
+        self.assertIn("const HTML_CHUNK_THRESHOLD = 256 * 1024;", self.js)
         self.assertIn("if (!file || file.size <= HTML_CHUNK_THRESHOLD) return '';", self.js)
         self.assertIn("await htmlRequest(`/api/upload/html/${uploadId}/${index}`", self.js)
 
     def test_analysis_and_build_share_one_upload(self):
         self.assertIn("const uploadId = await prepareHtmlUpload(file);", self.js)
         self.assertIn(
-            "const stagedUploadId = !update && formFile ? await prepareHtmlUpload(formFile) : '';", self.js
+            "const stagedUploadId = formFile ? await prepareHtmlUpload(formFile) : '';", self.js
         )
         self.assertIn("if (stagedUploadId) form.append('upload_id', stagedUploadId);", self.js)
         self.assertIn("if (uploadId) form.append('upload_id', uploadId);", self.js)
@@ -926,6 +926,9 @@ class ChunkedHtmlUploadTests(unittest.TestCase):
         self.assertIn("xhr.upload.onprogress", self.js)
         self.assertIn("xhr.timeout = timeout", self.js)
         self.assertIn("attempt >= 2", self.js)
+        self.assertIn("status.next_index === index + 1", self.js)
+        self.assertIn("session.chunkBytes = shrink()", self.js)
+        self.assertNotIn("setTimeout(() => xhr.abort(), 20000)", self.js)
         self.assertIn("session.received = ack.received", self.js)
         self.assertIn("htmlUploadRetry.addEventListener('click'", self.js)
 
@@ -1416,7 +1419,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261213-build1", self.html)
-        self.assertIn("js/app.v5.js?v=20261224-quick1", self.html)
+        self.assertIn("js/app.v5.js?v=20261224-transfer1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

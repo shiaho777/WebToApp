@@ -145,6 +145,12 @@ def _load(root: Path, session_id: str, device: str) -> Tuple[Path, dict]:
     return target, meta
 
 
+def progress(root: Path, session_id: str, device: str) -> dict:
+    with _meta_lock:
+        _, meta = _load(root, session_id, device)
+        return {key: meta[key] for key in ("received", "size", "next_index")}
+
+
 def append_chunk(root: Path, session_id: str, device: str, index: int, data: bytes) -> dict:
     """Append in order or acknowledge a replay of the most recent chunk."""
     if not data:

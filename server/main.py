@@ -38,6 +38,7 @@ from server.rate_limit import IPRateLimiter
 from server import config, cloud_releases
 from server import html_site
 from server import upload_sessions
+from server.thumbnails import thumbnail_response
 from server import pow as pow_gate
 from server.engine.analyzer import SiteAnalyzer
 from server.engine.distiller import Distiller, android_download_filename
@@ -1300,6 +1301,18 @@ async def start_html_upload(request: Request, body: HtmlUploadStartRequest):
     return {"upload_id": upload_id, "chunk_max_bytes": upload_sessions.CHUNK_MAX_BYTES}
 
 
+@app.get("/api/upload/html/{upload_id}")
+async def html_upload_progress(upload_id: str, request: Request):
+    if not await upload_chunk_rate_limiter.allow(_client_ip(request)):
+        raise HTTPException(status_code=429, detail="提交太频繁，请稍后再试。")
+    identity = _quota_identity(request, _device_fingerprint(request))
+    try:
+        status = await asyncio.to_thread(upload_sessions.progress, _upload_sessions_root(), upload_id, identity)
+    except upload_sessions.UploadSessionError as exc:
+        raise HTTPException(status_code=exc.status, detail={"code": exc.code, "message": exc.message}) from exc
+    return JSONResponse(status, headers={"Cache-Control": "no-store"})
+
+
 @app.delete("/api/upload/html/{upload_id}")
 async def discard_html_upload(upload_id: str, request: Request):
     if not await upload_chunk_rate_limiter.allow(_client_ip(request)):
@@ -1999,7 +2012,17 @@ async def upload_my_avatar(request: Request, file: UploadFile = File(...)):
     profile = await asyncio.to_thread(community_store.ensure_user, fp)
     (AVATARS_DIR / f"u{profile['user_num']}.png").write_bytes(png)
     version = await asyncio.to_thread(community_store.bump_avatar, fp)
-    return {"avatar_url": f"/u/{profile['user_num']}/avatar.png?v={version}"}
+    return {
+        "avatar_url": f"/u/{profile['user_num']}/avatar.png?v={version}",
+        "avatar_preview_url": f"/u/{profile['user_num']}/avatar.webp?v={version}",
+    }
+
+
+@app.get("/u/{user_num}/avatar.webp")
+def user_avatar_preview(user_num: str, request: Request):
+    if not re.fullmatch(r"[0-9]{1,19}", user_num):
+        raise HTTPException(404)
+    return thumbnail_response(AVATARS_DIR / f"u{int(user_num)}.png", request)
 
 
 @app.get("/u/{user_num}/avatar.png")
@@ -2036,6 +2059,9 @@ def app_community(app_id: str, request: Request):
     if creator_fp:
         ids = [a for a in community_store.apps_by_creator(creator_fp) if a != app_id]
         other_apps = history_store.public_snapshots(ids, APPS_DIR)[:12]
+        for item in other_apps:
+            if item.get("icon_preview_url"):
+                item["icon_url"] = item["icon_preview_url"]
     viewer_fp = _device_fingerprint(request)
     comments = community_store.list_comments(app_id, viewer_fp=viewer_fp)
     stats = community_store.rating_stats(app_id)
@@ -2704,6 +2730,11 @@ async def serve_sw(app_id: str):
     if not sw.exists():
         raise HTTPException(404)
     return FileResponse(sw, media_type="application/javascript")
+
+
+@app.get("/a/{app_id}/icon.webp")
+def serve_icon_preview(app_id: str, request: Request):
+    return thumbnail_response(APPS_DIR / app_id / "icon.png", request)
 
 
 @app.get("/a/{app_id}/icon.png")

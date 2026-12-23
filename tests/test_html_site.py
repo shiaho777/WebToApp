@@ -671,6 +671,21 @@ class ChunkedUploadEndpointTests(unittest.TestCase):
             self.assertEqual(put.status_code, 200, put.text)
         return upload_id
 
+    def test_progress_after_lost_response_is_private_and_resumable(self):
+        owner = {"webtoapp_device_fingerprint": "device-1"}
+        start = self.client.post("/api/upload/html", json={"filename": "a.html", "size": 6}, cookies=owner)
+        path = "/api/upload/html/" + start.json()["upload_id"]
+        self.assertEqual(self.client.get(path, cookies=owner).json()["received"], 0)
+        self.client.put(path + "/0", content=b"abcd", cookies=owner)
+        status = self.client.get(path, cookies=owner)
+        self.assertEqual(status.headers["cache-control"], "no-store")
+        self.assertEqual(status.json(), {"received": 4, "next_index": 1, "size": 6})
+        other = self.client.get(path, cookies={"webtoapp_device_fingerprint": "device-2"})
+        self.assertEqual(other.json()["detail"]["code"], "upload.expired")
+        self.assertEqual(self.client.put(path + "/1", content=b"ef", cookies=owner).json()["received"], 6)
+        self.client.delete(path, cookies=owner)
+        self.assertEqual(self.client.get(path, cookies=owner).status_code, 409)
+
     def test_analyze_reads_the_staged_session(self):
         upload_id = self._stage()
         resp = self.client.post(

@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
 
-from server.icon_urls import app_icon_url
+from server.icon_urls import app_icon_fields
 from server.languages import language_category, normalize_languages
 
 
@@ -576,7 +576,7 @@ class HistoryStore:
                 item["download_count"] = sum(int(v or 0) for v in (stats.get("downloads") or {}).values())
                 item["download_breakdown"] = stats.get("downloads") or {}
                 item["last_visited_at"] = stats.get("last_visited_at")
-                item["icon_url"] = app_icon_url(app_id, item.get("target_url"), apps_dir)
+                item.update(app_icon_fields(app_id, item.get("target_url"), apps_dir))
                 items.append(item)
             return items
 
@@ -675,7 +675,7 @@ class HistoryStore:
                 snapshot["visit_count"] = int(row["visit_total"] or 0)
                 snapshot["download_count"] = int(row["download_total"] or 0)
                 if apps_dir is not None:
-                    snapshot["icon_url"] = app_icon_url(row["app_id"], snapshot.get("target_url"), apps_dir)
+                    snapshot.update(app_icon_fields(row["app_id"], snapshot.get("target_url"), apps_dir))
                 items.append(snapshot)
             items.sort(key=lambda i: i.get("created_at") or "", reverse=True)
             return items
@@ -846,7 +846,7 @@ class HistoryStore:
                 snapshot["download_count"] = int(row["download_total"] or 0)
                 snapshot["created_at"] = row["created_at"]
                 if apps_dir is not None:
-                    snapshot["icon_url"] = app_icon_url(row["app_id"], snapshot.get("target_url"), apps_dir)
+                    snapshot.update(app_icon_fields(row["app_id"], snapshot.get("target_url"), apps_dir))
                 items.append(snapshot)
         needle = (search or "").strip().lower()
         if needle:
