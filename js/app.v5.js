@@ -2574,7 +2574,8 @@
   }
 
   function showAnalysisResults(data) {
-    analysisStatus.textContent = data.analysisFailed ? t('analysis.statusFailed') : t('analysis.statusDone');
+    const status = data.partial ? 'analysis.statusPartial' : 'analysis.statusDone';
+    analysisStatus.textContent = t(data.analysisFailed ? 'analysis.statusFailed' : status);
     analysisStatus.className = data.analysisFailed ? 'status-badge warn' : 'status-badge done';
     const title = String(data.title || data.host || '').trim();
     const suggestedName = String(data.suggestedName || data.siteName || data.title || data.host || '').trim();
@@ -2640,15 +2641,19 @@
       return;
     }
 
+    const metrics = data.partial
+      ? `<div class="analysis-item analysis-notice"><span class="value info">${escapeHtml(t('analysis.partialNotice'))}</span></div>`
+      : `
+        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.originalSize'))}</span><span class="value">${escapeHtml(String(data.originalSize))}</span></div>
+        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.distilledSize'))}</span><span class="value good">${escapeHtml(String(data.distilledSize))}</span></div>
+        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.speedBoost'))}</span><span class="value good">${escapeHtml(String(data.speedBoost))}</span></div>`;
     analysisBody.innerHTML = `
       <div class="analysis-results">
         <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.siteTitle'))}</span><span class="value info">${escapeHtml(title)}</span></div>
         <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.suggestedName'))}</span><span class="value good">${escapeHtml(suggestedName)}</span></div>
         <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.nameSource'))}</span><span class="value info">${escapeHtml(suggestedNameSourceLabel)}</span></div>
         <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.iconStatus'))}</span><span class="value ${data.faviconDataUrl ? 'good' : 'info'}">${escapeHtml(data.faviconDataUrl ? t('analysis.iconAutoFetched') : t('analysis.iconNotDetected'))}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.originalSize'))}</span><span class="value">${escapeHtml(String(data.originalSize))}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.distilledSize'))}</span><span class="value good">${escapeHtml(String(data.distilledSize))}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.speedBoost'))}</span><span class="value good">${escapeHtml(String(data.speedBoost))}</span></div>
+        ${metrics}
       </div>`;
   }
 

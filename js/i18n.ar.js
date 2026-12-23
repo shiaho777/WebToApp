@@ -211,6 +211,8 @@ R('ar', {
 
     'analysis.title': 'تحليل الموقع',
     'analysis.statusAnalyzing': 'جارٍ التحليل',
+    'analysis.statusPartial': 'تحليل جزئي',
+    'analysis.partialNotice': 'نظرًا لكبر حجم الصفحة، حلّلنا بدايتها فقط. تحقّق من الاسم والأيقونة قبل إنشاء التطبيق.',
     'analysis.statusDone': 'تم',
     'analysis.statusRecovered': 'تمت الاستعادة',
     'analysis.fetching': 'جارٍ جلب الصفحة...',

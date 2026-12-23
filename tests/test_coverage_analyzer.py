@@ -1,4 +1,5 @@
 import asyncio
+import gzip
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -117,6 +118,56 @@ def test_fetch_page_uses_cached_bytes(monkeypatch):
     assert analyzer.client.requests == []
 
 
+@pytest.mark.parametrize("mode", ["declared", "chunked", "gzip"])
+def test_large_page_preserves_metadata_without_caching_or_refetching_html(monkeypatch, mode):
+    url = "https://large.example/path/"
+    head = b'<head><title>Portal</title><meta name="theme-color" content="#112233"><link rel="icon" href="app.png"></HEAD>'
+    body = head + b"x" * 4096
+    headers = {"Content-Type": "text/html; charset=utf-8"}
+    if mode == "declared":
+        headers["Content-Length"] = str(len(body))
+    if mode == "gzip":
+        body = gzip.compress(body)
+        headers.update({"Content-Encoding": "gzip", "Content-Length": str(len(body))})
+        assert len(body) < 256
+
+    async def stream():
+        if mode == "declared":
+            yield head[:-3]
+            yield head[-3:]
+        else:
+            yield body[:10]
+            yield body[10:]
+        pytest.fail("continued reading an oversized page")
+
+    html = DummyCache()
+    monkeypatch.setattr(analyzer_module, "html_cache", html)
+    for name in ("analysis_cache", "icon_cache", "icon_miss_cache"):
+        monkeypatch.setattr(analyzer_module, name, DummyCache())
+    monkeypatch.setattr(analyzer_module, "avalidate_public_http_url", AsyncMock(return_value=url))
+    monkeypatch.setattr(analyzer_module, "apinned_targets", AsyncMock(return_value=[(url, {}, {})]))
+    monkeypatch.setattr(analyzer_module.config, "outbound_response_max_bytes", lambda: 256)
+    analyzer = SiteAnalyzer()
+    analyzer.client = httpx.AsyncClient(transport=httpx.MockTransport(
+        lambda request: httpx.Response(200, headers=headers, content=stream())
+    ))
+    with patch.object(analyzer.icon_distiller, "_fetch_url_bytes") as fetch, \
+            patch.object(analyzer.icon_distiller, "_choose_best_icon", return_value=b"icon") as choose, \
+            patch.object(analyzer, "_estimate_distilled_metrics") as estimate:
+        result = asyncio.run(analyzer.analyze(url))
+        fetch.assert_not_called()
+        estimate.assert_not_called()
+        assert choose.call_args.args[0][0] == url + "app.png"
+    assert result["partial"] is True
+    assert result["suggestedName"] == "Portal"
+    assert result["themeColor"] == "#112233"
+    assert result["faviconDataUrl"] == "data:image/png;base64,aWNvbg=="
+    assert all(result[key] == "N/A" for key in ("originalSize", "distilledSize", "speedBoost"))
+    assert html.set_calls == []
+    cached = asyncio.run(analyzer.analyze(url))
+    assert cached["cacheHit"] and cached["partial"]
+
+
 @pytest.mark.parametrize("encoding", ["latin-1", None])
 def test_fetch_page_reads_network_response_and_encoding(monkeypatch, encoding):
     cache = DummyCache()
@@ -124,7 +175,7 @@ def test_fetch_page_reads_network_response_and_encoding(monkeypatch, encoding):
     monkeypatch.setattr(analyzer_module, "html_cache", cache)
     monkeypatch.setattr(analyzer_module, "avalidate_public_http_url", AsyncMock(return_value="https://page.example"))
     monkeypatch.setattr(analyzer_module, "apinned_targets", AsyncMock(side_effect=lambda u: [(u, {}, None)]))
-    monkeypatch.setattr(analyzer_module, "aread_limited_response", AsyncMock(return_value=b"caf\xe9"))
+    monkeypatch.setattr(analyzer_module, "aread_page_response", AsyncMock(return_value=(b"caf\xe9", False)))
     monkeypatch.setattr(analyzer_module.config, "outbound_redirect_limit", lambda: 2)
     monkeypatch.setattr(analyzer_module.config, "outbound_response_max_bytes", lambda: 123)
     analyzer = SiteAnalyzer()
@@ -136,7 +187,7 @@ def test_fetch_page_reads_network_response_and_encoding(monkeypatch, encoding):
     assert length == 4
     assert html == ("café" if encoding else "caf")
     assert response.raised is True
-    analyzer_module.aread_limited_response.assert_awaited_once_with(response, 123)
+    analyzer_module.aread_page_response.assert_awaited_once_with(response, 123)
 
 
 def test_fetch_page_follows_redirect(monkeypatch):
@@ -145,7 +196,7 @@ def test_fetch_page_follows_redirect(monkeypatch):
     monkeypatch.setattr(analyzer_module, "html_cache", DummyCache())
     monkeypatch.setattr(analyzer_module, "avalidate_public_http_url", AsyncMock(return_value="https://start.example"))
     monkeypatch.setattr(analyzer_module, "apinned_targets", AsyncMock(side_effect=lambda u: [(u, {}, None)]))
-    monkeypatch.setattr(analyzer_module, "aread_limited_response", AsyncMock(return_value=b"ok"))
+    monkeypatch.setattr(analyzer_module, "aread_page_response", AsyncMock(return_value=(b"ok", False)))
     monkeypatch.setattr(analyzer_module.config, "outbound_redirect_limit", lambda: 1)
     monkeypatch.setattr(analyzer_module.config, "outbound_response_max_bytes", lambda: 100)
     monkeypatch.setattr(
@@ -229,7 +280,7 @@ def test_analyze_html_extracts_all_metadata_and_mb_size(monkeypatch):
     </head><body class="cookie-banner newsletter-modal gdpr"></body></html>
     """
     analyzer = SiteAnalyzer()
-    monkeypatch.setattr(analyzer, "_favicon_data_url", lambda url: "data:image/png;base64,WA==")
+    monkeypatch.setattr(analyzer, "_favicon_data_url", lambda url, doc: "data:image/png;base64,WA==")
     result = asyncio.run(analyzer._analyze_html("https://www.example.com/path", html, 2 * 1024 * 1024))
 
     assert result["title"] == "Example Portal | News"
@@ -246,7 +297,7 @@ def test_analyze_html_extracts_all_metadata_and_mb_size(monkeypatch):
 
 def test_analyze_html_uses_host_and_default_metadata(monkeypatch):
     analyzer = SiteAnalyzer()
-    monkeypatch.setattr(analyzer, "_favicon_data_url", lambda url: "")
+    monkeypatch.setattr(analyzer, "_favicon_data_url", lambda url, doc: "")
     result = asyncio.run(analyzer._analyze_html("https://m.sample.example", "<html></html>", 512))
 
     assert result["title"] == "m.sample.example"

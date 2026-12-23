@@ -211,6 +211,8 @@ R('ru', {
 
     'analysis.title': 'Анализ сайта',
     'analysis.statusAnalyzing': 'Анализ',
+    'analysis.statusPartial': 'Частичный анализ',
+    'analysis.partialNotice': 'Страница большая, поэтому мы проанализировали только начало. Проверьте название и значок перед созданием приложения.',
     'analysis.statusDone': 'Готово',
     'analysis.statusRecovered': 'Восстановлено',
     'analysis.fetching': 'Загрузка страницы...',

@@ -211,6 +211,8 @@ R('fr', {
 
     'analysis.title': 'Analyse du site',
     'analysis.statusAnalyzing': 'Analyse en cours',
+    'analysis.statusPartial': 'Analyse partielle',
+    'analysis.partialNotice': 'La page est volumineuse. Nous avons analysé uniquement le début. Vérifiez le nom et l’icône avant de créer l’application.',
     'analysis.statusDone': 'Terminé',
     'analysis.statusRecovered': 'Récupéré',
     'analysis.fetching': 'Récupération de la page...',

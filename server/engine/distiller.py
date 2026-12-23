@@ -827,15 +827,16 @@ class Distiller:
             pass
         return None
 
-    def _collect_icon_candidates(self, page_url):
+    def _collect_icon_candidates(self, page_url, doc=None):
         scored = []
         parsed = urlparse(page_url)
         base = f"{parsed.scheme}://{parsed.netloc}"
-        html_bytes = self._fetch_url_bytes(page_url, timeout=10, use_cache=True)
-        html = html_bytes.decode("utf-8", errors="ignore") if html_bytes else ""
+        if doc is None:
+            html_bytes = self._fetch_url_bytes(page_url, timeout=10, use_cache=True)
+            if html_bytes:
+                doc = parse_html_metadata(html_bytes.decode("utf-8", errors="ignore"))
 
-        if html:
-            doc = parse_html_metadata(html)
+        if doc is not None:
             for attrs in doc.link_attrs_by_rel("apple-touch-icon", "apple-touch-icon-precomposed"):
                 href = attrs.get("href", "").strip()
                 if not href:

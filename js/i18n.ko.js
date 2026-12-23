@@ -208,6 +208,8 @@ R('ko', {
     'stats.recipes': '공유 레시피',
     'analysis.title': '사이트 분석',
     'analysis.statusAnalyzing': '분석 중',
+    'analysis.statusPartial': '부분 분석',
+    'analysis.partialNotice': '페이지가 커서 앞부분만 분석했습니다. 이름과 아이콘을 확인한 후 앱을 생성하세요.',
     'analysis.statusDone': '완료',
     'analysis.statusRecovered': '복구됨',
     'analysis.fetching': '페이지 가져오는 중...',

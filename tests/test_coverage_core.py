@@ -270,6 +270,16 @@ def test_read_limited_response_all_header_and_stream_paths():
         net.read_limited_response(_SyncResponse([b"ab", b"c"], {}), 2)
 
 
+def test_page_reader_caps_decoded_html_only_above_the_limit():
+    exact = _AsyncResponse([b"ab", b"cd"], {"content-type": "text/html"})
+    assert asyncio.run(net.aread_page_response(exact, 4)) == (b"abcd", False)
+    over = _AsyncResponse([b"ab", b"cdef"], {"content-length": "invalid"})
+    assert asyncio.run(net.aread_page_response(over, 4)) == (b"abcd", True)
+    binary = _AsyncResponse([b"abcdef"], {"content-type": "image/png"})
+    with pytest.raises(ValueError, match="too large"):
+        asyncio.run(net.aread_page_response(binary, 4))
+
+
 def test_aread_limited_response_all_header_and_stream_paths():
     assert asyncio.run(net.aread_limited_response(_AsyncResponse([b"a", b"b"], {"content-length": "2"}), 2)) == b"ab"
     assert asyncio.run(net.aread_limited_response(_AsyncResponse([b"ok"], {"content-length": "bad"}), 2)) == b"ok"
