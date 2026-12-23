@@ -13,11 +13,12 @@ import secrets
 import zipfile
 import tarfile
 import tempfile
+import time
 import struct
 import base64
 import io
 import zlib
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Optional
@@ -827,7 +828,7 @@ class Distiller:
             pass
         return None
 
-    def _collect_icon_candidates(self, page_url, doc=None):
+    def _collect_icon_candidates(self, page_url, doc=None, *, deadline=None):
         scored = []
         parsed = urlparse(page_url)
         base = f"{parsed.scheme}://{parsed.netloc}"
@@ -853,11 +854,16 @@ class Distiller:
                 scored.append((500 + size + bonus, urljoin(page_url, href)))
 
             for attrs in doc.link_attrs_by_rel("manifest"):
+                timeout = 6
+                if deadline is not None:
+                    timeout = min(1.0, deadline - time.monotonic() - 2.0)
+                    if timeout <= 0:
+                        break
                 manifest_href = attrs.get("href", "").strip()
                 if not manifest_href:
                     continue
                 manifest_url = urljoin(page_url, manifest_href)
-                for size, icon_url in self._icons_from_manifest(manifest_url):
+                for size, icon_url in self._icons_from_manifest(manifest_url, timeout=timeout):
                     scored.append((900 + size, icon_url))
 
             tile_href = doc.meta_content("msapplication-tileimage")
@@ -906,11 +912,11 @@ class Distiller:
         nums = re.findall(r"(\d+)\s*x\s*\d+", sizes)
         return max((int(n) for n in nums), default=0)
 
-    def _icons_from_manifest(self, manifest_url):
+    def _icons_from_manifest(self, manifest_url, *, timeout=6):
         """Parse a Web App Manifest and yield (size, absolute_url) for each icon."""
         # The same URL is fetched on every build of this site (the analysis
         # step may have grabbed it too), so go through the HTML cache.
-        data = self._fetch_url_bytes(manifest_url, timeout=6, use_cache=True)
+        data = self._fetch_url_bytes(manifest_url, timeout=timeout, use_cache=True)
         if not data:
             return
         try:
@@ -931,17 +937,20 @@ class Distiller:
     # can beat it.
     ICON_PERFECT_DIM = 512
 
-    def _choose_best_icon(self, candidate_urls):
+    def _choose_best_icon(self, candidate_urls, *, deadline=None):
         best_png = None
         best_dim = 0
         limit = int(config.icon_candidate_limit() or 6)
         timeout = float(config.icon_fetch_timeout() or 4)
         urls = list(candidate_urls[:limit])
-        if not urls:
+        if not urls or (deadline is not None and deadline <= time.monotonic()):
             return None
 
         def fetch_one(url):
-            data = self._fetch_url_bytes(url, timeout=timeout)
+            budget = timeout if deadline is None else min(timeout, deadline - time.monotonic())
+            if budget <= 0:
+                return None
+            data = self._fetch_url_bytes(url, timeout=budget)
             if not data:
                 return None
             png = self._normalize_to_png(data)
@@ -954,21 +963,27 @@ class Distiller:
         # slow tail instead of paying the slowest timeout.
         workers = max(1, min(6, len(urls)))
         pool = ThreadPoolExecutor(max_workers=workers)
-        futures = [pool.submit(fetch_one, url) for url in urls]
+        pending = [pool.submit(fetch_one, url) for url in urls]
+        wait_until = deadline
         try:
-            for future in as_completed(futures):
-                try:
-                    result = future.result()
-                except Exception:  # noqa: BLE001 - one bad candidate must not sink the sweep
-                    continue
-                if not result:
-                    continue
-                png, dim, _url = result
-                if dim > best_dim:
-                    best_dim = dim
-                    best_png = png
-                if best_dim >= self.ICON_PERFECT_DIM:
+            while pending and best_dim < self.ICON_PERFECT_DIM:
+                remaining = None if wait_until is None else max(0, wait_until - time.monotonic())
+                done, pending = wait(pending, timeout=remaining, return_when=FIRST_COMPLETED)
+                if not done:
                     break
+                for future in done:
+                    try:
+                        result = future.result()
+                    except Exception:
+                        continue
+                    if not result:
+                        continue
+                    png, dim, _url = result
+                    if dim > best_dim:
+                        best_dim = dim
+                        best_png = png
+                if best_png and wait_until is not None:
+                    wait_until = min(wait_until, time.monotonic() + 0.35)
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
         return best_png

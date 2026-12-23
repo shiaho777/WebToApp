@@ -121,6 +121,9 @@ def read_limited_response(resp, max_bytes: int) -> bytes:
     return b"".join(chunks)
 
 
+HTML_BODY_SECONDS = 1.0
+
+
 async def aread_page_response(resp, max_bytes: int, *, allow_partial: bool = True) -> tuple[bytes, bool]:
     media_type = resp.headers.get("content-type", "").partition(";")[0].strip().lower()
     allow_partial = allow_partial and media_type in {"", "text/html", "application/xhtml+xml"}
@@ -131,7 +134,26 @@ async def aread_page_response(resp, max_bytes: int, *, allow_partial: bool = Tru
     if oversized and not allow_partial:
         raise ValueError("Response too large")
     body = bytearray()
-    async for chunk in resp.aiter_bytes():
+    stream = resp.aiter_bytes()
+    loop = asyncio.get_running_loop()
+    deadline = None
+    while True:
+        try:
+            if deadline is None:
+                chunk = await anext(stream)
+            else:
+                remaining_time = deadline - loop.time()
+                if remaining_time <= 0:
+                    return bytes(body), True
+                chunk = await asyncio.wait_for(anext(stream), remaining_time)
+        except StopAsyncIteration:
+            return bytes(body), oversized
+        except asyncio.TimeoutError:
+            if deadline is None:
+                raise
+            return bytes(body), True
+        if allow_partial and chunk and deadline is None:
+            deadline = loop.time() + HTML_BODY_SECONDS
         remaining = max_bytes - len(body)
         if len(chunk) > remaining:
             if not allow_partial:
@@ -142,7 +164,6 @@ async def aread_page_response(resp, max_bytes: int, *, allow_partial: bool = Tru
         body.extend(chunk)
         if oversized and (len(body) == max_bytes or b"</head>" in body[start:].lower()):
             return bytes(body), True
-    return bytes(body), oversized
 
 
 async def aread_limited_response(resp, max_bytes: int) -> bytes:

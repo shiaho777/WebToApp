@@ -85,6 +85,9 @@ def _detect_auth_wall(resp, location: str) -> str:
     return ""
 
 
+PARTIAL_ICON_SECONDS = 3.5
+
+
 class SiteAnalyzer:
     """Analyzes a website's structure, performance, and bloat."""
 
@@ -221,7 +224,17 @@ class SiteAnalyzer:
         description = doc.meta_content('description', 'og:description')
         theme_color = doc.meta_content('theme-color') or '#7c3aed'
         favicon = self._extract_favicon(doc, url)
-        favicon_data_url = await asyncio.to_thread(self._favicon_data_url, url, doc)
+        if content_length is None:
+            deadline = time.monotonic() + PARTIAL_ICON_SECONDS
+            try:
+                favicon_data_url = await asyncio.wait_for(
+                    asyncio.to_thread(self._favicon_data_url, url, doc, deadline),
+                    PARTIAL_ICON_SECONDS + 0.25,
+                )
+            except asyncio.TimeoutError:
+                favicon_data_url = ""
+        else:
+            favicon_data_url = await asyncio.to_thread(self._favicon_data_url, url, doc)
         suggested_name, suggested_name_source = self._suggest_app_name(
             title,
             host,
@@ -404,18 +417,18 @@ class SiteAnalyzer:
         parsed = urlparse(base_url)
         return f"https://www.google.com/s2/favicons?domain={parsed.hostname}&sz=64"
 
-    def _favicon_data_url(self, url: str, doc=None) -> str:
+    def _favicon_data_url(self, url: str, doc=None, deadline=None) -> str:
         try:
             host = urlparse(url).netloc.lower()
             cache_key = f"icon:{host}"
             icon_png = icon_cache.get(cache_key)
             if icon_png is None and icon_miss_cache.get(cache_key) is None:
-                candidates = self.icon_distiller._collect_icon_candidates(url, doc)
-                picked = self.icon_distiller._choose_best_icon(candidates)
+                candidates = self.icon_distiller._collect_icon_candidates(url, doc, deadline=deadline)
+                picked = self.icon_distiller._choose_best_icon(candidates, deadline=deadline)
                 icon_png = picked[0] if isinstance(picked, tuple) else picked
                 if icon_png:
                     icon_cache.set(cache_key, icon_png)
-                else:
+                elif deadline is None:
                     # Cache the miss in icon_miss_cache — the SAME store the
                     # build-side sweep reads (distiller._fetch_icon). Writing
                     # b"" into icon_cache instead left the build-side contract

@@ -44,6 +44,28 @@ def test_icon_sweep_stops_at_perfect_icon(monkeypatch):
     assert elapsed < 1.5
 
 
+def test_partial_icon_sweep_returns_a_ready_icon_while_another_is_stalled(monkeypatch):
+    distiller = Distiller()
+    release = threading.Event()
+    icon = _png_bytes(192)
+
+    def fetch(url, timeout):
+        if url.endswith("slow"):
+            release.wait(2)
+            return None
+        return icon
+
+    monkeypatch.setattr(distiller, "_fetch_url_bytes", fetch)
+    monkeypatch.setattr(distiller, "_normalize_to_png", lambda data: data)
+    start = time.monotonic()
+    try:
+        best = distiller._choose_best_icon(["https://site.test/slow", "https://site.test/fast"], deadline=start + 3)
+        assert best == icon
+        assert time.monotonic() - start < 1.5
+    finally:
+        release.set()
+
+
 def test_icon_sweep_keeps_best_when_no_perfect(monkeypatch):
     distiller = Distiller()
     small, medium = _png_bytes(96), _png_bytes(256)
