@@ -6,6 +6,7 @@ goes through js/ui.js (window.WtaUI); app code may only fall back to the
 native dialogs when that helper is missing.
 """
 
+import json
 import re
 import unittest
 from pathlib import Path
@@ -208,7 +209,22 @@ class AnnouncementTests(unittest.TestCase):
 
     def test_notice_script_is_cache_busted(self):
         html = _read("index.html")
-        self.assertIn("js/announcements.js?v=20261209-notice3", html)
+        self.assertIn("js/announcements.js?v=20261224-notice1", html)
+
+    def test_builds_and_downloads_notice(self):
+        src = _read("js/announcements.js")
+        start = src.index('"id": "2026-12-24-builds-and-downloads"')
+        self.assertLess(start, src.index("2026-12-09-create-page-restored"))
+        notice, _ = json.JSONDecoder().raw_decode(src[src.rindex("{", 0, start):])
+        self.assertEqual(set(notice["title"]), set(LANGS))
+        self.assertEqual(set(notice["paragraphs"]), set(LANGS))
+        for lang in LANGS:
+            self.assertTrue(notice["title"][lang].strip())
+            paragraphs = notice["paragraphs"][lang]
+            self.assertEqual(len(paragraphs), 9)
+            self.assertTrue(all(p.strip() for p in paragraphs))
+            for keyword in ("HTML", "Android", "macOS"):
+                self.assertIn(keyword, " ".join(paragraphs))
 
     DECEMBER_TITLES = {
         "en": "The create page is back, and uploads are bigger and faster",

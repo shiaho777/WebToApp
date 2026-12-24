@@ -27,6 +27,134 @@
 
   var NOTICES = [
     {
+      "id": "2026-12-24-builds-and-downloads",
+      "publishedAt": "2026-12-24T09:39:00Z",
+      "title": {
+        "en": "Build from large web pages, with more reliable uploads and downloads",
+        "zh": "大网页也能继续创建应用，HTML 上传和安装包下载更稳了",
+        "ja": "大きなページからもアプリを作成。アップロードとダウンロードも安定しました",
+        "ko": "큰 웹페이지에서도 앱을 만들 수 있고 파일 전송이 더 안정적입니다",
+        "ar": "أنشئ تطبيقات من صفحات كبيرة واستمتع برفع وتنزيل أكثر استقرارًا",
+        "ru": "Создание приложений из больших страниц и более надёжная передача файлов",
+        "es": "Crea apps desde páginas grandes y disfruta de transferencias más fiables",
+        "pt": "Crie apps a partir de páginas grandes e transfira arquivos com mais estabilidade",
+        "fr": "Créez des apps à partir de grandes pages et profitez de transferts plus fiables",
+        "de": "Apps aus großen Webseiten erstellen und Dateien zuverlässiger übertragen"
+      },
+      "paragraphs": {
+        "en": [
+          "For large pages, we read the beginning first. If you see a partial analysis, check the name and icon and continue. You can edit settings while the site responds. Your changes stay in place when the results arrive.",
+          "Upload progress appears as soon as you pick an HTML file. Large files upload in parallel chunks, with HTML compression in supported browsers. After an interruption, we check progress and resend only unconfirmed chunks.",
+          "When you build from a URL, we reuse the icon found during analysis. A brief connection failure triggers one automatic retry with the same request ID to avoid duplicate builds.",
+          "App details and publishing controls are easier to find. Build progress, results for each platform and downloads now appear together. The download page highlights the installation option for your device.",
+          "Quick repeat taps start only one download. Compatible browsers can reuse a cached package or resume an interrupted download.",
+          "My Apps now has bulk actions. “Remove from this device” clears only local history. Once we verify ownership, “Delete permanently” also disables shared links. This cannot be undone.",
+          "The market, profiles and feedback are easier to browse on phones. Icons and avatars use less data. The market and app pages now show icons consistently, including solid colours.",
+          "You can pick or drag images into feedback posts and replies. Uploads start on selection. We keep unpublished images for 20 minutes.",
+          "New Android builds use rounded home screen icons and keep bottom input fields visible when the keyboard opens. We also fixed pages and video links that failed to open in macOS apps."
+        ],
+        "zh": [
+          "网页太大时，现在会先读取开头的内容。看到「部分分析」后，确认名称和图标就能继续生成。等待网站响应时也可以先填写配置，稍后返回的结果会保留你的修改。",
+          "选择 HTML 文件后就能看到上传进度。大文件会分片并行上传，浏览器支持时还会压缩 HTML。网络中断后，页面会核对进度，只补传未确认的部分。",
+          "用网址生成应用时，系统会复用分析时获取的图标，减少重复上传。遇到短暂的网络故障，页面会用同一个请求编号自动重试一次，避免重复生成。",
+          "创建页把应用信息和发布设置放在更显眼的位置。生成进度、各平台结果和下载入口集中在一起，下载页会优先显示适合当前设备的安装方式。",
+          "快速连点下载按钮只会启动一次下载。支持缓存和断点续传的浏览器可以复用已有的安装包，或从中断处继续下载。",
+          "「我的应用」支持批量管理。选择「仅从本机移除」，分享链接仍然有效。验证所有权后可选择「永久删除应用」，这会让分享链接失效，且无法撤销。",
+          "应用市场、个人资料和反馈页在手机上更易浏览，图标和头像加载更省流量。市场和详情页统一了图标显示规则，纯色图标也可以使用。",
+          "反馈和回复都能添加图片，也可以直接拖入。选图后就开始上传，未发布的图片会暂存 20 分钟。",
+          "新生成的 Android 应用使用圆角桌面图标，也修复了键盘遮挡底部输入框的问题。macOS 应用修复了部分网页和视频链接打不开的问题。"
+        ],
+        "ja": [
+          "大きなページは冒頭から読み取ります。「一部解析」と表示されたら、名前とアイコンを確認して作成を続けられます。サイトの応答を待つ間に変更した設定は、結果が届いても保持されます。",
+          "HTML ファイルを選ぶとすぐに進捗が表示されます。大きなファイルは分割して並行送信し、対応ブラウザーでは HTML を圧縮します。通信が途切れた場合は進捗を確認し、未確認の部分だけを再送します。",
+          "URL から作成する際は、分析時に取得したアイコンを再利用します。一時的な通信エラー時は同じリクエスト ID で一度だけ再試行し、重複作成を防ぎます。",
+          "アプリ情報と公開設定を見つけやすくしました。作成の進捗、各 OS の結果、ダウンロードをまとめて確認できます。ダウンロードページではお使いの端末に合ったインストール方法を優先して表示します。",
+          "ダウンロードボタンを連続で押しても開始は一度だけです。対応ブラウザーでは保存済みのパッケージを再利用したり、途中から再開したりできます。",
+          "マイアプリで一括管理ができます。端末からの削除は履歴だけが対象です。所有者確認後にアプリを完全に削除すると、共有リンクも無効になります。この操作は取り消せません。",
+          "スマートフォンでマーケット、プロフィール、フィードバックを見やすくしました。アイコンやアバターの通信量を減らし、マーケットと詳細画面でアイコンの表示を統一しました。単色のアイコンも使えます。",
+          "投稿にも返信にも画像を選択またはドラッグして追加できます。選択後すぐにアップロードが始まり、未投稿の画像は 20 分間保存されます。",
+          "新しく作成する Android アプリのホーム画面アイコンを角丸にし、キーボードで下部の入力欄が隠れる問題を修正しました。macOS アプリでは一部のページや動画リンクが開かない問題を修正しました。"
+        ],
+        "ko": [
+          "큰 페이지는 앞부분부터 읽습니다. 부분 분석 안내가 나오면 이름과 아이콘을 확인하고 계속 진행하세요. 사이트 응답을 기다리며 수정한 설정은 결과가 도착해도 유지됩니다.",
+          "HTML 파일을 선택하면 바로 진행률이 표시됩니다. 큰 파일은 여러 조각으로 나눠 동시에 올리고, 지원되는 브라우저에서는 HTML을 압축합니다. 연결이 끊기면 진행률을 확인한 뒤 확인되지 않은 부분만 다시 보냅니다.",
+          "URL로 앱을 만들 때 분석 과정에서 가져온 아이콘을 재사용합니다. 일시적인 연결 오류가 발생하면 같은 요청 ID로 한 번만 재시도해 중복 생성을 방지합니다.",
+          "앱 정보와 공개 설정을 찾기 쉬워졌습니다. 생성 진행률, 플랫폼별 결과, 다운로드를 한곳에서 볼 수 있습니다. 다운로드 페이지는 현재 기기에 맞는 설치 방법을 먼저 보여 줍니다.",
+          "다운로드 버튼을 연속해서 눌러도 한 번만 시작합니다. 지원되는 브라우저에서는 캐시된 설치 파일을 다시 쓰거나 중단된 다운로드를 이어받을 수 있습니다.",
+          "내 앱에서 여러 앱을 한꺼번에 관리할 수 있습니다. 기기에서만 지우면 기록만 사라집니다. 소유권 확인 후 앱을 영구 삭제하면 공유 링크도 무효가 되며 되돌릴 수 없습니다.",
+          "모바일에서 마켓, 프로필, 피드백을 보기 편해졌습니다. 아이콘과 아바타의 데이터 사용량을 줄이고 마켓과 상세 페이지의 아이콘 표시 방식을 통일했습니다. 단색 아이콘도 사용할 수 있습니다.",
+          "피드백과 답글 모두 이미지를 선택하거나 끌어다 놓을 수 있습니다. 선택 즉시 업로드가 시작되며 게시하지 않은 이미지는 20분간 보관합니다.",
+          "새 Android 앱에는 모서리가 둥근 홈 화면 아이콘이 적용되며 키보드가 하단 입력란을 가리는 문제를 수정했습니다. macOS 앱에서 일부 페이지와 동영상 링크가 열리지 않던 문제도 해결했습니다."
+        ],
+        "ar": [
+          "نقرأ بداية الصفحات الكبيرة أولًا. إذا ظهر تحليل جزئي، تحقّق من الاسم والأيقونة وتابع الإنشاء. يمكنك تعديل الإعدادات أثناء انتظار رد الموقع، وستبقى تعديلاتك عند وصول النتائج.",
+          "يظهر تقدّم الرفع فور اختيار ملف HTML. نرفع الملفات الكبيرة على أجزاء بالتوازي ونضغط HTML في المتصفحات الداعمة. عند انقطاع الاتصال، نتحقّق من التقدّم ونعيد إرسال الأجزاء التي لم يتأكد وصولها فقط.",
+          "عند إنشاء تطبيق من رابط، نعيد استخدام الأيقونة التي وجدناها أثناء التحليل. إذا تعثّر الاتصال مؤقتًا، نعيد المحاولة مرة واحدة بمعرّف الطلب نفسه لتفادي إنشاء التطبيق مرتين.",
+          "أصبح العثور على تفاصيل التطبيق وإعدادات النشر أسهل. يجمع مكان واحد تقدّم الإنشاء ونتائج كل منصة وروابط التنزيل. وتبرز صفحة التنزيل طريقة التثبيت المناسبة لجهازك.",
+          "النقر المتكرر بسرعة على زر التنزيل يبدأ تنزيلًا واحدًا فقط. يمكن للمتصفحات الداعمة إعادة استخدام حزمة محفوظة أو استئناف تنزيل انقطع.",
+          "يمكنك إدارة عدة تطبيقات معًا من «تطبيقاتي». الإزالة من الجهاز تمحو السجل المحلي فقط. بعد التحقّق من الملكية يمكنك حذف التطبيق نهائيًا، فتتوقف روابط المشاركة أيضًا. لا يمكن التراجع عن الحذف النهائي.",
+          "أصبح تصفّح المتجر والملفات الشخصية والملاحظات أسهل على الهاتف. تستهلك الأيقونات والصور الشخصية بيانات أقل، وتظهر الأيقونات بالطريقة نفسها في المتجر وصفحات التفاصيل. يمكنك أيضًا استخدام أيقونات بلون واحد.",
+          "يمكنك إضافة الصور إلى الملاحظات والردود باختيارها أو سحبها. يبدأ الرفع فور الاختيار، ونحتفظ بالصور غير المنشورة لمدة 20 دقيقة.",
+          "تستخدم تطبيقات Android الجديدة أيقونات بزوايا مستديرة على الشاشة الرئيسية. أصلحنا مشكلة حجب لوحة المفاتيح لحقول الإدخال السفلية، ومشكلة تعذّر فتح بعض الصفحات وروابط الفيديو في تطبيقات macOS."
+        ],
+        "ru": [
+          "Для больших страниц мы сначала читаем начало. Если анализ частичный, проверьте название и значок и продолжайте создание. Пока сайт отвечает, можно менять настройки. Когда придут результаты, ваши правки сохранятся.",
+          "Ход загрузки виден сразу после выбора HTML-файла. Большие файлы отправляются по частям параллельно. Если браузер поддерживает сжатие, HTML сжимается. После обрыва связи повторно отправляются только части без подтверждения.",
+          "При создании приложения по ссылке повторно используется значок, найденный при анализе. При кратком сбое связи запрос повторяется один раз с тем же идентификатором, чтобы не запускать вторую сборку.",
+          "Сведения о приложении и настройки публикации теперь проще найти. Ход сборки, результаты по платформам и ссылки на скачивание собраны вместе. На странице скачивания выделен подходящий для вашего устройства способ установки.",
+          "Несколько быстрых нажатий запускают одно скачивание. Совместимые браузеры могут использовать пакет из кеша или продолжить прерванное скачивание.",
+          "В разделе «Мои приложения» можно управлять несколькими приложениями сразу. Удаление с устройства очищает только местную историю. После проверки прав владельца можно удалить приложение навсегда. Общие ссылки перестанут работать, отменить удаление нельзя.",
+          "На телефоне удобнее просматривать каталог, профили и отзывы. Значки и аватары расходуют меньше трафика. В каталоге и на страницах приложений значки отображаются одинаково. Можно использовать одноцветные значки.",
+          "Изображения можно выбрать или перетащить в отзыв или ответ. Загрузка начинается сразу. Неопубликованные изображения хранятся 20 минут.",
+          "У новых сборок для Android значки со скруглёнными углами, а клавиатура больше не закрывает нижние поля ввода. В приложениях для macOS исправили открытие некоторых страниц и ссылок на видео."
+        ],
+        "es": [
+          "En las páginas grandes leemos primero el inicio. Si ves un análisis parcial, revisa el nombre y el icono y continúa. Puedes ajustar la configuración mientras esperas al sitio. Tus cambios se conservan cuando llegan los resultados.",
+          "El progreso aparece al elegir el archivo HTML. Los archivos grandes se suben en partes en paralelo y el HTML se comprime en navegadores compatibles. Tras un corte, comprobamos el progreso y reenviamos solo las partes sin confirmar.",
+          "Al crear una app desde una URL, reutilizamos el icono del análisis. Si la conexión falla brevemente, repetimos la solicitud una vez con el mismo identificador para evitar duplicados.",
+          "Es más fácil encontrar los datos de la app y las opciones de publicación. El progreso, los resultados por plataforma y las descargas están juntos. La página de descarga destaca la opción de instalación para tu dispositivo.",
+          "Varios toques rápidos inician una sola descarga. Los navegadores compatibles pueden reutilizar un paquete en caché o reanudar una descarga interrumpida.",
+          "En Mis apps puedes gestionar varias a la vez. Quitar una app del dispositivo solo borra el historial local. Tras verificar la propiedad puedes eliminarla definitivamente. Los enlaces compartidos dejarán de funcionar y no podrás deshacer la eliminación.",
+          "El mercado, los perfiles y los comentarios se leen mejor en el móvil. Los iconos y avatares consumen menos datos. El mercado y las fichas muestran los iconos de forma uniforme y aceptan iconos de un solo color.",
+          "Puedes seleccionar o arrastrar imágenes a los comentarios y las respuestas. La subida empieza al seleccionarlas. Guardamos las imágenes sin publicar durante 20 minutos.",
+          "Las nuevas apps de Android tienen iconos redondeados y el teclado ya no tapa los campos inferiores. En macOS corregimos fallos al abrir algunas páginas y enlaces de vídeo."
+        ],
+        "pt": [
+          "Em páginas grandes, lemos o início primeiro. Se aparecer uma análise parcial, confira o nome e o ícone e prossiga. Você pode ajustar as configurações enquanto o site responde. Suas alterações serão mantidas quando os resultados chegarem.",
+          "O progresso aparece assim que você escolhe o arquivo HTML. Arquivos grandes são enviados em partes simultâneas, e navegadores compatíveis compactam o HTML. Após uma interrupção, conferimos o progresso e reenviamos apenas as partes sem confirmação.",
+          "Ao criar um app por URL, reutilizamos o ícone da análise. Se a conexão falhar por um instante, repetimos a solicitação uma vez com o mesmo identificador para evitar duplicações.",
+          "Os dados do app e as opções de publicação estão mais visíveis. O progresso, os resultados de cada plataforma e os downloads ficam juntos. A página de download destaca a opção de instalação para seu dispositivo.",
+          "Toques rápidos seguidos iniciam um único download. Navegadores compatíveis podem reutilizar um pacote em cache ou retomar um download interrompido.",
+          "Em Meus apps, você pode gerenciar vários apps de uma vez. Remover do dispositivo limpa apenas o histórico local. Após verificar a propriedade, você pode excluir o app permanentemente. Os links compartilhados deixam de funcionar e a exclusão é irreversível.",
+          "Ficou mais fácil consultar o mercado, os perfis e os comentários no celular. Ícones e avatares consomem menos dados. O mercado e as páginas dos apps exibem os ícones de forma consistente e aceitam ícones de uma só cor.",
+          "Você pode selecionar ou arrastar imagens para comentários e respostas. O envio começa ao selecionar as imagens. Guardamos imagens não publicadas por 20 minutos.",
+          "Os novos apps para Android usam ícones arredondados e o teclado já não cobre os campos inferiores. No macOS, corrigimos falhas ao abrir algumas páginas e links de vídeo."
+        ],
+        "fr": [
+          "Pour les grandes pages, nous lisons d’abord le début. Si l’analyse est partielle, vérifiez le nom et l’icône puis continuez. Vous pouvez modifier les réglages pendant que le site répond. Vos changements seront conservés à l’arrivée des résultats.",
+          "La progression s’affiche dès la sélection du fichier HTML. Les gros fichiers sont envoyés en plusieurs parties en parallèle. Les navigateurs compatibles compressent le HTML. Après une coupure, seules les parties non confirmées sont renvoyées.",
+          "Lors de la création à partir d’une URL, nous réutilisons l’icône trouvée pendant l’analyse. En cas de brève coupure, la demande est relancée une fois avec le même identifiant pour éviter les doublons.",
+          "Les informations de l’app et les options de publication sont plus visibles. La progression, les résultats par plateforme et les téléchargements sont regroupés. La page de téléchargement met en avant l’installation adaptée à votre appareil.",
+          "Plusieurs appuis rapides lancent un seul téléchargement. Les navigateurs compatibles peuvent réutiliser un fichier en cache ou reprendre un téléchargement interrompu.",
+          "Dans Mes apps, vous pouvez gérer plusieurs apps à la fois. Le retrait sur cet appareil efface uniquement l’historique local. Après vérification de vos droits, vous pouvez supprimer définitivement l’app. Les liens partagés ne fonctionneront plus et cette suppression est irréversible.",
+          "Le catalogue, les profils et les avis sont plus lisibles sur mobile. Les icônes et avatars consomment moins de données. Les icônes s’affichent de la même façon dans le catalogue et sur les fiches. Les icônes unies sont acceptées.",
+          "Vous pouvez sélectionner ou déposer des images dans les avis et les réponses. L’envoi commence dès la sélection. Les images non publiées sont conservées 20 minutes.",
+          "Les nouvelles apps Android ont des icônes arrondies et le clavier ne masque plus les champs du bas. Sur macOS, nous avons corrigé les problèmes d’ouverture de certaines pages et de liens vidéo."
+        ],
+        "de": [
+          "Bei großen Seiten lesen wir zuerst den Anfang. Bei einer Teilanalyse kannst du nach dem Prüfen von Name und Symbol fortfahren. Einstellungen, die du während der Wartezeit änderst, bleiben erhalten, wenn die Ergebnisse eintreffen.",
+          "Der Fortschritt erscheint direkt nach Auswahl der HTML-Datei. Große Dateien werden in Teilen parallel hochgeladen. Unterstützte Browser komprimieren HTML. Nach einer Unterbrechung prüfen wir den Fortschritt und senden nur unbestätigte Teile erneut.",
+          "Beim Erstellen per URL verwenden wir das Symbol aus der Analyse erneut. Bei einem kurzen Verbindungsfehler wiederholen wir die Anfrage einmal mit derselben Kennung, um doppelte Aufträge zu vermeiden.",
+          "App-Details und Veröffentlichungsoptionen sind leichter zu finden. Fortschritt, Ergebnisse je Plattform und Downloads stehen jetzt zusammen. Die Downloadseite hebt die passende Installation für dein Gerät hervor.",
+          "Mehrfaches schnelles Tippen startet nur einen Download. Unterstützte Browser können ein Paket aus dem Cache verwenden oder einen unterbrochenen Download fortsetzen.",
+          "Unter „Meine Apps“ kannst du mehrere Apps gleichzeitig verwalten. Das Entfernen vom Gerät löscht nur den lokalen Verlauf. Nach Prüfung der Eigentümerschaft kannst du die App endgültig löschen. Damit werden auch geteilte Links ungültig. Das lässt sich nicht rückgängig machen.",
+          "Markt, Profile und Feedback sind auf dem Smartphone übersichtlicher. Symbole und Avatare verbrauchen weniger Daten. Im Markt und auf Detailseiten werden Symbole einheitlich angezeigt. Auch einfarbige Symbole sind möglich.",
+          "Bilder lassen sich für Beiträge und Antworten auswählen oder hineinziehen. Der Upload beginnt sofort. Unveröffentlichte Bilder werden 20 Minuten gespeichert.",
+          "Neue Android-Apps haben abgerundete Symbole auf dem Startbildschirm. Die Tastatur verdeckt die unteren Eingabefelder nicht mehr. In macOS-Apps haben wir Fehler beim Öffnen einiger Seiten und Videolinks behoben."
+        ]
+      }
+    },
+    {
       "id": "2026-12-09-create-page-restored",
       "publishedAt": "2026-12-09T14:00:00Z",
       "title": {
