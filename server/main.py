@@ -37,7 +37,7 @@ from server.build_queue import DistillTaskQueue, QueueFullError, distill_app_id
 from server.rate_limit import IPRateLimiter
 from server import config, cloud_releases
 from server import html_site
-from server import upload_sessions
+from server import transfers, upload_sessions
 from server.thumbnails import thumbnail_response
 from server import pow as pow_gate
 from server.engine.analyzer import SiteAnalyzer
@@ -328,7 +328,7 @@ async def analyze_url(req: AnalyzeRequest, request: Request, defer_icon: bool = 
             duration_ms=result.get("durationMs"),
             host=result.get("host"),
         )
-        return result
+        return transfers.preview(result)
     except Exception as e:
         log_event("analyze_failed", url=str(req.url), error=str(e))
         raise HTTPException(status_code=422, detail=str(e))
@@ -339,7 +339,7 @@ async def analysis_icon(token: str):
     icon = await analyzer.icon_result(token)
     if icon is None:
         raise HTTPException(404, "Icon preview expired")
-    return JSONResponse({"faviconDataUrl": icon}, headers={"Cache-Control": "no-store"})
+    return JSONResponse(transfers.preview({"faviconDataUrl": icon}), headers={"Cache-Control": "no-store"})
 
 
 def _resolve_base_url(request: Request) -> str:
@@ -1135,6 +1135,11 @@ def _require_pow(challenge: str, solution: str) -> None:
 async def distill_app(req: DistillRequest, request: Request):
     if not await distill_rate_limiter.allow(_client_ip(request)):
         raise HTTPException(status_code=429, detail="提交太频繁，请稍后再试。")
+    identity = _quota_identity(request, _device_fingerprint(request))
+    return await transfers.submit_url(req, request, identity, _submit_url_build)
+
+
+async def _submit_url_build(req: DistillRequest, request: Request):
     device_fingerprint = _device_fingerprint(request)
     identity = _quota_identity(request, device_fingerprint)
     _enforce_daily_quota(identity)
@@ -2572,8 +2577,8 @@ async def serve_download_page(app_id: str, request: Request):
     return HTMLResponse(await asyncio.to_thread(distiller.render_download_page, app_dir, recipe))
 
 
-@app.get("/a/{app_id}/download/{platform}")
-async def serve_download(app_id: str, platform: str):
+@app.api_route("/a/{app_id}/download/{platform}", methods=["GET", "HEAD"])
+async def serve_download(app_id: str, platform: str, request: Request):
     """Download a platform-specific app package.
 
     Preference order:
@@ -2609,17 +2614,24 @@ async def serve_download(app_id: str, platform: str):
     filename, media_type = DOWNLOAD_TYPES[download_type]
     filepath = downloads / filename
     cdn_url = (recipe.get("downloads_cdn") or {}).get(filename)
+    def record(version):
+        identity = _device_fingerprint(request) or _client_ip(request)
+        if transfers.first_download(request, identity, app_id, platform, version):
+            history_store.record_visit(app_id, f"download:{platform}")
+
     if cdn_url:
-        history_store.record_visit(app_id, f"download:{platform}")
+        record(cdn_url)
         # 302 keeps the URL hot-swappable if we later re-upload under the same key.
         return RedirectResponse(cdn_url, status_code=302)
 
     if not filepath.exists():
         raise HTTPException(404, "Download not found")
-    history_store.record_visit(app_id, f"download:{platform}")
     name = recipe.get("name") or app_id
     dl_name = f"{name}-{platform}.{filename.split('.', 1)[1]}"
-    return FileResponse(filepath, media_type=media_type, filename=dl_name)
+    response = transfers.package_response(request, filepath, media_type, dl_name)
+    if response.status_code == 200 or response.headers.get("content-range", "").startswith("bytes 0-"):
+        record(response.headers["etag"])
+    return response
 
 
 @app.get("/a/{app_id}/pwa")

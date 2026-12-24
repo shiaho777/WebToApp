@@ -238,7 +238,7 @@ def _homepage_ui_assets() -> tuple[str, ...]:
 
 
 class Distiller:
-    DOWNLOAD_PAGE_VERSION = "v22-install"
+    DOWNLOAD_PAGE_VERSION = "v23-download"
 
     @classmethod
     def download_page_marker(cls, assets: Optional[tuple[str, ...]] = None) -> str:
@@ -1295,6 +1295,17 @@ class Distiller:
     ic.addEventListener("error",function(){{ ic.remove(); }});
     if(ic.complete && !ic.naturalWidth) ic.remove();
   }}
+  document.querySelectorAll("a.plat-dl").forEach(function(link){{
+    link.addEventListener("click",function(event){{
+      if(event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if(link.hasAttribute("aria-busy")){{
+        event.preventDefault();
+        return;
+      }}
+      link.setAttribute("aria-busy","true");
+      setTimeout(function(){{ link.removeAttribute("aria-busy"); }},3000);
+    }});
+  }});
   recommendDevice();
   apply();
 }})();"""

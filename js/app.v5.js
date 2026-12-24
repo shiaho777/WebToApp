@@ -233,6 +233,7 @@
   // [] = user cleared, [...] = replacement data URLs (max 3).
   let aboutImageDataUrls = null;
   let detectedIconDataUrl = '';
+  let siteIconPreview = null;
   let restoreIconDataUrl = '';
   let restoreIconLabel = '';
   let restoreIconFileName = '';
@@ -1754,6 +1755,41 @@
     note.classList.remove('hidden');
   }
 
+  async function submitUrlBuild(payload) {
+    const headers = apiHeaders();
+    if (window.crypto?.randomUUID) headers['Idempotency-Key'] = window.crypto.randomUUID();
+    const options = payload.options;
+    const icon = options['custom-icon-data-url'];
+    if (icon && icon === siteIconPreview?.dataUrl) {
+      options['analysis-icon-ref'] = siteIconPreview.iconRef;
+      delete options['custom-icon-data-url'];
+    }
+    let retried = false;
+    while (true) {
+      let response;
+      try {
+        response = await postBuild('/api/distill', {
+          method: 'POST', headers, body: JSON.stringify(payload),
+        });
+      } catch (error) {
+        if (retried || !headers['Idempotency-Key']) throw error;
+      }
+      if (response?.status === 409 && options['analysis-icon-ref']) {
+        const detail = await response.clone().json().catch(() => null);
+        if (detail?.detail?.code === 'icon.expired') {
+          delete options['analysis-icon-ref'];
+          options['custom-icon-data-url'] = icon;
+          continue;
+        }
+      }
+      if (response && (retried || !headers['Idempotency-Key'] || ![408, 502, 503, 504].includes(response.status))) {
+        return response;
+      }
+      retried = true;
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+  }
+
   async function runBuildRequest() {
     const options = {};
     const versionName = sanitizeAndroidVersionName(androidVersionNameInput.value);
@@ -1812,17 +1848,14 @@
         body: form,
       });
     } else {
-      submitRes = await postBuild('/api/distill', {
-        method: 'POST',
-        headers: apiHeaders(),
-        body: JSON.stringify(Object.assign({
-          url: formUrl,
-          name: formName,
-          color: formColor,
-          options,
-          ...buildDefaults,
-          ...updateCredentials,
-        }, powFields)),
+      submitRes = await submitUrlBuild({
+        url: formUrl,
+        name: formName,
+        color: formColor,
+        options,
+        ...buildDefaults,
+        ...updateCredentials,
+        ...powFields,
       });
     }
     if (!submitRes.ok) {
@@ -2783,7 +2816,8 @@
     }
   }
 
-  function applySiteIcon(dataUrl) {
+  function applySiteIcon(dataUrl, iconRef) {
+    siteIconPreview = iconRef && dataUrl ? { dataUrl, iconRef } : null;
     detectedIconDataUrl = dataUrl || '';
     if (detectedIconDataUrl) {
       setRestoreIconState(detectedIconDataUrl, {
@@ -2811,17 +2845,18 @@
       syncInputValue(appColorInput, color);
       colorHex.textContent = color.toUpperCase();
     }
-    applySiteIcon(data.faviconDataUrl);
+    applySiteIcon(data.faviconDataUrl, data.iconRef);
   }
 
   async function loadAnalysisIcon(token, sequence) {
-    let icon = '';
+    let preview;
     try {
       const res = await fetch('/api/analyze/icon/' + encodeURIComponent(token), { cache: 'no-store' });
-      if (res.ok) icon = (await res.json()).faviconDataUrl || '';
+      if (res.ok) preview = await res.json();
     } catch {}
     if (sequence !== analysisSequence || buildInFlight || creationDone) return;
-    if (icon) applySiteIcon(icon);
+    const icon = preview?.faviconDataUrl;
+    if (icon) applySiteIcon(icon, preview.iconRef);
     const label = analysisBody.querySelector('[data-icon-status]');
     if (label) {
       label.className = icon ? 'value good' : 'value info';
