@@ -904,7 +904,10 @@ class ChunkedHtmlUploadTests(unittest.TestCase):
     def test_large_files_chunk_and_small_files_do_not(self):
         self.assertIn("const HTML_CHUNK_BYTES = 128 * 1024;", self.js)
         self.assertIn("const HTML_CHUNK_THRESHOLD = 256 * 1024;", self.js)
-        self.assertIn("if (!file || file.size <= HTML_CHUNK_THRESHOLD) return '';", self.js)
+        self.assertIn("gzip ? 64 * 1024 : HTML_CHUNK_THRESHOLD", self.js)
+        self.assertIn("gzip && start.gzip_chunks === true", self.js)
+        self.assertIn("session.pendingSizes.add(rawBytes)", self.js)
+        self.assertIn("ack.received !== received + rawBytes", self.js)
         self.assertIn("await htmlRequest(`/api/upload/html/${uploadId}/${index}`", self.js)
 
     def test_analysis_and_build_share_one_upload(self):
@@ -931,6 +934,16 @@ class ChunkedHtmlUploadTests(unittest.TestCase):
         self.assertNotIn("setTimeout(() => xhr.abort(), 20000)", self.js)
         self.assertIn("session.received = ack.received", self.js)
         self.assertIn("htmlUploadRetry.addEventListener('click'", self.js)
+
+    def test_parallel_retries_only_resend_missing_parts(self):
+        parallel = self.js.split("async function uploadParallelParts")[1].split("async function prepareHtmlUpload")[0]
+        self.assertIn("indices.filter(i => !confirmed.has(i))", parallel)
+        self.assertIn("if (confirmed.size < total) await sync(", parallel)
+        self.assertIn("alternate && attempt === 1", parallel)
+        self.assertNotIn("Promise.any", parallel)
+        self.assertIn("ack.received === file.size && ack.next_index === total", parallel)
+        self.assertIn("if (!error.transient || timeout === 15000) throw error", parallel)
+        self.assertNotIn("confirmed.clear()", parallel)
 
     def test_expired_sessions_are_forgotten(self):
         self.assertIn(
@@ -1419,7 +1432,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261213-build1", self.html)
-        self.assertIn("js/app.v5.js?v=20261224-transfer1", self.html)
+        self.assertIn("js/app.v5.js?v=20261224-direct1", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

@@ -12,6 +12,7 @@ class HtmlUploadStartRequest(BaseModel):
 
     filename: str = ""
     size: int = 0
+    part_bytes: int = Field(default=0, ge=0, le=1024 * 1024)
 
 
 class DistillRequest(BaseModel):

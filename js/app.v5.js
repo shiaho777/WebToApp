@@ -2203,6 +2203,7 @@
 
   function stopHtmlRequest() {
     activeHtmlRequest?.abort();
+    htmlUploadSession?.controller?.abort();
     htmlDropzone.removeAttribute('aria-busy');
     htmlUploadProgress.classList.add('hidden');
   }
@@ -2263,20 +2264,199 @@
     });
   }
 
+  async function gzipHtmlBlob(raw) {
+    const stream = raw.stream().pipeThrough(new CompressionStream('gzip'));
+    const packed = await new Response(stream).blob();
+    return packed.slice(0, packed.size, 'application/gzip');
+  }
+
+  async function parallelPartSize(file, gzip) {
+    if (file.size <= HTML_CHUNK_THRESHOLD) return 0;
+    let wireSize = file.size;
+    if (gzip && file.size <= 1024 * 1024) {
+      try {
+        wireSize = (await gzipHtmlBlob(file)).size;
+      } catch {}
+    }
+    if (wireSize <= 32 * 1024) return 0;
+    const count = Math.min(96, Math.ceil(file.size / 16384), Math.ceil(wireSize / 5500));
+    const width = Math.max(16384, Math.ceil(file.size / count));
+    return width <= 1024 * 1024 ? width : 0;
+  }
+
+  async function htmlUploadChunk(session) {
+    const { file, received, chunkBytes, maxBytes } = session;
+    const slice = bytes => file.slice(received, received + bytes);
+    if (session.gzip) {
+      try {
+        let size = Math.min(maxBytes, Math.ceil(chunkBytes * session.expansion));
+        for (let pass = 0; pass < 2; pass++) {
+          const raw = slice(size);
+          const packed = await gzipHtmlBlob(raw);
+          session.expansion = Math.max(1, raw.size / packed.size);
+          if (packed.size >= raw.size * 0.95) break;
+          if (packed.size <= chunkBytes) {
+            return { blob: packed, rawBytes: raw.size };
+          }
+          size = Math.floor(chunkBytes * session.expansion * 0.95);
+        }
+      } catch {
+        session.gzip = false;
+      }
+    }
+    const blob = slice(chunkBytes);
+    return { blob, rawBytes: blob.size };
+  }
+
+  function htmlUploadOrigin(start) {
+    if (!start.write_token || !start.upload_origin || location.protocol !== 'https:') return '';
+    try {
+      const url = new URL(start.upload_origin);
+      if (url.protocol === 'https:' && url.origin === start.upload_origin && url.origin !== location.origin) {
+        return url.origin;
+      }
+    } catch {}
+    return '';
+  }
+
+  async function sendHtmlPart(session, index, blob, origin, signal) {
+    const path = `/api/upload/html/${session.uploadId}/${index}`;
+    const headers = origin ? { 'X-Upload-Token': session.writeToken } : apiUploadHeaders();
+    const response = await fetch(origin + path, {
+      method: 'PUT', body: blob, headers, signal, redirect: 'error',
+      credentials: origin ? 'omit' : 'same-origin', referrerPolicy: 'no-referrer',
+    });
+    const ack = await response.json().catch(() => null);
+    if (response.ok && ack?.index === index && ack.size === session.file.size) return ack;
+    const detail = ack?.detail;
+    if (!origin && (detail || response.status === 429) && response.status < 500) {
+      if (detail?.code === 'upload.expired' && session === htmlUploadSession) htmlUploadSession = null;
+      const failure = htmlUploadFailure(detail, response.status);
+      throw Object.assign(new Error(failure.message), { htmlUploadFailure: { ...failure, retry: true } });
+    }
+    throw new Error(t('err.network'));
+  }
+
+  async function uploadParallelParts(session, checkActive) {
+    const { file, partBytes, confirmed } = session;
+    const controller = new AbortController();
+    session.controller = controller;
+    const { signal } = controller;
+    const alternate = location.origin === 'https://shiaho.sbs' && !!session.writeToken;
+    const total = Math.ceil(file.size / partBytes);
+    const indices = Array.from({ length: total }, (_, i) => i);
+    const concurrency = partBytes <= 32768 ? 12 : 5;
+    function report(attempt) {
+      session.received = 0;
+      for (const i of confirmed) session.received += Math.min(partBytes, file.size - i * partBytes);
+      setHtmlUploadProgress(Math.min(99, Math.floor(session.received * 100 / file.size)),
+        attempt ? 'upload.retrying' : 'mode.htmlUploading', attempt);
+    }
+    async function sync(attempt) {
+      let state;
+      for (const timeout of [4000, 8000, 15000]) {
+        checkActive();
+        if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+        try {
+          state = await htmlRequest(`/api/upload/html/${session.uploadId}`, null, { method: 'GET', timeout });
+          break;
+        } catch (error) {
+          if (!error.transient || timeout === 15000) throw error;
+          await sleep(300);
+        }
+      }
+      checkActive();
+      if (state.size !== file.size || !Array.isArray(state.parts)
+          || state.parts.some(i => !Number.isInteger(i) || i < 0 || i >= total)) throw new Error(t('err.network'));
+      for (const i of state.parts) confirmed.add(i);
+      report(attempt);
+    }
+    async function send(index, attempt, probe = false) {
+      const raw = file.slice(index * partBytes, (index + 1) * partBytes);
+      const packed = session.gzip ? await gzipHtmlBlob(raw).catch(() => null) : null;
+      const blob = packed && packed.size < raw.size * 0.95 ? packed : raw;
+      checkActive();
+      if (signal.aborted) return;
+      const part = new AbortController();
+      const cancel = () => part.abort();
+      signal.addEventListener('abort', cancel, { once: true });
+      const direct = attempt === 0 && session.directOrigin;
+      const useBackup = alternate && attempt === 1 && !session.directFailed && blob.size <= 32768;
+      const origin = direct || (useBackup ? 'https://api.shiaho.sbs' : '');
+      const normalTimeout = blob.size <= 8192 ? [9000, 15000, 30000][attempt] : 90000;
+      const directTimeout = (probe ? 1200 : 3000) + Math.ceil(blob.size / 128) * 10;
+      const timeout = setTimeout(cancel, direct ? Math.min(normalTimeout, directTimeout) : normalTimeout);
+      let ack;
+      try {
+        ack = await sendHtmlPart(session, index, blob, origin, part.signal);
+      } catch (error) {
+        if (signal.aborted) return;
+        if (error.htmlUploadFailure) throw error;
+        if (direct) {
+          session.directOrigin = '';
+          session.directFailed = true;
+        }
+        return;
+      } finally {
+        clearTimeout(timeout);
+        signal.removeEventListener('abort', cancel);
+      }
+      checkActive();
+      if (signal.aborted) return;
+      if (ack.received === file.size && ack.next_index === total) {
+        for (const i of indices) confirmed.add(i);
+        controller.abort();
+      } else {
+        confirmed.add(index);
+      }
+      report(attempt);
+    }
+    try {
+      if (session.syncParts) await sync(0);
+      session.syncParts = true;
+      if (session.directOrigin && !confirmed.size) await send(0, 0, true);
+      for (let attempt = 0; attempt <= 2 && confirmed.size < total; attempt++) {
+        const pending = indices.filter(i => !confirmed.has(i));
+        const workers = Math.min(pending.length, attempt ? 4 : concurrency);
+        let cursor = 0;
+        await Promise.all(Array.from({ length: workers }, async () => {
+          while (!signal.aborted && cursor < pending.length) await send(pending[cursor++], attempt);
+        }));
+        checkActive();
+        if (signal.aborted && confirmed.size !== total) throw new DOMException('Cancelled', 'AbortError');
+        if (confirmed.size < total) await sync(Math.min(2, attempt + 1));
+      }
+      if (session.received !== file.size) throw new Error(t('err.network'));
+    } finally {
+      controller.abort();
+      if (session.controller === controller) session.controller = null;
+    }
+  }
+
   async function prepareHtmlUpload(file) {
     if (htmlUploadSession && htmlUploadSession.file !== file) discardHtmlUpload();
-    if (!file || file.size <= HTML_CHUNK_THRESHOLD) return '';
+    if (!file) return '';
+    const gzip = /\.html?$/i.test(file.name) && typeof CompressionStream === 'function';
+    if (file.size <= (gzip ? 64 * 1024 : HTML_CHUNK_THRESHOLD)) return '';
     const sequence = analysisSequence;
     if (!htmlUploadSession) {
-      const start = await htmlRequest('/api/upload/html', { filename: file.name, size: file.size }, {
+      const partBytes = await parallelPartSize(file, gzip);
+      if (sequence !== analysisSequence) throw new DOMException('Cancelled', 'AbortError');
+      const start = await htmlRequest('/api/upload/html', { filename: file.name, size: file.size, part_bytes: partBytes }, {
         json: true, timeout: 20000,
       });
       if (sequence !== analysisSequence) throw new DOMException('Cancelled', 'AbortError');
       if (!start.upload_id) throw new Error(t('err.network'));
       const maxBytes = Math.min(Number(start.chunk_max_bytes) || HTML_CHUNK_BYTES, 1024 * 1024);
+      const canCompress = gzip && start.gzip_chunks === true;
+      const chunkBytes = Math.min(maxBytes, canCompress ? 64 * 1024 : HTML_CHUNK_BYTES);
       htmlUploadSession = {
         file, uploadId: start.upload_id, received: 0, index: 0, maxBytes,
-        chunkBytes: Math.min(maxBytes, HTML_CHUNK_BYTES), pendingSizes: new Set(),
+        gzip: canCompress, expansion: maxBytes / chunkBytes,
+        partBytes: start.part_bytes === partBytes ? partBytes : 0,
+        confirmed: new Set(), writeToken: start.write_token,
+        directOrigin: htmlUploadOrigin(start), directFailed: false,
+        chunkBytes, pendingSizes: new Set(),
       };
     }
     const session = htmlUploadSession;
@@ -2284,6 +2464,10 @@
     const checkActive = () => {
       if (sequence !== analysisSequence || session !== htmlUploadSession) throw new DOMException('Cancelled', 'AbortError');
     };
+    if (session.partBytes && session.received < file.size) {
+      await uploadParallelParts(session, checkActive);
+      return session.uploadId;
+    }
     const shrink = () => Math.min(session.maxBytes, Math.max(32 * 1024, Math.floor(session.chunkBytes / 2)));
     while (session.received < file.size) {
       const { uploadId, index, received } = session;
@@ -2303,17 +2487,18 @@
             if (status.next_index !== index || status.received !== received) throw new Error(t('err.network'));
             session.chunkBytes = shrink();
           }
-          const blob = file.slice(received, received + session.chunkBytes);
-          const progress = ratio => setHtmlUploadProgress(percent(received + ratio * blob.size),
+          const { blob, rawBytes } = await htmlUploadChunk(session);
+          checkActive();
+          const progress = ratio => setHtmlUploadProgress(percent(received + ratio * rawBytes),
             attempt ? 'upload.retrying' : 'mode.htmlUploading', attempt);
           progress(0);
-          session.pendingSizes.add(blob.size);
+          session.pendingSizes.add(rawBytes);
           const started = performance.now();
           const ack = await htmlRequest(`/api/upload/html/${uploadId}/${index}`, blob, {
             method: 'PUT', timeout: 90000, onProgress: progress,
           });
           checkActive();
-          if (ack.received !== received + blob.size || ack.next_index !== index + 1) {
+          if (ack.received !== received + rawBytes || ack.next_index !== index + 1) {
             throw new Error(t('err.network'));
           }
           session.received = ack.received;

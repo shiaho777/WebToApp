@@ -1284,6 +1284,7 @@ async def start_html_upload(request: Request, body: HtmlUploadStartRequest):
             headers={"Retry-After": "600"},
         )
     identity = _quota_identity(request, _device_fingerprint(request))
+    write_token = secrets.token_hex(24) if body.part_bytes else ""
     try:
         upload_id = await asyncio.to_thread(
             upload_sessions.create,
@@ -1292,13 +1293,21 @@ async def start_html_upload(request: Request, body: HtmlUploadStartRequest):
             int(body.size or 0),
             identity,
             config.html_upload_max_bytes(),
+            part_bytes=body.part_bytes,
+            write_token=write_token,
         )
     except upload_sessions.UploadSessionError as exc:
         detail = {"code": exc.code, "message": exc.message}
         if exc.code == "htmlUpload.tooLarge":
             detail["limit"] = config.html_upload_max_bytes()
         raise HTTPException(status_code=exc.status, detail=detail) from exc
-    return {"upload_id": upload_id, "chunk_max_bytes": upload_sessions.CHUNK_MAX_BYTES}
+    result = {"upload_id": upload_id, "chunk_max_bytes": upload_sessions.CHUNK_MAX_BYTES, "gzip_chunks": True}
+    if body.part_bytes:
+        result.update(part_bytes=body.part_bytes, write_token=write_token)
+        origin = config.html_upload_origin()
+        if origin:
+            result["upload_origin"] = origin
+    return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/upload/html/{upload_id}")
@@ -1342,7 +1351,9 @@ async def upload_html_chunk(upload_id: str, index: int, request: Request):
         pieces.append(piece)
     try:
         return await asyncio.to_thread(
-            upload_sessions.append_chunk, _upload_sessions_root(), upload_id, identity, index, b"".join(pieces)
+            upload_sessions.append_chunk, _upload_sessions_root(), upload_id, identity, index, b"".join(pieces),
+            compressed=request.headers.get("content-type", "").split(";", 1)[0].strip().lower() == "application/gzip",
+            write_token=request.headers.get("x-upload-token", ""),
         )
     except upload_sessions.UploadSessionError as exc:
         raise HTTPException(
