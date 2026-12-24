@@ -1304,6 +1304,9 @@ async def start_html_upload(request: Request, body: HtmlUploadStartRequest):
     result = {"upload_id": upload_id, "chunk_max_bytes": upload_sessions.CHUNK_MAX_BYTES, "gzip_chunks": True}
     if body.part_bytes:
         result.update(part_bytes=body.part_bytes, write_token=write_token)
+        origin = config.html_upload_origin()
+        if origin:
+            result["upload_origin"] = origin
     return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 

@@ -15,8 +15,10 @@ For iOS "免签" (signed .mobileconfig) support, set the following env vars
 """
 
 import os
+import re
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlsplit
 
 _ROOT = Path(__file__).parent.parent
 _DEFAULT_CERT_DIR = _ROOT / "certs"
@@ -204,6 +206,19 @@ def metrics_token() -> str:
 # Uploaded HTML content (.html single file or .zip site bundle) is hosted by
 # this server under generated/<app_id>/site/ and served via /a/{id}/site/.
 # These caps bound disk usage and the zip-decompression attack surface.
+
+def html_upload_origin() -> Optional[str]:
+    value = os.getenv("HTML_UPLOAD_ORIGIN", "").strip()
+    if not re.fullmatch(r"https://[a-zA-Z0-9.-]+(?::[0-9]{1,5})?/?", value):
+        return None
+    try:
+        parsed = urlsplit(value)
+        if not parsed.hostname or parsed.port == 0:
+            return None
+    except ValueError:
+        return None
+    return value.rstrip("/")
+
 
 def html_upload_max_bytes() -> int:
     """Maximum accepted request body for an HTML upload (compressed zip size
