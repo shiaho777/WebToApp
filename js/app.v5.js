@@ -2308,18 +2308,28 @@
     return { blob, rawBytes: blob.size };
   }
 
-  async function sendHtmlPart(session, index, blob, alternate, signal) {
+  function htmlUploadOrigin(start) {
+    if (!start.write_token || !start.upload_origin || location.protocol !== 'https:') return '';
+    try {
+      const url = new URL(start.upload_origin);
+      if (url.protocol === 'https:' && url.origin === start.upload_origin && url.origin !== location.origin) {
+        return url.origin;
+      }
+    } catch {}
+    return '';
+  }
+
+  async function sendHtmlPart(session, index, blob, origin, signal) {
     const path = `/api/upload/html/${session.uploadId}/${index}`;
-    const url = alternate ? 'https://api.shiaho.sbs' + path : path;
-    const headers = alternate ? { 'X-Upload-Token': session.writeToken } : apiUploadHeaders();
-    const response = await fetch(url, {
+    const headers = origin ? { 'X-Upload-Token': session.writeToken } : apiUploadHeaders();
+    const response = await fetch(origin + path, {
       method: 'PUT', body: blob, headers, signal, redirect: 'error',
-      credentials: alternate ? 'omit' : 'same-origin',
+      credentials: origin ? 'omit' : 'same-origin', referrerPolicy: 'no-referrer',
     });
     const ack = await response.json().catch(() => null);
     if (response.ok && ack?.index === index && ack.size === session.file.size) return ack;
     const detail = ack?.detail;
-    if (!alternate && (detail || response.status === 429) && response.status < 500) {
+    if (!origin && (detail || response.status === 429) && response.status < 500) {
       if (detail?.code === 'upload.expired' && session === htmlUploadSession) htmlUploadSession = null;
       const failure = htmlUploadFailure(detail, response.status);
       throw Object.assign(new Error(failure.message), { htmlUploadFailure: { ...failure, retry: true } });
@@ -2361,7 +2371,7 @@
       for (const i of state.parts) confirmed.add(i);
       report(attempt);
     }
-    async function send(index, attempt) {
+    async function send(index, attempt, probe = false) {
       const raw = file.slice(index * partBytes, (index + 1) * partBytes);
       const packed = session.gzip ? await gzipHtmlBlob(raw).catch(() => null) : null;
       const blob = packed && packed.size < raw.size * 0.95 ? packed : raw;
@@ -2370,14 +2380,22 @@
       const part = new AbortController();
       const cancel = () => part.abort();
       signal.addEventListener('abort', cancel, { once: true });
-      const useBackup = alternate && attempt === 1 && blob.size <= 32768;
-      const timeout = setTimeout(cancel, blob.size <= 8192 ? [9000, 15000, 30000][attempt] : 90000);
+      const direct = attempt === 0 && session.directOrigin;
+      const useBackup = alternate && attempt === 1 && !session.directFailed && blob.size <= 32768;
+      const origin = direct || (useBackup ? 'https://api.shiaho.sbs' : '');
+      const normalTimeout = blob.size <= 8192 ? [9000, 15000, 30000][attempt] : 90000;
+      const directTimeout = (probe ? 1200 : 3000) + Math.ceil(blob.size / 128) * 10;
+      const timeout = setTimeout(cancel, direct ? Math.min(normalTimeout, directTimeout) : normalTimeout);
       let ack;
       try {
-        ack = await sendHtmlPart(session, index, blob, useBackup, part.signal);
+        ack = await sendHtmlPart(session, index, blob, origin, part.signal);
       } catch (error) {
         if (signal.aborted) return;
         if (error.htmlUploadFailure) throw error;
+        if (direct) {
+          session.directOrigin = '';
+          session.directFailed = true;
+        }
         return;
       } finally {
         clearTimeout(timeout);
@@ -2396,6 +2414,7 @@
     try {
       if (session.syncParts) await sync(0);
       session.syncParts = true;
+      if (session.directOrigin && !confirmed.size) await send(0, 0, true);
       for (let attempt = 0; attempt <= 2 && confirmed.size < total; attempt++) {
         const pending = indices.filter(i => !confirmed.has(i));
         const workers = Math.min(pending.length, attempt ? 4 : concurrency);
@@ -2436,6 +2455,7 @@
         gzip: canCompress, expansion: maxBytes / chunkBytes,
         partBytes: start.part_bytes === partBytes ? partBytes : 0,
         confirmed: new Set(), writeToken: start.write_token,
+        directOrigin: htmlUploadOrigin(start), directFailed: false,
         chunkBytes, pendingSizes: new Set(),
       };
     }

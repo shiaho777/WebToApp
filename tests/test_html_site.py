@@ -672,6 +672,25 @@ class ChunkedUploadEndpointTests(unittest.TestCase):
             self.assertEqual(put.status_code, 200, put.text)
         return upload_id
 
+    def test_direct_origin_only_for_negotiated_https_part_uploads(self):
+        for value, expected, width in [
+            ("", None, 16384),
+            ("http://upload.example", None, 16384),
+            ("https://upload.example/path", None, 16384),
+            ("https://token@upload.example", None, 16384),
+            ("https://upload.example:65536", None, 16384),
+            ("https://upload.example:8443/", None, 0),
+            ("https://upload.example:8443/", "https://upload.example:8443", 16384),
+        ]:
+            with self.subTest(value=value, width=width), patch.dict(os.environ, {"HTML_UPLOAD_ORIGIN": value}):
+                start = self.client.post("/api/upload/html", json={
+                    "filename": "test.html", "size": 32768, "part_bytes": width,
+                })
+                self.assertEqual(start.status_code, 200)
+                self.assertEqual(start.headers["cache-control"], "no-store")
+                self.assertEqual(start.json().get("upload_origin"), expected)
+                self.client.delete("/api/upload/html/" + start.json()["upload_id"])
+
     def test_parallel_parts_allow_reordering_and_scoped_write_replay(self):
         owner = {"webtoapp_device_fingerprint": "test-owner"}
         other = {"webtoapp_device_fingerprint": "test-other"}
