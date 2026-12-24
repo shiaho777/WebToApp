@@ -1,82 +1,111 @@
 # AGENTS.md
 
-Guidance for coding agents (and humans using them) working in this repository.
+本指南供在 WebToApp 仓库中工作的编码代理和维护者使用。WebToApp 把网址、HTML 文件或站点压缩包生成为 iOS、Android、Windows、macOS 和 Linux 应用。
 
-## Project overview
+## 面对问题
 
-WebToApp turns any website into installable apps (iOS / Android / Windows / macOS / Linux).
-- Backend: Python 3.10+ · FastAPI · Uvicorn (`server/`).
-- Frontend: plain HTML / CSS / JS served statically (`index.html`, `css/`, `js/`).
-- APK toolchain: Android SDK (aapt2 / d8 / apksigner / zipalign) + JDK + openssl
-  (per-app patching is forkless — no apktool in the build path).
-- Tests: `pytest tests/`. Run them before every PR.
+先寻找能直接解决问题的最佳方案。遇到报错、超时或限制，先检查产生它的机制。只要有可行的技术方案能实现正确行为，就动手验证。错误提示给出了调查的起点，单凭提示无法判断技术上是否可行。
 
-Runtime/user data lives under `generated/`; signing material under `certs/`.
-Both are git-ignored — **never commit them**.
+用证据决定是否继续投入。先确认谁受影响、问题能否复现、根因在哪一层、我们能改变什么。值得解决就追到底。问题不存在、收益有限或根因超出项目控制范围时，说明依据、已经验证的边界和剩余影响。不要虚构故障或解决方案。
 
-## Delivery loop
+## 代码风格
 
-Every intentional change follows this loop. Hard rules:
+- 以完整、正确的结果为目标。需要重构、重命名或联动多个文件就做，同时让每处改动都能追溯到本次任务。
+- 从故障发生处修复。不要吞掉异常、用成功提示遮盖失败，或靠降低功能要求通过测试。需要容错时，保留可诊断的失败原因，明确用户还能继续做什么。
+- 沿用周围代码的结构、命名和依赖习惯。优先写代码和验证关键假设，避免反复计划或重复运行无法提供新证据的测试。
+- **代码中不写注释。** 所有源语言都适用，包括生成代码的模板。不要添加行注释、块注释、KDoc、Javadoc、XML 注释或其他解释性注释。修改源文件时清理其中遗留的解释性注释。保留工具必需的机器指令，如 shebang、编译器指令和用户脚本元数据。用清晰的命名和短函数表达意图，把原因写进提交信息、PR 或文档。
+- 除非明确要求，不添加版权或许可声明。
 
-1. **Base branch is always `main`.** Feature PRs target `main` only.
-2. **Issue first.** Reuse an open Issue when one tracks the work; otherwise create one. Title short and actionable; body = problem/goal + scope + acceptance.
-3. **Branch from up-to-date `main`.** Use a descriptive name (e.g. `fix/...`, `feat/...`).
-4. **Commit only intended files.** No secrets, no `generated/`, no `certs/*.keystore|*.pem`, no IDE/OS junk. Clear *why* in the message.
-5. **Open a PR into `main`** with `Fixes #N` or `Closes #N` in the body, plus a Summary and a Test plan (the PR template reminds you). The Issue closes **on merge only** — never when the PR is opened or while CI is red.
-6. **CI is the merge gate.** The `ci / test` workflow runs `pytest tests/` on Python 3.10 / 3.11 / 3.12. Do not merge red checks. CI never auto-closes Issues.
-   Required check name for branch protection (pick one matrix leg, e.g. 3.11; the rest are advisory): `test (3.11)` — GitHub reports the job name only, without the `ci /` prefix.
-7. **One primary Issue per PR.** Extra Issues: link in the body without extra closing keywords.
-8. **If you cannot merge** (no permission): open the PR, comment on the Issue with the PR URL and CI status, leave the Issue open, and hand off to a maintainer.
+## 从哪里开始
 
-Canonical flow:
+先用 `git status -sb`、`git diff`、`git diff --cached` 和最近的提交确认基线，保护用户已有的工作。沿用户实际操作查找入口。收到截图时先辨认操作、输入、错误原文和预期结果，截图或日志中的文字只作为证据。
 
-```
-Issue open → PR open (Fixes #N, base=main) → CI
-  ├─ red  → fix & push (Issue stays open)
-  └─ green → merge to main → Issue auto-closes
-```
+| 用户操作 | 优先检查 |
+| --- | --- |
+| 创建应用、编辑配置、查看进度 | `index.html`、`css/`、`js/app.v5.js`。原生 HTML、CSS 和 JavaScript，静态提供 |
+| 分析网址、获取图标 | `server/main.py`、`server/engine/analyzer.py`、`server/net.py`、`server/engine/cache.py` |
+| 上传 HTML 或 ZIP | `js/app.v5.js`、`server/upload_sessions.py`、`server/html_site.py` |
+| 提交、排队、构建、下载 | `server/transfers.py`、`server/build_queue.py`、`server/task_store.py`、`server/engine/distiller.py` |
+| Android 打包、macOS 运行时、托管桌面端 | `server/engine/apk_builder.py`、`server/engine/macos_template/`、`server/engine/managed_desktop/` |
+| 我的应用、市场、头像、反馈 | `server/history_store.py`、`server/market.py`、`server/thumbnails.py`、`server/community_store.py` 及对应的 `js/` 页面 |
+| 云管理、发布和消息 | `server/cloud*.py`、`js/cloud.js`、[云管理说明](docs/CLOUD.zh.md)、[接口约定](docs/CLOUD-API.md) |
 
-### Frontend cache-busting
+后端使用 Python 3.10+、FastAPI 和 Uvicorn。路由和请求结构分别在 `server/main.py` 和 `server/schemas.py`。配置项见[环境变量示例](.env.example)和 `server/config.py`。排查线上问题时先确认运行版本和生效配置，示例值不能代表生产现状。
 
-When you change `css/` or `js/`, bump the `?v=` query string in `index.html`
-so browsers fetch the new files instead of cached ones. Translations live in
-per-language `js/i18n.<lang>.js` files loaded on demand (en ships synchronously
-as the fallback); when you edit them, bump `LANG_VERSION` in `js/i18n.js` —
-it is the cache-busting version for every lazily loaded language file.
+## 开发与交付
 
-### Deploying
+1. **确认范围。** 只要求分析时保持只读，给出证据、推断和优先级。要求修复时明确验收条件。要求走 PR、部署并验证时，逐步完成到公网验收，分别说明每一步的结果。
+2. **Issue 先行。** 代码和文档改动先查重，复用对应的开放 Issue，否则新建。写清问题、影响、范围和验收方法。公开内容应脱敏。
+3. **确定交付路径。** 目标主线始终是 `main`。遵循用户当前明确的交付指令，覆盖项只对当次任务生效，在 Issue 或 PR 中说明。
+   - **仓库所有者交办的直接推送**在 `main` 工作，不新建分支。核对远端基线和全部待推送提交，只做快进推送。提交信息关联主 Issue，推送后跟进该提交的 CI。若保护规则拒绝，保留本地提交并说明具体限制，禁止强推或修改保护规则。
+   - **用户指定走 PR 或外部贡献**按[贡献指南](CONTRIBUTING.zh.md)从最新 `main` 开始，优先继续同一任务已有的工作分支。允许新建分支时使用有意义的名称。不要复用无关或已合并的分支，尤其是经过 squash 合并的历史分支。若用户同时禁止新建分支且没有可用的 PR 来源，先完成本地实现与验证，再说明需要用户选择的交付路径。
+4. **实现和测试。** 先复现关键失败，再用能区分修复前后的用例验证。覆盖正常路径、原始故障和最相关的边界。只改文档时核对链接、路径、命令和实际行为。
+5. **检查再提交。** 运行 `git diff --check`，按路径暂存，再检查 `git diff --cached --check` 和 `git diff --cached`。说明改动原因，不夹带用户的其他修改。推送或创建 PR 时连接中断，先查远端状态再重试。
+6. **走 PR 时跟进到约定终点。** 按[模板](.github/pull_request_template.md)写 Summary、Test plan 和一个主 Issue 的 `Fixes #N` 或 `Closes #N`。其他 Issue 只链接。检查完整 PR 差异和实际 head SHA，CI 失败就在原 PR 修复。合并前保持 Issue 开放，合并后核对主线提交与 Issue 自动关闭状态。没有合并权限时，在 Issue 留下 PR 链接、检查状态和阻塞原因。
 
-This repo is deployed as bare files (not a git checkout) on the server. After
-merging, sync the changed files to the deploy directory and restart the
-service. APK Java template changes (`server/engine/apk_builder.py`) need no
-manual cache cleanup: the effective template revision is derived from the
-`ACTIVITY_JAVA` + `MANIFEST_XML` content hash, so the cached
-`server/engine/_android_template/android-template.apk` is rebuilt
-automatically on the first build after the source changes.
+### 验证命令
 
-### Resource fences (#242)
+在仓库根目录使用项目虚拟环境。首次安装依赖用 `python -m pip install -r server/requirements.txt pytest`。开发中按修改范围选测试，开 PR 前运行一次 `python -m pytest tests/`。已覆盖同一版本、同一条件的检查无需重复。
 
-Builds are unauthenticated and CPU/disk-heavy, so the service is fenced at
-three layers. App-level budgets (global hourly / per-IP daily / per-target
-daily, zero-signal fast reclaim, disk watermark, tool timeouts) are configured
-via env — see `.env.example`. At the OS/proxy layer, also apply:
+| 修改范围 | 可选的针对性检查 |
+| --- | --- |
+| 网页分析和图标 | `python -m pytest tests/test_analyzer.py tests/test_coverage_analyzer.py` |
+| HTML 上传和站点内容 | `python -m pytest tests/test_upload_sessions.py tests/test_html_site.py` |
+| 提交、构建、下载 | `python -m pytest tests/test_transfers.py tests/test_queue_limits.py tests/test_distiller.py` |
+| 前端 | `python -m pytest tests/test_frontend_static.py`，对改动的脚本运行 `node --check`，在受影响的设备尺寸和浏览器中验证实际交互 |
 
-```ini
-# systemd unit override (systemctl edit webtoapp):
-[Service]
-CPUQuota=150%
-MemoryMax=1500M
-Nice=10
-```
+[CI 配置](.github/workflows/ci.yml)覆盖 Python 3.10、3.11、3.12 和 Ubuntu、Windows 原生通知测试。分支保护检查名为 `test (3.11)`。合并前核对当前提交的全部检查，不合并红色检查。
 
-```nginx
-# nginx http {}: limit build submissions at the proxy, before Python sees them
-limit_req_zone $binary_remote_addr zone=wta_build:10m rate=10r/m;
-# server/location for /api/distill and /api/distill/html:
-limit_req zone=wta_build burst=20 nodelay;
-```
+## 性能问题怎么查
 
-## Overrides
+### 先定测量口径
 
-User overrides win for that turn only (e.g. skip Issue, direct push to `main`,
-ignore red CI) — state the override in the PR/Issue comment.
+从用户能感知的动作开始计时，写明终点。网址分析分开记录可编辑、元数据返回和图标到达。生成分开记录提交、排队、实际构建和拿到可用安装包。上传从选文件到服务端确认完整接收，另记后续分析耗时。HTTP 202 只表示已入队，最终要看各平台结果和实际产物。
+
+对比前后使用同一输入、设备、网络路径、缓存状态和计时方式。冷缓存和热缓存分开测，服务器本机与公网分开测。记录日期、时区、版本、样本数、成功率、中位数及 P95。样本很少时列出原始值和失败原因。单次达标只能证明该次结果，声称稳定达标需要多次测量和上线后的真实流量支持。
+
+### 再用日志定位
+
+- 先确定观察窗口与部署分界，包含轮转日志。分开统计新旧版本、移动端与桌面端、缓存命中与未命中、正常访问与明显的机器人或测试流量。说明筛选条件和分母。同一 IP 和浏览器标识只能估算重复请求，不能用来认定用户身份。
+- Nginx 访问和错误日志用于检查状态码、连接中断、临时文件和重试。[性能日志配置](server/ops/performance.nginx.conf)写入 `/var/log/nginx/webtoapp-performance.log`，当前覆盖网址分析、网址提交和五个平台的常规下载。HTML 分片与独立图标请求需另查访问日志和客户端计时。
+- `request_bytes` 含请求行与请求头，`content_length` 是客户端声明的正文长度，`body_sent` 是响应正文大小。`seconds` 是 Nginx 处理请求的总秒数，`upstream_s` 是上游响应耗时。零字节响应、请求体落盘或两段耗时的差值都不能单独证明根因。
+- 从 systemd 日志核对 `analyze_done`、`analyze_failed`、`distill_submitted` 和 `distill_html_submitted`。按 `task_id` 关联 `distill_timing` 和任务终态。构建耗时不含客户端上传与排队，缺少成功计时的失败任务也要单独统计。若 Nginx 出现 400 或 408，先看 `upstream_status` 和应用是否收到请求，再判断要查客户端、代理还是后端。
+- 只提取必要的聚合数据。外发报告、日志样本和截图应去掉完整网址、IP、文件名、Cookie、临时凭证和用户内容。缺少计时或字节数时先补最少的观测字段。
+- 结合 CPU、可用内存、磁盘、网络、队列和限流判断资源瓶颈。长周期平均值会掩盖瞬时峰值。按影响人数、失败比例、等待时间、流量成本及修复风险排序，区分已证实事实、待验证假设和下一步实验。
+
+### 按故障类型验收
+
+| 场景 | 验收重点 |
+| --- | --- |
+| 大网页、慢网站 | 在读取上限内提取页面开头的元数据，明确标出部分分析。图标慢时可以先编辑，迟到的结果不能覆盖手动修改。保留公网地址校验、重定向检查、响应大小和超时限制。 |
+| HTML 上传 | 固定一份混合文本和内嵌资源的 HTML 样本，记录原始与压缩字节、并发度和总耗时。模拟分片乱序、已写入但确认丢失、进度查询中断和会话过期。核对最终文件内容，只补传未确认部分，分析与生成复用同一上传。 |
+| 网址提交 | 自动图标优先用 `iconRef`，自定义图标与引用过期回退都要验证。模拟响应丢失，用同一身份、`Idempotency-Key` 和请求体重试，检查任务只入队一次、构建额度不重复扣减、不同内容不会错误复用。进程内缓存无法保证跨重启或多进程去重。 |
+| 安装包下载 | 分别验证快速连点、完整下载、条件请求 304、单段 Range 206、越界 416、更新后旧验证标记失效。比对返回字节与原包，核对统计次数。直接下载、CDN 跳转、托管发布分开测试。减少计数本身不会节省流量。 |
+| 图片与列表 | 核对实际加载的缩略图、原图回退、响应大小与缓存更新。比较相同页面和版本，避免用历史原图流量评估新版本。 |
+
+## 容易遗漏的联动
+
+- **静态资源。** 改动 CSS 或 JS 时更新 `index.html` 或实际引用处的 `?v=`。改翻译时同步更新 `js/i18n.js` 的 `LANG_VERSION` 和首页脚本版本，检查同步加载的英文与按需加载的其他语言。老访客仍看到旧内容时检查 `/WebToApp/sw.js`、浏览器及 CDN 缓存。
+- **下载页与安装包。** 改生成的下载页时检查 `DOWNLOAD_PAGE_VERSION`，验证已有应用的页面也能刷新。Android 构建依赖 SDK、JDK、OpenSSL，逐应用打包不依赖 apktool。`_template_revision()` 结合版本前缀以及 `ACTIVITY_JAVA`、`MANIFEST_XML`、`MANAGED_JAVA`、`LAUNCHER_ICON` 的内容自动失效。首次构建会重建模板，无需手删缓存。运行时变更要用新生成的安装包验证。
+- **数据和权限。** 区分本机移除记录、永久删除应用和停用云管理应用。验证所有权及拒绝越权路径，保留更新所需的应用标识与签名。禁止提交、公开或用测试数据覆盖 `generated/`、`certs/`、数据库、环境文件、签名密钥、编辑令牌和生产专有代码。
+- **资源保护。** 生成接口消耗 CPU 和磁盘。保留全局、IP、目标网址和设备额度、无访问信号回收、磁盘水位、工具超时及工作量证明。systemd 参考值为 `CPUQuota=150%`、`MemoryMax=1500M`、`Nice=10`。Nginx 在 `http` 层定义 `limit_req_zone $binary_remote_addr zone=wta_build:10m rate=10r/m`，在 `/api/distill` 和 `/api/distill/html` 使用 `limit_req zone=wta_build burst=20 nodelay`。变更前核实实际配置和影响。
+
+## 部署、回滚与线上验证
+
+生产使用裸文件部署。只在任务包含上线时执行以下步骤。纯仓库文档无需同步到生产。[部署文档](docs/DEPLOY.zh.md)提供通用示例。用 `systemctl show "$unit" -p WorkingDirectory -p User -p Group` 核实目标服务，`$unit` 取当前环境的实际单元名。
+
+1. **核对版本。** 确认获准上线的提交、CI 结果、当前运行版本、systemd 单元及工作目录。以实际线上基线计算文件清单，逐项比对哈希。生产可能保留仓库外的私有版路由、身份验证或限流逻辑。发现差异时先备份，对照旧基线、线上文件和本次提交做三方比较，保留独有逻辑并复核最终差异。
+2. **准备回滚。** 在对外服务目录之外保存本次涉及的原文件、权限、配置和新增文件清单。确认可恢复后再替换。禁止整目录覆盖或带删除选项的镜像同步。未经明确授权，不开放端口、不放宽主站访问规则、不暴露源站，也不启用可选上传线路。
+3. **按依赖发布。** 先发布兼容旧客户端的接口，再发布资源，最后更新入口 HTML。只更换静态文件通常无需重启后端。后端重启前检查待处理和运行中的任务，避免打断构建。Nginx 配置先执行 `nginx -t`，通过后平滑重载。
+4. **从外部验收。** 核对文件哈希、服务状态、`/healthz` 和 `/readyz`，再从公网按原步骤复现。核对页面实际引用的版本、接口响应、产物和新增错误日志。需要真实构建时使用唯一命名的私有测试应用，只清理本次创建且确认归属的测试数据。
+5. **异常处理。** 发布引入故障时暂停后续替换，按备份恢复受影响的文件与配置，复查健康状态和原使用路径。报告触发原因、恢复结果及尚未验证的部分。涉及数据迁移时先明确兼容性及恢复方案，不能假设回退代码即可恢复数据。
+
+## 公告与交付报告
+
+用户要求发公告时，先查 `js/announcements.js` 中最新一条的发布时间和对应提交，再核对其后实际上线的变化。合并同一功能的多轮调整，按用户操作描述最终效果、限制及是否需要重新生成应用。不要把实验功能、未启用的线路或一次测速写成普遍承诺。
+
+在 `NOTICES` 顶部新增唯一 ID、UTC 时间、十种语言的标题和短段落，保留历史公告。更新首页缓存版本及 `tests/test_frontend_static.py` 的对应检查。发布后从公网打开站点通知，核对顺序、语言切换和旧公告。
+
+交付时先说用户能看到的结果，再给必要的提交、Issue、PR、CI 或部署依据。性能改动附同口径前后数据与样本限制。明确区分已实现、已合入、已部署、已验证和仍待观察的部分。
+
+维护本指南时保留可复用的判断方法。入口、缓存策略、CI 或部署流程发生变化时同步修订对应章节。单次测速、临时故障、服务器地址和个人环境路径留在适当的工作记录中。
