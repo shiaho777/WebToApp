@@ -18,6 +18,104 @@
 
   var NOTICES = [
     {
+      "id": "2026-12-26-cloud-and-market",
+      "publishedAt": "2026-12-26T11:26:51Z",
+      "title": {
+        "en": "Cloud management from the first build, plus new ways to browse apps",
+        "zh": "创建应用时就能启用云管理，应用市场新增列表视图",
+        "ja": "初回ビルドからクラウド管理に対応。アプリ市場にリスト表示を追加",
+        "ko": "첫 빌드부터 클라우드 관리 지원, 앱 마켓에 목록 보기 추가",
+        "ar": "الإدارة السحابية من الإصدار الأول وعرض جديد لقائمة التطبيقات",
+        "ru": "Облачное управление с первой сборки и просмотр приложений списком",
+        "es": "Gestión en la nube desde la primera versión y nueva vista de lista",
+        "pt": "Gestão na nuvem desde a primeira versão e nova visualização em lista",
+        "fr": "Gestion cloud dès la première version et nouvel affichage en liste",
+        "de": "Cloudverwaltung ab der ersten Version und neue Listenansicht im App-Markt"
+      },
+      "paragraphs": {
+        "en": [
+          "Turn on “Enable cloud management” in app settings. The first Android, Windows and Linux installers are ready for updates and announcements as soon as the build finishes. Your public or private link setting stays the same. We also fixed a signature check that could block some Android releases.",
+          "In “My apps”, open the app’s ⋯ menu. “Manage app” opens the dashboard directly. If management is off, “Enable app management” turns it on and takes you there in one step.",
+          "Switching an existing app? Choose “Build an update”, then publish to everyone under “Releases”. Anyone using the original installer needs to upgrade once from the same download link. iOS, iPadOS and macOS keep their usual installation process.",
+          "On phones, drag across the bottom bar to switch tabs. Tap the current tab again to scroll to the top. The bar moves out of the way when the keyboard opens. Preview your app’s theme color using swatches, RGB sliders or a HEX code before saving.",
+          "The app market remembers your grid or list view. Switching views keeps your search and filters. Clear a search with one tap in the market or in “My apps”.",
+          "We updated loading indicators, app details, feedback replies, profile cards and download buttons. Theme transitions respect reduced motion. These interface changes need no rebuild."
+        ],
+        "zh": [
+          "在应用配置里打开「启用云管理」，生成后就能下载支持更新和公告的 Android、Windows 和 Linux 首版安装包。私链或公链设置保持不变。同时修复了部分 Android 安装包因签名识别失败而无法发布的问题。",
+          "打开「我的应用」里应用旁的「…」，点「管理应用」直接进入概览。未启用的应用会显示「启用管理应用」，点一次即可启用并进入概览。",
+          "已有普通应用接入云管理后，请点「构建更新」，再到「版本发布」全量发布。已安装普通版的用户需从原下载链接更新一次。iOS、iPadOS 和 macOS 的安装方式不变。",
+          "手机上可以沿底部导航栏拖动切换页面，再点当前标签即可回到顶部。弹出键盘时，底栏会自动让出空间。设置应用主题色时，可以点选色块、拖动 RGB 滑块或输入 HEX 色值，预览后再确认。",
+          "应用市场可以在网格和列表之间切换，保留搜索词和筛选条件，并记住上次选择的视图。市场和「我的应用」的搜索框都能一键清空。",
+          "列表加载提示、应用详情、反馈回复、个人主页卡片和下载按钮都做了调整。切换外观时的动画会遵循系统的减少动态效果设置。这些界面更新无需重新生成应用。"
+        ],
+        "ja": [
+          "アプリの設定で「クラウド管理を有効化」をオンにすると、Android、Windows、Linux の初版から更新やお知らせを受け取れます。ビルド後すぐにダウンロードでき、リンクの公開設定は変わりません。一部の Android 版で署名の認識に失敗して公開できない問題も修正しました。",
+          "「マイアプリ」でアプリの「…」を開き、「アプリ管理」を選ぶと概要が開きます。未設定の場合は「アプリ管理を有効にする」を押すだけで管理が有効になり、概要に移動します。",
+          "通常版から切り替える場合は「更新をビルド」を選び、「リリース」で全員に公開します。通常版の利用者は元のリンクから一度更新してください。iOS、iPadOS、macOS のインストール方法は変わりません。",
+          "スマートフォンでは下部のバーをドラッグしてタブを切り替え、選択中のタブをもう一度押すと先頭に戻れます。キーボードが開くと下部のバーは隠れます。テーマカラーは色見本、RGB スライダー、HEX コードで調整し、確定前に確認できます。",
+          "アプリ市場では検索語や絞り込みを保ったままグリッドとリストを切り替えられます。表示形式は次回も維持されます。市場と「マイアプリ」ではワンタップで検索欄をクリアできます。",
+          "読み込み表示、アプリの詳細、フィードバックの返信、プロフィールのカード、ダウンロードボタンを見直しました。テーマ切り替えは端末の視差効果を減らす設定に従います。画面の変更だけなら再ビルドは不要です。"
+        ],
+        "ko": [
+          "앱 설정에서 ‘클라우드 관리 켜기’를 선택하면 Android, Windows, Linux 첫 버전부터 업데이트와 공지를 받을 수 있습니다. 빌드 직후 다운로드할 수 있으며 링크 공개 설정은 유지됩니다. 일부 Android 앱의 서명을 인식하지 못해 배포가 막히던 문제도 수정했습니다.",
+          "‘내 앱’에서 앱 옆의 ‘…’를 누르고 ‘앱 관리’를 선택하면 바로 개요가 열립니다. 관리가 꺼져 있다면 ‘앱 관리 켜기’를 한 번 눌러 관리 기능을 켜고 개요로 이동할 수 있습니다.",
+          "기존 일반 앱은 ‘업데이트 빌드’를 선택한 뒤 ‘릴리스’에서 전체 사용자에게 배포하세요. 일반 버전 사용자는 기존 다운로드 링크에서 한 번 업데이트해야 합니다. iOS, iPadOS, macOS 설치 방식은 그대로입니다.",
+          "휴대폰에서는 하단 탐색 막대를 드래그해 탭을 전환하고 현재 탭을 다시 눌러 맨 위로 이동할 수 있습니다. 키보드가 열리면 하단 막대가 숨겨집니다. 색상표, RGB 슬라이더 또는 HEX 코드로 앱 테마 색상을 조정하고 저장 전에 미리 보세요.",
+          "앱 마켓에서 격자와 목록 보기를 전환해도 검색어와 필터가 유지되며 마지막 보기 방식이 저장됩니다. 마켓과 ‘내 앱’에서 검색어를 한 번에 지울 수 있습니다.",
+          "로딩 표시, 앱 상세 정보, 피드백 답글, 프로필 카드와 다운로드 버튼을 다듬었습니다. 테마 전환 애니메이션은 기기의 동작 줄이기 설정을 따릅니다. 화면 변경만으로는 앱을 다시 빌드할 필요가 없습니다."
+        ],
+        "ar": [
+          "شغّل «تفعيل الإدارة السحابية» في إعدادات التطبيق. ستتمكن فور انتهاء البناء من تنزيل الإصدار الأول لأنظمة Android وWindows وLinux مع دعم التحديثات والإعلانات. يظل الرابط عامًا أو خاصًا حسب اختيارك. وأصلحنا مشكلة في التعرّف على التوقيع كانت تمنع نشر بعض إصدارات Android.",
+          "في «تطبيقاتي»، افتح قائمة «…» بجوار التطبيق واختر «إدارة التطبيق» للانتقال مباشرة إلى لوحة التحكم. إذا كانت الإدارة متوقفة، فاضغط على «تفعيل إدارة التطبيق» لتفعيلها وفتح اللوحة بخطوة واحدة.",
+          "لنقل تطبيق عادي إلى الإدارة السحابية، اختر «إنشاء تحديث» ثم انشر للجميع من «الإصدارات». على مستخدمي النسخة العادية التحديث مرة واحدة من رابط التنزيل الأصلي. لم تتغير طريقة التثبيت على iOS وiPadOS وmacOS.",
+          "على الهاتف، اسحب على الشريط السفلي للتنقل بين التبويبات واضغط على التبويب الحالي مجددًا للعودة إلى أعلى الصفحة. يختفي الشريط عند ظهور لوحة المفاتيح. عاين لون التطبيق قبل حفظه باستخدام لوحة الألوان أو أشرطة RGB أو رمز HEX.",
+          "يتذكّر متجر التطبيقات اختيارك بين الشبكة والقائمة، ويحافظ على البحث والفلاتر عند التبديل. يمكنك مسح البحث بضغطة واحدة في المتجر وفي «تطبيقاتي».",
+          "حسّنا مؤشرات التحميل وتفاصيل التطبيقات والردود على الملاحظات وبطاقات الملف الشخصي وأزرار التنزيل. تراعي حركة تبديل المظهر إعداد تقليل الحركة في جهازك. لا تتطلب تغييرات الواجهة إعادة بناء التطبيق."
+        ],
+        "ru": [
+          "В настройках приложения выберите «Включить облачное управление». Сразу после сборки можно скачать первую версию для Android, Windows и Linux с поддержкой обновлений и объявлений. Настройки доступа по ссылке сохранятся. Исправили ошибку распознавания подписи, которая мешала публикации некоторых версий для Android.",
+          "В разделе «Мои приложения» откройте меню «…» рядом с приложением. Пункт «Управление приложением» сразу открывает панель управления. Если управление отключено, выберите «Включить управление приложением», чтобы включить его и перейти к обзору.",
+          "Для обычного приложения выберите «Собрать обновление», затем опубликуйте версию для всех в разделе «Выпуски». Пользователям обычной версии нужно один раз обновиться по прежней ссылке. Установка на iOS, iPadOS и macOS не изменилась.",
+          "На телефоне можно переключать вкладки, проводя пальцем по нижней панели. Повторное нажатие на текущую вкладку возвращает в начало страницы. При появлении клавиатуры нижняя панель скрывается. Цвет темы можно выбрать на палитре, настроить ползунками RGB или ввести код HEX и посмотреть результат до сохранения.",
+          "Магазин запоминает вид каталога. При смене сетки на список и обратно сохраняются запрос и фильтры. В магазине и в разделе «Мои приложения» поиск можно очистить одним нажатием.",
+          "Обновили индикаторы загрузки, сведения о приложениях, ответы на отзывы, карточки профиля и кнопки скачивания. Анимация смены темы учитывает настройку уменьшения движения. Для этих изменений интерфейса пересборка не нужна."
+        ],
+        "es": [
+          "Activa «Activar gestión en la nube» al configurar la aplicación. En cuanto termine la compilación, podrás descargar la primera versión para Android, Windows y Linux con actualizaciones y avisos. El enlace seguirá siendo público o privado según tu elección. Corregimos un problema de reconocimiento de firmas que impedía publicar algunas versiones de Android.",
+          "En «Mis apps», abre el menú «…» de la aplicación. «Gestionar aplicación» te lleva al panel directamente. Si la gestión está desactivada, pulsa «Activar gestión de la aplicación» para activarla y abrir el panel en un solo paso.",
+          "Para incorporar una aplicación existente, elige «Compilar actualización» y publica para todos en «Versiones». Quienes tengan la versión normal deberán actualizarla una vez desde el enlace original. La instalación en iOS, iPadOS y macOS no cambia.",
+          "En el móvil, desliza el dedo por la barra inferior para cambiar de pestaña. Toca de nuevo la pestaña actual para volver arriba. La barra se oculta al abrir el teclado. Prueba el color del tema con la paleta, los controles RGB o un código HEX antes de guardarlo.",
+          "El mercado recuerda si prefieres cuadrícula o lista. Al cambiar de vista se conservan la búsqueda y los filtros. Puedes borrar la búsqueda con un toque en el mercado y en «Mis apps».",
+          "Mejoramos los indicadores de carga, los detalles de las aplicaciones, las respuestas a comentarios, las tarjetas del perfil y los botones de descarga. La transición de tema respeta el ajuste de reducción de movimiento. Estos cambios visuales no requieren volver a compilar."
+        ],
+        "pt": [
+          "Selecione “Ativar gestão na nuvem” ao configurar o app. Assim que a compilação terminar, você poderá baixar a primeira versão para Android, Windows e Linux com suporte a atualizações e avisos. A opção de link público ou privado será mantida. Corrigimos uma falha na identificação da assinatura que impedia a publicação de algumas versões para Android.",
+          "Em “Meus apps”, abra o menu “…” do app. “Gerir aplicação” abre o painel diretamente. Se a gestão estiver desativada, toque em “Ativar gestão da aplicação” para ativá-la e abrir o painel em uma só etapa.",
+          "Para incluir um app existente, escolha “Gerar atualização” e publique para todos em “Versões”. Quem já instalou a versão comum precisa atualizar uma vez pelo link original. A instalação no iOS, iPadOS e macOS continua igual.",
+          "No celular, deslize o dedo pela barra inferior para trocar de aba. Toque novamente na aba atual para voltar ao topo. A barra se oculta quando o teclado aparece. Use a paleta, os controles RGB ou um código HEX para visualizar a cor do tema antes de salvar.",
+          "O mercado lembra sua preferência entre grade e lista. A troca de visualização mantém a busca e os filtros. Você pode limpar a busca com um toque no mercado e em “Meus apps”.",
+          "Atualizamos os indicadores de carregamento, os detalhes dos apps, as respostas aos comentários, os cartões do perfil e os botões de download. A troca de tema respeita a opção de reduzir movimento. Essas mudanças visuais dispensam uma nova compilação."
+        ],
+        "fr": [
+          "Sélectionnez « Activer la gestion cloud » dans les réglages de l’application. Dès la fin de la compilation, vous pouvez télécharger la première version pour Android, Windows et Linux avec les mises à jour et les annonces. Le lien reste public ou privé selon votre choix. Nous avons corrigé un problème de reconnaissance de signature qui bloquait certaines publications Android.",
+          "Dans « Mes apps », ouvrez le menu « … » de l’application. « Gérer l’application » ouvre directement le tableau de bord. Si la gestion est désactivée, « Activer la gestion de l’application » l’active et ouvre le tableau de bord en une seule étape.",
+          "Pour une application existante, choisissez « Générer une version », puis publiez pour tout le monde dans « Versions ». Les utilisateurs de la version classique doivent la mettre à jour une fois via le lien d’origine. L’installation reste inchangée sur iOS, iPadOS et macOS.",
+          "Sur mobile, faites glisser le doigt sur la barre du bas pour changer d’onglet. Touchez à nouveau l’onglet actif pour remonter en haut de la page. La barre se masque quand le clavier apparaît. Prévisualisez la couleur du thème avec le nuancier, les curseurs RGB ou un code HEX avant de valider.",
+          "Le catalogue mémorise votre préférence entre grille et liste. La recherche et les filtres restent en place quand vous changez de vue. Effacez la recherche d’un geste dans le catalogue ou dans « Mes apps ».",
+          "Nous avons revu les indicateurs de chargement, les détails des applications, les réponses aux commentaires, les cartes du profil et les boutons de téléchargement. La transition entre les thèmes respecte le réglage de réduction des animations. Ces changements visuels ne nécessitent aucune recompilation."
+        ],
+        "de": [
+          "Wähle in den App-Einstellungen „Cloudverwaltung aktivieren“. Gleich nach dem Build kannst du die erste Version für Android, Windows und Linux mit Unterstützung für Updates und Mitteilungen herunterladen. Dein Link bleibt wie gewählt öffentlich oder privat. Ein Fehler bei der Signaturerkennung, der manche Android-Veröffentlichungen blockierte, wurde behoben.",
+          "Öffne unter „Meine Apps“ das Menü „…“ neben der App. „App verwalten“ führt direkt zur Übersicht. Ist die Verwaltung noch aus, aktiviert „App-Verwaltung aktivieren“ sie und öffnet die Übersicht in einem Schritt.",
+          "Für eine bestehende App wählst du „Update erstellen“ und veröffentlichst das Update unter „Versionen“ für alle. Wer die bisherige Version installiert hat, muss sie einmal über den ursprünglichen Link aktualisieren. Die Installation unter iOS, iPadOS und macOS bleibt gleich.",
+          "Auf dem Smartphone kannst du durch Ziehen auf der unteren Leiste den Tab wechseln. Tippe erneut auf den aktiven Tab, um nach oben zu springen. Bei geöffneter Tastatur wird die Leiste ausgeblendet. Prüfe die App-Farbe vor dem Speichern mit Farbfeldern, RGB-Reglern oder einem HEX-Code.",
+          "Der App-Markt merkt sich deine Wahl zwischen Raster und Liste. Beim Wechsel bleiben Suchbegriff und Filter erhalten. Im Markt und unter „Meine Apps“ kannst du die Suche mit einem Tipp leeren.",
+          "Ladeanzeigen, App-Details, Antworten auf Feedback, Profilkarten und Download-Schaltflächen wurden überarbeitet. Der Themenwechsel berücksichtigt die Systemeinstellung für reduzierte Bewegung. Für diese Änderungen an der Oberfläche ist kein neuer Build nötig."
+        ]
+      }
+    },
+    {
       "id": "2026-12-26-web-interface",
       "publishedAt": "2026-12-26T07:06:00Z",
       "title": {
