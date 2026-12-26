@@ -1,5 +1,3 @@
-/* WebToApp — en translations (split from i18n.strings.js, issue #228).
-   Loaded on demand by js/i18n.js; en ships as the built-in fallback. */
 (function () {
   'use strict';
   var R = window.I18n.register;
@@ -381,6 +379,10 @@ R('en', {
     'history.visibilityPrivate': 'Private',
     'history.visibilityHint': 'Toggle public / private listing in the market',
     'market.kicker': 'Public links',
+    'market.layout': 'View',
+    'market.grid': 'Grid view',
+    'market.list': 'List view',
+    'search.clear': 'Clear search',
     'market.title': 'App market',
     'market.sub': 'Apps published by their creators as public links. Search, filter by tag, and install any of them.',
     'market.searchPlaceholder': 'Search apps...',

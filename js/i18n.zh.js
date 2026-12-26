@@ -1,5 +1,3 @@
-/* WebToApp — zh translations (split from i18n.strings.js, issue #228).
-   Loaded on demand by js/i18n.js; en ships as the built-in fallback. */
 (function () {
   'use strict';
   var R = window.I18n.register;
@@ -381,6 +379,10 @@ R('zh', {
     'history.visibilityPrivate': '私链',
     'history.visibilityHint': '切换是否在公链市场公开列出',
     'market.kicker': '公开链接',
+    'market.layout': '显示方式',
+    'market.grid': '网格视图',
+    'market.list': '列表视图',
+    'search.clear': '清除搜索内容',
     'market.title': '应用市场',
     'market.sub': '由创建者发布为公链的应用。可搜索、按标签筛选，任意安装。',
     'market.searchPlaceholder': '搜索应用...',

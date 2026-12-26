@@ -1,5 +1,3 @@
-/* WebToApp — ko translations (split from i18n.strings.js, issue #228).
-   Loaded on demand by js/i18n.js; en ships as the built-in fallback. */
 (function () {
   'use strict';
   var R = window.I18n.register;
@@ -375,6 +373,10 @@ R('ko', {
     'history.visibilityPrivate': '비공개',
     'history.visibilityHint': '마켓 공개/비공개 전환',
     'market.kicker': '공개 링크',
+    'market.layout': '보기 방식',
+    'market.grid': '그리드 보기',
+    'market.list': '목록 보기',
+    'search.clear': '검색어 지우기',
     'market.title': '앱 마켓',
     'market.sub': '제작자가 공개 링크로 게시한 앱입니다. 검색하고 태그로 필터링한 뒤 설치하세요.',
     'market.searchPlaceholder': '앱 검색...',

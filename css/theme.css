@@ -16,6 +16,8 @@
   --segment: #ffffff;
   --control-fill: rgba(118, 118, 128, .12);
   --glass: rgba(var(--glass-rgb), .78);
+  --reveal-center: 50% 50%;
+  --reveal-radius: 150vmax;
   --glass-filter: saturate(180%) blur(24px);
   --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .5);
   --paper-deep: #e5e5ea;
@@ -390,6 +392,29 @@ body .page .plat {
   padding: var(--space-4);
 }
 
+body .page #other-devices, body .page .hero-panel .fold {
+  background: var(--surface-low);
+  border: none;
+}
+
+body .page #other-devices .platforms { gap: var(--space-2); }
+body .page .plat-icon { border: 0; background: var(--control-fill); border-radius: var(--radius-md); }
+body .page .plat-dl { min-height: 46px; }
+body .page .plat-unavailable { border: 0; background: var(--control-fill); color: var(--ink-muted); }
+body .page .section-label { font-weight: 600; text-transform: none; letter-spacing: normal; }
+body .page :is(.comments-wrap, .creator-wrap, .about-fold) { border: 0; border-radius: var(--radius-xl); }
+body .page .comment-form textarea { field-sizing: content; min-height: 6em; }
+body .page .fold > summary { padding-block: var(--space-3); }
+body .page .fold summary:focus-visible { outline-offset: -3px; }
+body .page .plat:is(:hover, :focus-within) .plat-icon { background: var(--secondary-container); }
+
+@media (prefers-reduced-motion: no-preference) {
+  body .page .plat-icon { transition: scale .3s var(--ease-settle), background-color var(--transition); }
+  body .page .plat:has(.plat-dl:active) .plat-icon { scale: .9; }
+  .theme-picker summary svg { transition: rotate .42s var(--ease-settle); }
+  .theme-picker[open] summary svg { rotate: 180deg; }
+}
+
 body .page .pick-star {
   min-width: 36px;
   min-height: 44px;
@@ -476,7 +501,7 @@ body .cloud-runtime .cloud-card :is(article, details) {
       box-shadow: var(--glass-edge), var(--shadow-pop);
     }
 
-    body #nav.is-scrolled {
+    body #nav.is-scrolled::before {
       background: rgba(var(--paper-deep-rgb), .72);
       -webkit-backdrop-filter: var(--glass-filter);
       backdrop-filter: var(--glass-filter);
@@ -485,6 +510,21 @@ body .cloud-runtime .cloud-card :is(article, details) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .theme-reveal::view-transition-old(root),
+  .theme-reveal::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  .theme-reveal::view-transition-new(root) {
+    animation: reveal-theme 640ms cubic-bezier(.3, 0, .12, 1) both;
+  }
+
+  @keyframes reveal-theme {
+    from { clip-path: circle(0 at var(--reveal-center)); }
+    to { clip-path: circle(var(--reveal-radius) at var(--reveal-center)); }
+  }
+
   body :is(.theme-options, .wta-confirm-card, .publish-dialog[open]) {
     animation: pop-in .34s var(--ease-settle);
   }

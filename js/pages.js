@@ -53,6 +53,11 @@ window.WtaPages = (() => {
       const link = event.target.closest('a[data-view-link]');
       if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
+      if (link.matches('.workspace-nav [aria-current="page"]')) {
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: reduce ? 'instant' : 'smooth' });
+        return;
+      }
       go(link.href);
     });
     window.addEventListener('popstate', () => render(true));

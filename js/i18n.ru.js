@@ -1,5 +1,3 @@
-/* WebToApp — ru translations (split from i18n.strings.js, issue #228).
-   Loaded on demand by js/i18n.js; en ships as the built-in fallback. */
 (function () {
   'use strict';
   var R = window.I18n.register;
@@ -359,6 +357,10 @@ R('ru', {
     'history.visibilityPrivate': 'Приватная',
     'history.visibilityHint': 'Переключить показ в маркете',
     'market.kicker': 'Публичные ссылки',
+    'market.layout': 'Вид',
+    'market.grid': 'Сетка',
+    'market.list': 'Список',
+    'search.clear': 'Очистить поиск',
     'market.title': 'Маркет приложений',
     'market.sub': 'Приложения, опубликованные авторами как публичные ссылки. Поиск, фильтр по тегам, установка любой.',
     'market.searchPlaceholder': 'Поиск приложений...',

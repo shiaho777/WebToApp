@@ -10,7 +10,7 @@
   <meta property="og:description" content="Enter a link. Seconds later it can be installed, shared and used like an app.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#f2f2f7">
-  <script src="/js/theme.js?v=20261226-ios2"></script>
+  <script src="/js/theme.js?v=20261226-mochi"></script>
   <link rel="icon" href="/assets/site-logo-96.png?v=20261226-android">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=20261226-android">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -51,13 +51,13 @@
   <link rel="stylesheet" href="/css/library.css?v=20261213-library1">
   <link rel="stylesheet" href="/css/workspace.css?v=20261213-community1">
   <link rel="stylesheet" href="/css/board.css?v=20261213-perf1">
-  <link rel="stylesheet" href="/css/theme.css?v=20261226-ios2">
+  <link rel="stylesheet" href="/css/theme.css?v=20261226-mochi">
   <link rel="stylesheet" href="/css/create.css?v=20261226-ios3">
   <link rel="stylesheet" href="/css/motion.css?v=20261201-workspace">
   <link rel="stylesheet" href="/css/cloud.css?v=20261206-scale1">
-  <link rel="stylesheet" href="/css/ios.css?v=20261226-ios2">
-  <script src="/js/i18n.js?v=20261224-quick1"></script>
-  <script src="/js/i18n.en.js?v=20261224-quick1"></script>
+  <link rel="stylesheet" href="/css/ios.css?v=20261226-mochi">
+  <script src="/js/i18n.js?v=20261226-mochi"></script>
+  <script src="/js/i18n.en.js?v=20261226-mochi"></script>
 </head>
 <body>
   <header id="nav">
@@ -598,14 +598,25 @@
             <div class="market-heading">
               <h2 id="market-title" class="page-heading" data-i18n="market.title">App market</h2>
               <p id="market-count" class="market-count"></p>
+              <div class="catalog-view" role="group" data-i18n-aria-label="market.layout" aria-label="View">
+                <button type="button" data-layout="grid" aria-pressed="true" aria-controls="market-list" data-i18n-aria-label="market.grid" data-i18n-title="market.grid" aria-label="Grid view">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+                </button>
+                <button type="button" data-layout="list" aria-pressed="false" aria-controls="market-list" data-i18n-aria-label="market.list" data-i18n-title="market.list" aria-label="List view">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.2" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2"/></svg>
+                </button>
+              </div>
             </div>
             <p class="section-sub" data-i18n="market.sub">Apps published by their creators. Open any of them.</p>
           </div>
           <div class="section-tools">
-            <label class="tool-search">
+            <search class="tool-search">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
               <input id="market-search" data-i18n-aria-label="market.searchPlaceholder" type="search" data-i18n-placeholder="market.searchPlaceholder" placeholder="Search apps..." autocomplete="off">
-            </label>
+              <button type="button" class="search-clear" data-i18n-aria-label="search.clear" aria-label="Clear search">
+                <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="m7 7 6 6m0-6-6 6" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </button>
+            </search>
             <select id="market-language" class="tool-select" data-i18n-aria-label="market.languageFilter" aria-label="Filter by language">
               <option value="" data-i18n="market.allLanguages" selected>All languages</option>
               <option value="en">English</option>
@@ -680,10 +691,13 @@
             <button class="market-tab" type="button" data-history-vis="private" aria-pressed="false" data-i18n="history.visibilityPrivate">Private</button>
           </div>
           <div class="section-tools">
-            <label class="tool-search">
+            <search class="tool-search">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
               <input id="history-search" data-i18n-aria-label="history.searchPlaceholder" type="search" data-i18n-placeholder="history.searchPlaceholder" placeholder="Search my apps" autocomplete="off">
-            </label>
+              <button type="button" class="search-clear" data-i18n-aria-label="search.clear" aria-label="Clear search">
+                <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="m7 7 6 6m0-6-6 6" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </button>
+            </search>
             <select id="history-sort" class="tool-select" data-i18n-aria-label="history.sortLabel" aria-label="Sort">
               <option value="newest" data-i18n="history.sortNewest" selected>Newest</option>
               <option value="visits" data-i18n="history.sortVisits">Most visits</option>
@@ -846,6 +860,30 @@
   </section>
 
   </main>
+
+  <dialog id="color-sheet" aria-labelledby="color-title">
+    <form method="dialog">
+      <header class="sheet-header">
+        <button type="button" id="color-cancel" data-i18n-aria-label="ui.cancel" aria-label="Cancel" autofocus>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+        <h2 id="color-title" data-i18n="config.themeColor">Theme color</h2>
+        <button type="submit" id="color-apply" data-i18n-aria-label="ui.confirm" aria-label="OK">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
+        </button>
+      </header>
+      <div class="color-samples" role="radiogroup" aria-labelledby="color-title" dir="ltr"></div>
+      <div class="color-channels" dir="ltr">
+        <label>R<input type="range" max="255" aria-label="R"><output></output></label>
+        <label>G<input type="range" max="255" aria-label="G"><output></output></label>
+        <label>B<input type="range" max="255" aria-label="B"><output></output></label>
+      </div>
+      <div class="color-preview">
+        <input id="color-draft" type="color" data-i18n-aria-label="config.themeColor" aria-label="Theme color">
+        <label>HEX<input id="color-code" type="text" pattern="#?[0-9a-fA-F]{6}" maxlength="7" autocomplete="off" spellcheck="false" dir="ltr" required></label>
+      </div>
+    </form>
+  </dialog>
   <script>window.I18n && window.I18n.setLanguage(window.I18n.current);</script>
 
   <script src="/js/motion.js?v=20261130-motion1"></script>
@@ -853,12 +891,12 @@
   <script src="/js/announcements.js?v=20261226-notice1"></script>
   <script src="/js/mdmini.js?v=20261013-ads1"></script>
   <script src="/js/pow.js?v=20261206-net1"></script>
-  <script src="/js/pages.js?v=20261201-home-market"></script>
+  <script src="/js/pages.js?v=20261226-mochi"></script>
   <script src="/js/profile.js?v=20261224-transfer1"></script>
-  <script src="/js/market.js?v=20261224-transfer1"></script>
+  <script src="/js/market.js?v=20261226-mochi"></script>
   <script src="/js/board.js?v=20261213-perf1"></script>
   <script src="/js/cloud.js?v=20261226-ios2"></script>
-  <script src="/js/ios.js?v=20261226-ios2"></script>
+  <script src="/js/ios.js?v=20261226-mochi"></script>
   <script src="/js/app.v5.js?v=20261224-submit1"></script>
   <script>
   if ('serviceWorker' in navigator) {

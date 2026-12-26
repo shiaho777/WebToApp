@@ -603,16 +603,37 @@ class BrandAndComponentSystemTests(unittest.TestCase):
     def test_ios_assets_on_app_and_managed_pages(self):
         html = _read("index.html")
         self.assertTrue((ROOT / "js/ios.js").is_file())
-        self.assertIn("js/ios.js?v=20261226-ios2", html)
+        self.assertIn("js/ui.js?v=20261226-ios2", html)
         self.assertIn("css/create.css?v=20261226-ios3", html)
-        for path in ("css/ios.css", "js/ui.js"):
-            self.assertIn(path + "?v=20261226-ios2", html)
+        for path in ("css/ios.css", "js/ios.js", "js/market.js", "js/pages.js", "js/i18n.js", "js/i18n.en.js"):
+            self.assertIn(path + "?v=20261226-mochi", html)
         for path in ("css/theme.css", "js/theme.js"):
             for source in (html, _read("server/runtime.html"), _read("server/cloud_runtime.py")):
-                self.assertIn(path + "?v=20261226-ios2", source)
+                self.assertIn(path + "?v=20261226-mochi", source)
         self.assertLess(html.index("css/cloud.css"), html.index("css/ios.css"))
         self.assertLess(html.index("js/ios.js"), html.index("js/app.v5.js"))
         self.assertEqual(html.count('role="switch"'), html.count('class="switch-ui"'))
+
+    def test_catalog_layout_and_search_controls(self):
+        html = _read("index.html")
+        self.assertEqual(html.count('class="search-clear"'), 2)
+        self.assertEqual(html.count('aria-controls="market-list"'), 2)
+        self.assertIn("webtoapp-market-view", _read("js/market.js"))
+        self.assertIn("var LANG_VERSION = '20261226-mochi'", _read("js/i18n.js"))
+        for lang in LANGS:
+            src = _read(f"js/i18n.{lang}.js")
+            for key in ("market.layout", "market.grid", "market.list", "search.clear"):
+                self.assertIn(f"'{key}':", src, lang)
+                self.assertIn(f'data-i18n-aria-label="{key}"', html)
+
+    def test_color_sheet_keeps_the_native_color_field(self):
+        html = _read("index.html")
+        self.assertIn('id="app-color" type="color"', html)
+        self.assertIn('<dialog id="color-sheet" aria-labelledby="color-title">', html)
+        self.assertIn('id="color-draft" type="color"', html)
+        self.assertIn('pattern="#?[0-9a-fA-F]{6}"', html)
+        self.assertIn('id="color-cancel"', html)
+        self.assertIn('id="color-apply"', html)
 
     def test_ios_motion_accessibility(self):
         for path in ("js/ios.js", "css/theme.css", "css/ios.css"):

@@ -5,6 +5,32 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
     if (!(image instanceof HTMLImageElement) || !image.closest('.market-card-icon')) return;
     image.hidden = true;
   }, true);
+  const layouts = document.querySelectorAll('.catalog-view [data-layout]');
+  const layoutKey = 'webtoapp-market-view';
+
+  function showLayout(layout) {
+    marketList.dataset.layout = layout;
+    for (const button of layouts) {
+      button.setAttribute('aria-pressed', String(button.dataset.layout === layout));
+    }
+  }
+
+  let preferredLayout;
+  try { preferredLayout = localStorage.getItem(layoutKey); } catch {}
+  showLayout(preferredLayout === 'list' ? 'list' : 'grid');
+  for (const button of layouts) {
+    button.addEventListener('click', () => {
+      const layout = button.dataset.layout;
+      if (marketList.dataset.layout === layout) return;
+      showLayout(layout);
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches && marketList.animate) {
+        marketList.animate([{ opacity: .45, translate: '0 6px' }, { opacity: 1, translate: '0 0' }],
+          { duration: 280, easing: 'cubic-bezier(.2,.85,.3,1)' });
+      }
+      try { localStorage.setItem(layoutKey, layout); } catch {}
+    });
+  }
+
   const marketEmpty = document.getElementById('market-empty');
   const marketSearchInput = document.getElementById('market-search');
   const marketSortSelect = document.getElementById('market-sort');
@@ -55,7 +81,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
       emptyText.textContent = t(key);
     }
     const fragment = document.createDocumentFragment();
-    list.forEach((item) => {
+    list.forEach((item, index) => {
       const publicPath = getAbsoluteUrl(item.public_path || `/a/${item.app_id}`);
       const tags = Array.isArray(item.tags) ? item.tags.slice(0, 4) : [];
       const tagChips = tags.map((tag) => `<span class="market-tag">${escapeHtml(tag)}</span>`).join('');
@@ -83,6 +109,7 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
       const card = document.createElement('article');
       card.className = 'market-card';
       card.classList.toggle('motion-reveal', animate);
+      if (animate) card.style.setProperty('--entry-delay', Math.min(260, index * 28) + 'ms');
       card.innerHTML = `
         <div class="market-card-head">
           <div class="market-card-icon">${iconHtml}</div>
@@ -241,8 +268,6 @@ window.WtaMarket = function ({ t, locale, relTime, getAbsoluteUrl, escapeHtml, l
   marketSortSelect.addEventListener('change', () => loadMarket({ animate: true }));
   if (marketLanguageSelect) marketLanguageSelect.addEventListener('change', () => loadMarket({ animate: true }));
   if (marketResetBtn) {
-    // It used to be a bare anchor inside the empty state with no handler, so
-    // "Clear filters" did nothing at all (issue #309).
     marketResetBtn.addEventListener('click', () => {
       marketSearchInput.value = '';
       if (marketLanguageSelect) marketLanguageSelect.value = '';

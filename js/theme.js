@@ -20,6 +20,7 @@
   };
   let preference = 'system';
   let picker;
+  let reveal;
 
   function syncPicker() {
     if (!picker) return;
@@ -41,7 +42,23 @@
     const theme = dark ? 'dark' : 'light';
     if (animate === true && root.dataset.theme !== theme && typeof document.startViewTransition === 'function' &&
         !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.startViewTransition(() => applyTheme()).ready.catch(() => {});
+      const rect = picker.querySelector('summary').getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
+      root.style.setProperty('--reveal-center', x + 'px ' + y + 'px');
+      root.style.setProperty('--reveal-radius', radius + 'px');
+      root.classList.add('theme-reveal');
+      const transition = document.startViewTransition(() => applyTheme());
+      reveal = transition;
+      transition.ready.catch(() => {});
+      transition.finished.finally(() => {
+        if (reveal !== transition) return;
+        reveal = null;
+        root.classList.remove('theme-reveal');
+        root.style.removeProperty('--reveal-center');
+        root.style.removeProperty('--reveal-radius');
+      });
       return;
     }
     root.dataset.theme = theme;
@@ -80,7 +97,7 @@
       try { localStorage.setItem(key, preference); } catch (_error) {}
       picker.open = false;
       applyTheme(true);
-      trigger.focus();
+      trigger.focus({ preventScroll: true });
     });
     document.addEventListener('click', (event) => {
       if (picker.open && !picker.contains(event.target)) picker.open = false;
@@ -88,7 +105,7 @@
     picker.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || !picker.open) return;
       picker.open = false;
-      trigger.focus();
+      trigger.focus({ preventScroll: true });
     });
   });
 })();

@@ -1,5 +1,3 @@
-/* WebToApp — ja translations (split from i18n.strings.js, issue #228).
-   Loaded on demand by js/i18n.js; en ships as the built-in fallback. */
 (function () {
   'use strict';
   var R = window.I18n.register;
@@ -359,6 +357,10 @@ R('ja', {
     'history.visibilityPrivate': '非公開',
     'history.visibilityHint': 'マーケットでの公開 / 非公開を切り替える',
     'market.kicker': '公開リンク',
+    'market.layout': '表示形式',
+    'market.grid': 'グリッド表示',
+    'market.list': 'リスト表示',
+    'search.clear': '検索をクリア',
     'market.title': 'アプリマーケット',
     'market.sub': '作成者が公開リンクとして公開したアプリ。検索、タグ絞り込み、自由にインストールできます。',
     'market.searchPlaceholder': 'アプリを検索...',

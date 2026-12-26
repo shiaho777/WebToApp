@@ -1,19 +1,3 @@
-/* ============================================================
-   WebToApp — Lightweight i18n runtime
-   Zero dependencies. Loaded BEFORE app.v5.js.
-
-   Usage:
-     I18n.t('key', { param: value })   -> translated string
-     I18n.setLanguage('en')            -> switch language
-     I18n.locale()                     -> BCP47 locale for Intl/toLocaleString
-     window event 'i18n:changed'       -> fired on language switch
-   HTML wiring:
-     data-i18n="key"                   -> sets textContent
-     data-i18n-placeholder="key"       -> sets placeholder
-     data-i18n-aria-label="key"        -> sets aria-label
-     data-i18n-title="key"             -> sets title
-     data-i18n-alt="key"               -> sets alt
-   ============================================================ */
 (function () {
   'use strict';
 
@@ -24,19 +8,13 @@
     en: 'en-US', zh: 'zh-CN', ja: 'ja-JP', ar: 'ar',
     ru: 'ru-RU', es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR', de: 'de-DE', ko: 'ko-KR'
   };
-  // Native language names for the switcher.
   var NATIVE_NAMES = {
     en: 'English', zh: '中文', ja: '日本語', ar: 'العربية', ru: 'Русский',
     es: 'Español', pt: 'Português', fr: 'Français', de: 'Deutsch', ko: '한국어'
   };
 
-  // Translation tables register via I18n.register. English ships synchronously
-  // (js/i18n.en.js) as the always-present fallback; every other language loads
-  // on demand from js/i18n.<lang>.js — the old single 197KB all-languages file
-  // made single-language users download ~90% waste and blocked first paint.
   var TRANSLATIONS = {};
-  // Bump together with the per-language files' content (cache busting).
-  var LANG_VERSION = '20261224-quick1';
+  var LANG_VERSION = '20261226-mochi';
   var loadedLangs = { en: true };
   var pendingLangs = {};
 
@@ -46,7 +24,7 @@
       var script = document.createElement('script');
       script.src = '/js/i18n.' + lang + '.js?v=' + LANG_VERSION;
       script.onload = function () { loadedLangs[lang] = true; resolve(); };
-      script.onerror = function () { resolve(); }; // t() falls back to en per key
+      script.onerror = function () { resolve(); };
       document.head.appendChild(script);
     });
     pendingLangs[lang] = promise;
@@ -54,13 +32,10 @@
   }
 
   function detect() {
-    // An explicit user choice (from the switcher) always wins and persists.
     try {
       var saved = window.localStorage.getItem(STORE_KEY);
       if (saved && SUPPORTED.indexOf(saved) !== -1) return saved;
-    } catch (_e) { /* ignore */ }
-    // First visit: follow the browser/OS language preference list in order,
-    // matching an exact tag first then the base subtag ('zh-TW' -> 'zh').
+    } catch (_e) {}
     var prefs = [];
     try {
       if (navigator.languages && navigator.languages.length) {
@@ -68,7 +43,7 @@
       } else if (navigator.language || navigator.userLanguage) {
         prefs = [navigator.language || navigator.userLanguage];
       }
-    } catch (_e) { /* ignore */ }
+    } catch (_e) {}
     for (var i = 0; i < prefs.length; i++) {
       var tag = String(prefs[i] || '').toLowerCase();
       if (!tag) continue;
@@ -150,9 +125,7 @@
   function setLanguage(lang) {
     if (SUPPORTED.indexOf(lang) === -1) return;
     current = lang;
-    try { window.localStorage.setItem(STORE_KEY, lang); } catch (_e) { /* ignore */ }
-    // Apply immediately with whatever is registered (en fallback covers any
-    // missing key), then re-apply once the on-demand language file lands.
+    try { window.localStorage.setItem(STORE_KEY, lang); } catch (_e) {}
     applyCurrent();
     if (lang !== 'en' && !loadedLangs[lang]) {
       loadLanguage(lang).then(function () {
@@ -161,14 +134,12 @@
     }
   }
 
-  // Public API
   window.I18n = {
     t: t,
     locale: locale,
     setLanguage: setLanguage,
     applyTranslations: applyTranslations,
     register: function (lang, tableObj) {
-      // Merge, not replace — feature blocks may register the same lang twice.
       TRANSLATIONS[lang] = Object.assign(TRANSLATIONS[lang] || {}, tableObj);
     },
     supported: SUPPORTED.slice(),
@@ -178,8 +149,6 @@
     get current() { return current; }
   };
 
-  // Apply <html lang/dir> immediately to minimize layout flash; full apply
-  // happens once the DOM is ready (translations are registered just below).
   applyDocumentChrome();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { setLanguage(current); });

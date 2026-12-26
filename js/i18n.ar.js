@@ -1,5 +1,3 @@
-/* WebToApp — ar translations (split from i18n.strings.js, issue #228).
-   Loaded on demand by js/i18n.js; en ships as the built-in fallback. */
 (function () {
   'use strict';
   var R = window.I18n.register;
@@ -359,6 +357,10 @@ R('ar', {
     'history.visibilityPrivate': 'خاص',
     'history.visibilityHint': 'تبديل الإدراج العام / الخاص في السوق',
     'market.kicker': 'روابط عامة',
+    'market.layout': 'طريقة العرض',
+    'market.grid': 'عرض شبكي',
+    'market.list': 'عرض القائمة',
+    'search.clear': 'مسح البحث',
     'market.title': 'سوق التطبيقات',
     'market.sub': 'تطبيقات نشرها منشئوها كروابط عامة. ابحث، رشّح بالوسم، وثبّت أيًا منها.',
     'market.searchPlaceholder': 'ابحث عن تطبيقات...',
