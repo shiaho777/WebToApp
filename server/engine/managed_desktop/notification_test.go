@@ -35,7 +35,7 @@ func TestDeploymentBackgroundDelivery(t *testing.T) {
 	if app == "" {
 		t.Skip("production smoke test requires an operator-owned test app")
 	}
-	if !regexp.MustCompile("^[a-f0-9]{8}$").MatchString(app) {
+	if !regexp.MustCompile("^([a-f0-9]{8}|[a-f0-9]{16})$").MatchString(app) {
 		t.Fatal("invalid app ID")
 	}
 	ver, err := strconv.Atoi(os.Getenv("WTA_PILOT_VERSION"))

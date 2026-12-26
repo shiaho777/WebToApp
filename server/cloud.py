@@ -5,6 +5,7 @@ import secrets
 import tempfile
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -12,8 +13,12 @@ from pydantic import BaseModel, Field
 from server import main
 
 
+def cloud_enabled():
+    return os.getenv("CLOUD_MANAGEMENT", "").lower() in {"1", "true"}
+
+
 def enabled():
-    if os.getenv("CLOUD_MANAGEMENT", "").lower() not in {"1", "true"}:
+    if not cloud_enabled():
         raise HTTPException(404, "Cloud management disabled")
 
 
@@ -52,6 +57,41 @@ def authorize(db, app_id, request):
     return number
 
 
+def creation_capabilities():
+    available = cloud_enabled() and not os.getenv("CLOUD_PILOT_APP", "").strip()
+    origin = urlsplit(main.config.public_base_url() or "")
+    site = urlsplit(main.config.site_public_base_url() or "")
+    url = bool(available and origin.scheme == "https" and origin.hostname)
+    html = bool(url and site.scheme == "https" and site.hostname and site.hostname != origin.hostname)
+    return {"enabled": available, "create_url": url, "create_html": html}
+
+
+def claim_bucket(request):
+    from server.cloud_runtime import budget_bucket
+
+    return budget_bucket("claim:" + main._client_ip(request))
+
+
+def prepare_creation(request, source_type, app_id):
+    if app_id:
+        raise HTTPException(409, "Use the management page to enable an existing app")
+    if not creation_capabilities()["create_" + source_type]:
+        raise HTTPException(409, detail={"code": "cloud.createUnavailable"})
+    if main._require_fingerprint(request).startswith("ip:"):
+        raise HTTPException(400, "missing_device_fingerprint")
+    return {"app_id": secrets.token_hex(8), "cloud_claim_bucket": claim_bucket(request)}
+
+
+def add_manager(db, app_id, number, bucket):
+    from server.cloud_runtime import charge_budget
+
+    charge_budget(db, bucket, 30)
+    if db.execute("SELECT count(*) FROM managers WHERE owner=?", (number,)).fetchone()[0] >= 50:
+        raise HTTPException(429, "Managed app limit reached")
+    db.execute("INSERT INTO managers(app,owner) VALUES(?,?)", (app_id, number))
+    main.cloud_store.log(db, app_id, number, "claim")
+
+
 @router.post("/apps/{app_id}/cloud/claim")
 def claim(app_id: str, request: Request):
     with main._app_write_lock(app_id), main.cloud_store.transaction() as db:
@@ -64,18 +104,7 @@ def claim(app_id: str, request: Request):
         if row and row[0] != number:
             raise HTTPException(409, "App already managed")
         if not row:
-            from server.cloud_runtime import budget
-
-            budget(db, "claim:" + main._client_ip(request), 30)
-            if (
-                db.execute(
-                    "SELECT count(*) FROM managers WHERE owner=?", (number,)
-                ).fetchone()[0]
-                >= 50
-            ):
-                raise HTTPException(429, "Managed app limit reached")
-            db.execute("INSERT INTO managers(app,owner) VALUES(?,?)", (app_id, number))
-            main.cloud_store.log(db, app_id, number, "claim")
+            add_manager(db, app_id, number, claim_bucket(request))
         return {"app_id": app_id, "owner": number}
 
 

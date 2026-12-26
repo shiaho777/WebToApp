@@ -1,9 +1,13 @@
 import json
+from pathlib import Path
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from fastapi.testclient import TestClient
 
-from server import main
+from server import cloud_releases, main
+from server.engine import managed_desktop
+from server.engine.apk_builder import ApkBuilder
 from server.cloud_store import CloudStore
 from server.community_store import CommunityStore
 from server.history_store import HistoryStore
@@ -45,7 +49,10 @@ def test_claim_retention_recovery_and_retirement(managed, monkeypatch):
         client.post(url + "/claim", headers={"x-edit-token": "wrong"}).status_code
         == 403
     )
+    assert client.get("/api/history").json()["items"][0]["cloud_managed"] is False
     assert client.post(url + "/claim").status_code == 200
+    assert client.get("/api/history").json()["items"][0]["cloud_managed"] is True
+    assert client.get(url).json()["builds"] == []
     assert client.post(url + "/claim").status_code == 200
     assert client.delete("/api/history/testapp").status_code == 200
     monkeypatch.setattr(
@@ -305,3 +312,122 @@ def test_ntfy_registration_accepts_only_unifiedpush_topics(monkeypatch):
     assert not endpoint_allowed(endpoint + "?up=1&other=1")
     assert not endpoint_allowed(endpoint.replace("ntfy.sh", "example.org"))
     assert not endpoint_allowed(endpoint.replace("/up", "/up/"))
+
+
+@pytest.fixture
+def creation(managed, monkeypatch):
+    client, app = managed
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://apps.example.test")
+    monkeypatch.setenv("SITE_PUBLIC_BASE_URL", "https://sites.example.test")
+    monkeypatch.delenv("CLOUD_PILOT_APP", raising=False)
+    monkeypatch.setattr(main, "_enforce_build_budgets", AsyncMock())
+    monkeypatch.setattr(main, "distill_rate_limiter", main.IPRateLimiter(max_requests=20, window_seconds=60))
+    monkeypatch.setattr(main.distiller, "_generated_root", lambda: app.parent)
+    monkeypatch.setattr(main.distiller, "_fetch_icon", lambda *args, **kwargs: None)
+    monkeypatch.setattr(main.distiller, "_upload_downloads_to_cdn", lambda *args: {})
+    submit = AsyncMock(return_value={"task_id": "pending"})
+    monkeypatch.setattr(main.distill_queue, "submit", submit)
+
+    def apk(self, output, url, *args, **kwargs):
+        assert kwargs["feature_options"]["managed"]
+        Path(output).write_text(url)
+        return True
+
+    def desktop(directory, platform, recipe, icon):
+        (directory / cloud_releases.FILES[platform]).write_text(str(recipe["android_version_code"]))
+
+    monkeypatch.setattr(ApkBuilder, "build_apk", apk)
+    monkeypatch.setattr(managed_desktop, "package", desktop)
+    monkeypatch.setattr(cloud_releases, "apk_certificate", lambda path: "a" * 64)
+    return client, submit
+
+
+@pytest.mark.parametrize("source", ["url", "html"])
+def test_first_managed_download_and_owner(creation, source):
+    client, submit = creation
+    fields = {"enable_cloud": True, "name": "Example"}
+    options = {"visibility": "private", "android-version-code": 7}
+    if source == "html":
+        res = client.post("/api/distill/html", data={**fields, "options": json.dumps(options)},
+                          files={"file": ("app.html", b"<h1>Test</h1>", "text/html")})
+    else:
+        res = client.post("/api/distill", json={**fields, "url": "https://example.org", "options": options})
+    assert res.status_code == 202
+    payload = submit.await_args.args[0]
+    result = main._run_distill_job(payload)
+    app = result["app_id"]
+    history = client.get("/api/history").json()["items"]
+    assert {item["app_id"]: item["cloud_managed"] for item in history} == {app: True, "testapp": False}
+    if source == "html":
+        assert result["recipe"]["url"] == f"https://sites.example.test/a/{app}/site/index.html"
+        assert (main.APPS_DIR / app / "site/index.html").read_bytes() == b"<h1>Test</h1>"
+    assert result["recipe"]["visibility"] == "private"
+    assert "edit_token" not in result["recipe"]
+    assert client.get(f"/a/{app}/download/android").text == (
+        f"https://apps.example.test/a/{app}/runtime?platform=android&version=7"
+    )
+    assert client.get(f"/a/{app}/download/windows").text == "7"
+    assert client.get(f"/a/{app}/runtime").is_success
+    api = f"/api/apps/{app}"
+    check = client.post(api + "/runtime/check-in", json={"platform": "windows", "version": 7},
+                        headers={"Authorization": "Bearer " + "a" * 64})
+    assert check.json()["update"] is None
+    assert client.get(api + "/cloud").status_code == 403
+    client.headers["x-edit-token"] = result["edit_token"]
+    overview = client.get(api + "/cloud").json()
+    assert overview["total_devices"] == 1
+    assert {r["platform"] for r in overview["releases"]} == set(cloud_releases.FILES)
+    assert all(b["published"] for b in overview["builds"])
+    if source == "url":
+        update = {"app_id": app, "edit_token": result["edit_token"]}
+        assert client.post("/api/distill", json=update).status_code == 202
+        next_result = main._run_distill_job(submit.await_args.args[0])
+        assert next_result["recipe"]["android_version_code"] == 8
+        assert client.get(f"/a/{app}/builds/8/windows").status_code == 404
+        assert client.get(f"/a/{app}/download/windows").text == "7"
+    client.cookies.set("webtoapp_device_fingerprint", "other")
+    assert client.get(api + "/cloud").status_code == 403
+
+
+def test_cloud_creation_rejects_unsupported_requests(creation, monkeypatch):
+    client, submit = creation
+    url = "/api/distill"
+    fields = {"enable_cloud": True, "url": "https://example.org"}
+    assert client.post(url, json={**fields, "app_id": "testapp", "edit_token": "owner-key"}).status_code == 409
+    monkeypatch.delenv("SITE_PUBLIC_BASE_URL")
+    flags = client.get("/api/cloud/capabilities").json()
+    assert flags["create_url"] and not flags["create_html"]
+    assert client.post(url + "/html", data={"enable_cloud": True}).status_code == 409
+    monkeypatch.setenv("CLOUD_PILOT_APP", "testapp")
+    assert client.post(url, json=fields).status_code == 409
+    monkeypatch.delenv("CLOUD_PILOT_APP")
+    client.cookies.clear()
+    assert client.post(url, json=fields).status_code == 400
+    monkeypatch.setenv("CLOUD_MANAGEMENT", "0")
+    assert client.post(url, json=fields).status_code == 409
+    submit.assert_not_awaited()
+    assert client.post(url, json={"url": fields["url"]}).status_code == 202
+    assert "cloud_claim_bucket" not in submit.await_args.args[0]
+
+
+def test_first_cloud_archive_failure_rolls_back(creation, monkeypatch):
+    client, submit = creation
+    monkeypatch.setattr(cloud_releases, "apk_certificate", Mock(side_effect=ValueError("No signature")))
+    res = client.post("/api/distill", json={"enable_cloud": True, "url": "https://example.org"})
+    assert res.status_code == 202
+    payload = submit.await_args.args[0]
+    with pytest.raises(ValueError, match="No signature"):
+        main._run_distill_job(payload)
+    app = payload["app_id"]
+    assert not main.cloud_store.managed(app)
+    assert not (main.APPS_DIR / app).exists()
+    assert not (main.APPS_DIR / "_releases" / app).exists()
+
+
+@pytest.mark.parametrize("signer", ["Signer #1", "V3.0 Signer:"])
+def test_android_certificate_output(monkeypatch, signer):
+    monkeypatch.setattr(ApkBuilder, "_find_tool", lambda *_: "apksigner")
+    digest = "b" * 64
+    output = f"{signer} certificate SHA-256 digest: {digest}\n"
+    monkeypatch.setattr(cloud_releases.subprocess, "run", Mock(return_value=Mock(stdout=output)))
+    assert cloud_releases.apk_certificate("android.apk") == digest

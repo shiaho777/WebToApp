@@ -12,7 +12,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from server import main
-from server.cloud import authorize, enabled
+from server.cloud import authorize, creation_capabilities, enabled
 from server.cloud_messages import now
 from server.cloud_runtime import budget, installed
 from server.net import pinned_targets, read_limited_response
@@ -646,10 +646,7 @@ def find_devices(app_id: str, request: Request, q: str = ""):
 
 @router.get("/api/cloud/capabilities")
 def capabilities():
-    return {
-        "enabled": main.os.getenv("CLOUD_MANAGEMENT") == "1"
-        and not main.os.getenv("CLOUD_PILOT_APP")
-    }
+    return creation_capabilities()
 
 
 @router.get("/api/cloud/mine")

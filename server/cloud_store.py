@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from contextlib import closing, contextmanager
 
@@ -111,6 +112,14 @@ class CloudStore:
                 db.execute("SELECT 1 FROM managers WHERE app=?", (app,)).fetchone()
                 is not None
             )
+
+    def managed_ids(self, app_ids):
+        with closing(self.connect()) as db:
+            rows = db.execute(
+                "SELECT app FROM managers WHERE app IN (SELECT value FROM json_each(?))",
+                (json.dumps(app_ids),),
+            )
+            return {row["app"] for row in rows}
 
     def protected(self):
         with closing(self.connect()) as db:

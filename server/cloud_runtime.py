@@ -51,9 +51,17 @@ def installed(db, app_id, request):
     return row
 
 
-def budget(db, key, limit):
+def budget_bucket(key):
     day = int(time.time()) // 86400
-    bucket = hashlib.sha256((str(day) + key).encode()).hexdigest()
+    return hashlib.sha256((str(day) + key).encode()).hexdigest()
+
+
+def budget(db, key, limit):
+    charge_budget(db, budget_bucket(key), limit)
+
+
+def charge_budget(db, bucket, limit):
+    day = int(time.time()) // 86400
     count = db.execute(
         "SELECT uses FROM budgets WHERE bucket=? AND day=?", (bucket, day)
     ).fetchone()

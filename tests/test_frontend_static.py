@@ -6,6 +6,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LANGS = ("en", "zh", "ja", "ko", "ar", "ru", "es", "pt", "fr", "de")
 NEW_KEYS = (
+    "cloud.enableManagement",
+    "cloud.claimDaily",
+    "cloud.claimLimit",
+    "cloud.claimDenied",
+    "cloud.createHint",
+    "cloud.createUnavailable",
     "ui.close",
     "ui.cancel",
     "ui.confirm",
@@ -605,7 +611,7 @@ class BrandAndComponentSystemTests(unittest.TestCase):
         self.assertTrue((ROOT / "js/ios.js").is_file())
         self.assertIn("js/ui.js?v=20261226-ios2", html)
         self.assertIn("css/create.css?v=20261226-ios3", html)
-        for path in ("css/ios.css", "js/ios.js", "js/market.js", "js/pages.js", "js/i18n.js", "js/i18n.en.js"):
+        for path in ("css/ios.css", "js/ios.js", "js/market.js", "js/pages.js"):
             self.assertIn(path + "?v=20261226-mochi", html)
         for path in ("css/theme.css", "js/theme.js"):
             for source in (html, _read("server/runtime.html"), _read("server/cloud_runtime.py")):
@@ -619,7 +625,10 @@ class BrandAndComponentSystemTests(unittest.TestCase):
         self.assertEqual(html.count('class="search-clear"'), 2)
         self.assertEqual(html.count('aria-controls="market-list"'), 2)
         self.assertIn("webtoapp-market-view", _read("js/market.js"))
-        self.assertIn("var LANG_VERSION = '20261226-mochi'", _read("js/i18n.js"))
+        for path in ("js/i18n.js", "js/i18n.en.js"):
+            for source in (html, _read("server/runtime.html")):
+                self.assertIn(path + "?v=20261226-cloud-menu2", source)
+        self.assertIn("var LANG_VERSION = '20261226-cloud-menu2'", _read("js/i18n.js"))
         for lang in LANGS:
             src = _read(f"js/i18n.{lang}.js")
             for key in ("market.layout", "market.grid", "market.list", "search.clear"):
@@ -1431,7 +1440,8 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261213-build1", self.html)
-        self.assertIn("js/app.v5.js?v=20261224-submit1", self.html)
+        self.assertIn("js/cloud.js?v=20261226-cloud-menu2", self.html)
+        self.assertIn("js/app.v5.js?v=20261226-cloud-menu2", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

@@ -1,16 +1,8 @@
-/* ============================================================
-   WebToApp — Frontend Logic
-   Zero dependencies. Every function earns its place.
-   ============================================================ */
-
 (function () {
   'use strict';
 
   const setMotionVisible = window.WtaMotion?.setVisible || ((element, visible) => element.classList.toggle('hidden', !visible));
   const resizeWithMotion = window.WtaMotion?.resize || ((_element, update) => update());
-  // --- Short-lived render cache ---
-  // The APIs are fast at the origin but can spend seconds behind the CDN.
-  // Paint the last real response immediately, then replace it with fresh data.
   const RENDER_CACHE_PREFIX = 'webtoapp-render-cache-v1:';
   const RENDER_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -31,11 +23,9 @@
     try {
       window.localStorage.setItem(RENDER_CACHE_PREFIX + name, JSON.stringify({ ts: Date.now(), value }));
     } catch (_err) {
-      // Storage may be unavailable or full; the cache is optional.
     }
   }
 
-  // --- Counter Animation ---
   const reducedMotionQuery = window.matchMedia
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
     : null;
@@ -89,7 +79,6 @@
       } else {
         el.textContent = target.toLocaleString('en-US');
       }
-      // A painted (cached) value must not be animated from zero later.
       animatedCounters.add(el);
     });
   }
@@ -105,12 +94,9 @@
       paintHomepageStats(stats, !cached);
       writeRenderCache('stats', stats);
     } catch (_err) {
-      // Leave the cached/zero values in place rather than inventing numbers.
     }
   }
 
-
-  // --- DOM refs ---
   const urlInput = document.getElementById('url-input');
   const distillBtn = document.getElementById('distill-btn');
   const distillBtnLabel = distillBtn.querySelector('[data-i18n]');
@@ -161,6 +147,10 @@
   const resultVisibility = document.getElementById('result-visibility');
   const pendingBuildList = document.getElementById('pending-builds');
   const configPanel = document.getElementById('config-panel');
+  const createCloud = document.getElementById('create-cloud');
+  const enableCloud = document.getElementById('enable-cloud');
+  const cloudHint = document.getElementById('create-cloud-hint');
+  const resultCloud = document.getElementById('result-cloud');
   const pageContent = document.getElementById('page-content');
   const visibilityHint = document.getElementById('visibility-hint');
   document.getElementById('platform-outputs').open = window.matchMedia('(min-width: 1181px)').matches;
@@ -193,7 +183,6 @@
   const tagAdd = document.getElementById('tag-add');
   const tagCount = document.getElementById('tag-count');
 
-
   const historySelectBar = document.getElementById('history-select-bar');
   const historySelectAll = document.getElementById('history-select-all');
   const historySelectCount = document.getElementById('history-select-count');
@@ -217,10 +206,8 @@
   const htmlFileError = document.getElementById('html-file-error');
   const htmlFileErrorReason = document.getElementById('html-file-error-reason');
   let currentUrl = '';
-  let inputMode = 'url'; // 'url' | 'html'
+  let inputMode = 'url';
   let htmlFile = null;
-  // Chunked-upload session (#341): one staged upload feeds both the
-  // analysis and the build, so a large file is streamed only once.
   let htmlUploadSession = null;
   let activeHtmlRequest = null;
   const HTML_CHUNK_BYTES = 128 * 1024;
@@ -229,8 +216,6 @@
   let pendingAutoScrollTimer = null;
   let revealAfterAnalysis = false;
   let customIconDataUrl = '';
-  // About-fold images: null = untouched (rebuilds keep stored images),
-  // [] = user cleared, [...] = replacement data URLs (max 3).
   let aboutImageDataUrls = null;
   let detectedIconDataUrl = '';
   let siteIconPreview = null;
@@ -242,24 +227,20 @@
   let historyExpanded = false;
   const HISTORY_PREVIEW_COUNT = 5;
   const historySelected = new Set();
+  const pendingCloudClaims = new Set();
   let analysisPending = false;
   let analysisSequence = 0;
   let nameEditedAt = -1;
   let colorEditedAt = -1;
   let iconEditedAt = -1;
   let resultApp = null;
-  // A finished build turns the hero button into "finish creating", which
-  // resets the page in place instead of forcing a reload (#325).
   let creationDone = false;
-  // Link visibility for the build: Public lists in the market, Private keeps
-  // the link working without a listing. Public is the default (#345).
   let currentVisibility = 'public';
   const pendingBuilds = new Map();
   const pendingBuildPrefix = 'webtoapp-build:';
   const pendingBuildMaxAge = 24 * 60 * 60 * 1000;
   const selectedTags = new Set();
 
-  // --- App language picker ---
   const LANGUAGES = [
     { code: 'en', name: 'English' },
     { code: 'zh', name: '中文' },
@@ -372,8 +353,6 @@
     });
   }
   renderLanguagePicker();
-  // edit_token is the only proof of app ownership — visibility/URL edits
-  // require it server-side, so persist it across reloads like the fingerprint.
   const EDIT_TOKENS_KEY = 'webtoapp-edit-tokens-v1';
   let editTokens = {};
   try { editTokens = JSON.parse(localStorage.getItem(EDIT_TOKENS_KEY) || '{}') || {}; } catch (e) { editTokens = {}; }
@@ -480,8 +459,6 @@
     return (visibleHeight / targetHeight) >= threshold;
   }
 
-  // A freshly revealed workspace must land at the top of the viewport, or the
-  // generate button below the fold goes unnoticed (#327).
   const WORKSPACE_REVEAL_VISIBILITY = 0.9;
 
   function revealBuildOutput() {
@@ -495,9 +472,6 @@
     }, 60);
   }
 
-  // Reveal the workspace *and* keep the generate button on screen: aligning
-  // the panel top under the sticky nav can still leave the button under the
-  // fold in a short window (#339).
   function scheduleWorkspaceReveal(delay = 120) {
     cancelPendingAutoScroll();
     pendingAutoScrollTimer = window.setTimeout(() => {
@@ -546,7 +520,6 @@
     return Number.isFinite(parsed) && parsed > 0 ? parsed : '';
   }
 
-  // Desktop shell window dimension (px). '' = browser default (no flag).
   function sanitizeWindowSize(value) {
     if (value === null || value === undefined) return '';
     if (String(value).trim() === '') return '';
@@ -598,8 +571,6 @@
     };
   }
 
-  // Multipart uploads must not carry a JSON Content-Type; the browser sets
-  // the multipart boundary itself.
   function apiUploadHeaders() {
     return { 'X-Device-Fingerprint': deviceFingerprint };
   }
@@ -638,6 +609,7 @@
     setCreationDone(false);
     const nextMode = mode === 'html' ? 'html' : 'url';
     if (nextMode !== inputMode) {
+      enableCloud.checked = false;
       stopHtmlRequest();
       setHtmlFileError('');
       urlInputWrap.classList.add('is-mode-switched');
@@ -647,6 +619,7 @@
       workspace.classList.add('hidden');
     }
     inputMode = nextMode;
+    renderCloudCreation();
     modeUrlBtn.classList.toggle('active', inputMode === 'url');
     modeHtmlBtn.classList.toggle('active', inputMode === 'html');
     modeUrlBtn.setAttribute('aria-pressed', String(inputMode === 'url'));
@@ -655,11 +628,6 @@
     htmlInputWrap.classList.toggle('hidden', inputMode !== 'html');
   }
 
-  // --- Platform tabs (per-platform settings) ---
-  // Only Android currently exposes extra knobs (they drive the real APK
-  // build); the other panels document their fixed shells + shared-settings
-  // reuse. IDs of the Android inputs are unchanged so the submit path below
-  // keeps working untouched.
   const platformTabs = Array.from(document.querySelectorAll('[data-platform-tab]'));
   const platformPanels = Array.from(document.querySelectorAll('[data-platform-panel]'));
   function selectPlatformTab(name, focusTab) {
@@ -696,8 +664,6 @@
     return `${n} B`;
   }
 
-  // The server reports HtmlUploadError in English; map the ones a creator can
-  // actually hit so the inline message reads in their own language (#327).
   const HTML_UPLOAD_ERRORS = {
     'Archive must contain index.html at its root': 'htmlUpload.err.noIndex',
     'Only .html, .htm and .zip uploads are supported': 'htmlUpload.err.type',
@@ -707,9 +673,6 @@
     'Archive is empty': 'htmlUpload.err.emptyArchive',
   };
 
-  // Returns the translated reason plus whether the "single .html / zip with
-  // index.html" hint applies. A size or gateway rejection is not about the
-  // file's shape, so that hint would be wrong there (#333).
   function htmlUploadFailure(detail, status) {
     if (detail && typeof detail === 'object' && detail.code === 'htmlUpload.tooLarge') {
       const limit = Number(detail.limit);
@@ -723,13 +686,10 @@
     if (detail && typeof detail === 'object' && detail.code === 'htmlUpload.largeQuota') {
       return { message: apiErrorMessage(detail, 'err.generateFailed'), hint: false };
     }
-    // nginx answers an oversized body with its own HTML page, so the JSON
-    // parse failed but the status still says why.
     if (status === 413) return { message: t('htmlUpload.err.tooLarge'), hint: false };
     const raw = detail && typeof detail === 'object' ? String(detail.message || '') : '';
     const key = raw ? HTML_UPLOAD_ERRORS[raw] : '';
     if (!key && !detail && status >= 500) {
-      // A gateway timeout on a slow upload looks like a failed request here.
       return { message: t('err.network'), hint: false };
     }
     return { message: key ? t(key) : apiErrorMessage(detail, 'err.generateFailed'), hint: true };
@@ -949,8 +909,6 @@
     updateHistoryToggle(filtered.length);
     if (!filtered.length) return;
 
-    // Collapsed by default to keep the page short; selection mode and any
-    // active filter render everything so nothing stays out of reach.
     const visibleList = (historySelectMode || historyExpanded || historyQuery.trim() || historyVisibility)
       ? filtered
       : filtered.slice(0, HISTORY_PREVIEW_COUNT);
@@ -984,6 +942,8 @@
       row.classList.toggle('is-public', isPublic);
       row.dataset.appId = appId;
       row._historyItem = item;
+      const canManage = cloudAvailable && editTokens[appId] && typeof item.cloud_managed === 'boolean';
+      const manageLabel = item.cloud_managed ? 'cloud.manage' : 'cloud.enableManagement';
       row.innerHTML = `
         <div class="app-row-check">
           <input type="checkbox" aria-label="${escapeHtml(item.name || appId)}" data-select="${escapeHtml(appId)}" ${historySelected.has(appId) ? 'checked' : ''}>
@@ -1020,7 +980,7 @@
             <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
           </button>
           <div class="row-menu hidden" role="menu">
-            ${cloudAvailable && editTokens[appId] ? `<button type="button" role="menuitem" data-cloud="${escapeHtml(appId)}">${escapeHtml(t('cloud.manage'))}</button>` : ''}
+            ${canManage ? `<button type="button" role="menuitem" data-cloud="${escapeHtml(appId)}">${escapeHtml(t(manageLabel))}</button>` : ''}
             <button type="button" role="menuitem" data-copy="${escapeHtml(publicPath)}">${escapeHtml(t('history.copyLink'))}</button>
             ${editTokens[appId] ? `<button type="button" role="menuitem" data-edit="${escapeHtml(appId)}">${escapeHtml(t('update.action'))}</button>
             <button type="button" role="menuitem" data-regenerate="${escapeHtml(appId)}">${escapeHtml(t('history.regenerate'))}</button>` : ''}
@@ -1053,8 +1013,6 @@
   async function loadHistory() {
     const request = ++historyRequest;
     historyError.classList.add('hidden');
-    // Only the initial load may paint the cached list. Reloads after a
-    // delete/visibility change must not flash the pre-action rows.
     const cached = lastHistoryItems.length ? null : readRenderCache('history');
     if (cached && Array.isArray(cached.items)) renderHistory(cached.items);
     try {
@@ -1105,7 +1063,7 @@
     const candidates = new Set();
     const currentLink = appLink && appLink.value ? appLink.value : '';
     [currentLink, window.location.href].forEach((value) => {
-      const match = String(value || '').match(/\/a\/([a-f0-9]{8})(?:[/?#]|$)/i);
+      const match = String(value || '').match(/\/a\/([a-f0-9]{8}|[a-f0-9]{16})(?:[/?#]|$)/i);
       if (match) candidates.add(match[1]);
     });
     if (!candidates.size) return [];
@@ -1113,7 +1071,6 @@
       try {
         await attachHistoryItem(appId);
       } catch (_err) {
-        // Ignore failed recovery attempts; the app may no longer exist.
       }
     }
     return loadHistory();
@@ -1253,12 +1210,11 @@
   }
 
   function renderAppUpdateFields() {
+    enableCloud.checked = false;
+    renderCloudCreation();
     updateFields.classList.toggle('hidden', !editingApp);
     updateUrlField.hidden = editingApp?.sourceType !== 'url';
     updateHtmlField.hidden = editingApp?.sourceType !== 'html';
-    // An update submits the file from #app-update-html only, so leaving the
-    // top source picker on screen let a creator drop the new file into an
-    // input that was then silently ignored (#307).
     if (createSource) createSource.classList.toggle('hidden', Boolean(editingApp));
     androidPackagePrefixInput.disabled = Boolean(editingApp);
     generateBtn.dataset.i18n = editingApp ? 'update.action' : 'config.generateBtn';
@@ -1296,8 +1252,6 @@
     };
     updateUrl.value = item.target_url || recipe.url || '';
     updateHtml.value = '';
-    // The top dropzone is hidden while updating; drop whatever it held so no
-    // file the user can no longer see is left behind.
     resetHtmlFile();
     buildOutput.classList.add('hidden');
     resultPanel.classList.add('hidden');
@@ -1306,8 +1260,6 @@
     syncInputValue(appNameInput, item.name || recipe.name || '');
     const storedAbout = recipe.about || {};
     syncInputValue(aboutTextInput, storedAbout.text || '');
-    // Stored about images can't be re-loaded into a file input; show them
-    // as previews and leave the untouched sentinel so the build keeps them.
     const storedImgs = (storedAbout.images || []).filter((n) => /^about-\d\.webp$/.test(n));
     if (storedImgs.length) {
       aboutImageDataUrls = null;
@@ -1387,7 +1339,6 @@
     return true;
   }
 
-  // --- Build progress ---
   const BUILD_STEP_ORDER = ['queued', 'fetching_icon', 'writing_shell', 'building_platforms', 'uploading_cdn'];
   const BUILD_STAGE_STEP = {
     queued: 'queued',
@@ -1724,8 +1675,6 @@
     renderPendingBuilds();
   });
 
-  // A rejected fetch() carries only the browser's raw "Failed to fetch", which
-  // tells the user nothing about what to do next.
   async function postBuild(url, init) {
     try {
       return await fetch(url, init);
@@ -1734,8 +1683,6 @@
     }
   }
 
-  // An update used to report success unconditionally — including when no
-  // replacement file was sent and the hosted files were simply reused (#307).
   let lastUpdateOutcome = null;
 
   function renderUpdateOutcome() {
@@ -1816,18 +1763,14 @@
     const formName = appNameInput.value;
     const formColor = appColorInput.value;
     const formFile = sourceType === 'html' ? (update ? updateHtml.files[0] : htmlFile) : null;
-    // Large HTML uploads stream once (analysis) and the build reuses the
-    // staged session; expired sessions are re-uploaded here (#341).
     const stagedUploadId = formFile ? await prepareHtmlUpload(formFile) : '';
     const formUrl = update && sourceType === 'url' ? normalizedUpdateUrl() : currentUrl;
     if (update && sourceType === 'url' && !formUrl) throw new Error(t('update.invalidUrl'));
     if (sourceType === 'html' && !formFile && !update) throw new Error(t('err.htmlNoFile'));
     const updateCredentials = update ? { app_id: update.id, edit_token: editTokens[update.id] || '' } : {};
     const buildDefaults = update ? {} : { display: 'fullscreen', orientation: 'any' };
+    if (!update && enableCloud.checked && !enableCloud.disabled) buildDefaults.enable_cloud = true;
 
-    // Invisible proof-of-work (#244): mirrors build cost back to the
-    // submitter. Solved in a Worker before the request; null only when the
-    // solver is unavailable, in which case the server's 428 explains why.
     let pow = null;
     if (window.WtaPow) {
       updateBuildProgress('queued', null);
@@ -1897,6 +1840,9 @@
     const installLink = getAbsoluteUrl(data.url);
     appLink.value = installLink;
     resultDownload.href = installLink;
+    resultCloud.classList.toggle('hidden', !data.recipe?.managed_origin);
+    if (data.recipe?.managed_origin) resultCloud.href = '?view=cloud&app=' + encodeURIComponent(data.app_id);
+    else resultCloud.removeAttribute('href');
     showOutputIdentity(data.recipe?.name || record.name, `/a/${encodeURIComponent(data.app_id)}/icon.webp?v=${buildStartedAt}`);
     resultApp = { app_id: data.app_id, recipe: data.recipe, visibility: data.recipe?.visibility };
     renderResultVisibility();
@@ -1921,7 +1867,6 @@
     return data;
   }
 
-  // --- Color picker sync ---
   appNameInput.addEventListener('input', () => { nameEditedAt = analysisSequence; });
   appColorInput.addEventListener('input', () => {
     colorEditedAt = analysisSequence;
@@ -1975,8 +1920,6 @@
   });
 
   async function compressImageFile(file) {
-    // Anything already under the cap goes through untouched; larger files
-    // are downscaled through canvas until WebP q90 fits inside 800KB.
     const LIMIT = 800 * 1024;
     if (file.size <= LIMIT) return file;
     const bmp = await createImageBitmap(file);
@@ -1997,7 +1940,7 @@
       if (blob && blob.size <= LIMIT) return blob;
       scale *= 0.65;
     }
-    return file;  // give up — the server-side pass will still re-encode
+    return file;
   }
 
   function renderAboutImagesPreview() {
@@ -2038,7 +1981,6 @@
     });
   });
 
-  // --- URL Validation ---
   function isValidUrl(str) {
     try { const u = new URL(str.startsWith('http') ? str : 'https://' + str); return !!u.hostname.includes('.'); } catch { return false; }
   }
@@ -2058,7 +2000,6 @@
     }
   }
 
-  // --- Distill Flow ---
   function setCreationDone(done) {
     if (creationDone === done) return;
     creationDone = done;
@@ -2067,9 +2008,6 @@
     distillBtnLabel.textContent = t(key);
   }
 
-  // Everything a creation leaves on the page, cleared in place: reloading
-  // just to get a clean first screen threw away the scroll position and any
-  // in-flight history refresh (#325).
   function resetCreationWorkspace() {
     if (buildInFlight) return;
     cancelPendingAutoScroll();
@@ -2634,8 +2572,6 @@
     } else {
       detectedIconDataUrl = '';
       setRestoreIconState('', {});
-      // Nothing to auto-fetch from an uploaded bundle — say so instead of
-      // leaving the icon area looking like the upload never happened (#329).
       fillIconPreview('', '', t('config.iconNone'));
       setIconMissingNote(true);
     }
@@ -2746,9 +2682,6 @@
       favicon: `https://www.google.com/s2/favicons?domain=${host}&sz=64`,
       faviconDataUrl: '',
       themeColor: '#7c3aed',
-      // Analysis didn't run (fetch failed) — show N/A rather than fabricated
-      // numbers. Previously this returned random ad/tracker counts, which
-      // misled users about sites we never actually inspected.
       originalSize: 'N/A',
       distilledSize: 'N/A',
       speedBoost: 'N/A',
@@ -2890,11 +2823,6 @@
     }
 
     if (data.authProtected) {
-      // Site sits behind an auth proxy (Authelia / Cloudflare Access). The
-      // server can't see the real page, so don't show the usual (empty)
-      // ad/tracker stats — show an explanatory notice and point the user at
-      // the manual name/icon fields. The generated app itself is unaffected:
-      // the user authenticates inside the WebView on first launch.
       const providerLabel = data.authProvider === 'cloudflare_access'
         ? t('analysis.authProvider.cloudflare')
         : t('analysis.authProvider.authelia');
@@ -2930,14 +2858,11 @@
       </div>`;
   }
 
-  // --- Generate App ---
-
   async function handleGenerateClick() {
     if (buildInFlight || analysisPending) return;
     try {
       await generateAppFromCurrentForm();
     } catch (_err) {
-      // failBuildProgress() already shows the error inline with a retry button.
     }
   }
 
@@ -2946,7 +2871,6 @@
 
   syncRestoreIconButton();
 
-  // --- Copy Link ---
   copyBtn.addEventListener('click', () => {
     copyPlainText(appLink.value)
       .then(() => flashLabel(copyBtn.querySelector('span'), t('result.copied'), 2000))
@@ -3006,7 +2930,6 @@
     loadMarket();
   }
 
-
   const navMore = document.getElementById('nav-more-btn');
   const navSecondary = document.getElementById('nav-secondary');
   const compactNavigation = window.matchMedia('(max-width: 720px)');
@@ -3039,6 +2962,33 @@
     });
   }
 
+  async function openAppManagement(item, target) {
+    const appId = target.dataset.cloud;
+    if (pendingCloudClaims.has(appId)) return;
+    if (!item.cloud_managed) {
+      pendingCloudClaims.add(appId);
+      target.disabled = true;
+      try {
+        await window.WtaCloud.claim(appId, editTokens[appId]);
+        const current = lastHistoryItems.find(entry => entry.app_id === appId);
+        if (current) {
+          current.cloud_managed = true;
+          writeRenderCache('history', { items: lastHistoryItems });
+        }
+        target.textContent = t('cloud.manage');
+      } catch (error) {
+        notify(error.status ? error.message : t('err.network'), 'error');
+        return;
+      } finally {
+        pendingCloudClaims.delete(appId);
+        target.disabled = false;
+      }
+    }
+    if (!document.getElementById('history-section').hidden) {
+      window.WtaPages.go('?view=cloud&app=' + encodeURIComponent(appId));
+    }
+  }
+
   historyList.addEventListener('click', async (event) => {
     const row = event.target.closest('.app-row');
     const item = row && row._historyItem;
@@ -3053,8 +3003,6 @@
       } else {
         historySelected.add(id);
       }
-      // Local update: toggling one checkbox used to rebuild the entire list
-      // DOM. Only this row's class/checkbox and the select bar change.
       const selected = historySelected.has(id);
       row.classList.toggle('selected', selected);
       const rowBox = row.querySelector('input[data-select]');
@@ -3097,7 +3045,7 @@
     closeRowMenus();
 
     if (target.dataset.cloud) {
-      window.WtaPages.go('?view=cloud&app=' + encodeURIComponent(target.dataset.cloud));
+      await openAppManagement(item, target);
       return;
     }
     if (target.dataset.report) {
@@ -3226,8 +3174,6 @@
   let historySearchTimer = null;
   if (historySearchInput) {
     historySearchInput.addEventListener('input', () => {
-      // Debounce like the market search: re-rendering the whole list DOM on
-      // every keystroke janked long histories.
       clearTimeout(historySearchTimer);
       historySearchTimer = setTimeout(() => {
         historyQuery = historySearchInput.value;
@@ -3281,7 +3227,6 @@
   }
 
   function updateHistoryToggle(total) {
-    // While filtering every match is rendered, so "show all" would lie.
     const show = total > HISTORY_PREVIEW_COUNT
       && !historySelectMode
       && !historyQuery.trim()
@@ -3437,7 +3382,6 @@
     }
   });
 
-  // --- Recipe Cards ---
   document.querySelectorAll('.recipe-card').forEach(card => {
     card.addEventListener('click', () => {
       const url = card.dataset.url;
@@ -3452,7 +3396,6 @@
     });
   });
 
-  // --- Nav scroll effect ---
   const nav = document.getElementById('nav');
   let navScrolled = null;
   let navTicking = false;
@@ -3470,7 +3413,6 @@
   }, { passive: true });
   syncNavScrolled();
 
-  // --- Util ---
   function readFileAsDataUrl(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -3480,7 +3422,6 @@
     });
   }
 
-  // --- Language switcher ---
   (function initLanguageSwitcher() {
     const select = document.getElementById('lang-select');
     if (!select || !window.I18n) return;
@@ -3494,7 +3435,6 @@
     select.addEventListener('change', () => {
       window.I18n.setLanguage(select.value);
     });
-    // Re-render dynamic (JS-generated) content whenever the language changes.
     window.addEventListener('i18n:changed', () => {
       select.value = window.I18n.current;
       if (lastHistoryItems.length) renderHistory(lastHistoryItems);
@@ -3517,11 +3457,25 @@
   let statsLoaded = false;
   let cloudAvailable = false;
   let cloudCapabilities;
+  let cloudCreation = {};
+  function renderCloudCreation() {
+    createCloud.classList.toggle('hidden', Boolean(editingApp) || !cloudAvailable);
+    enableCloud.disabled = Boolean(editingApp) || !cloudCreation['create_' + inputMode];
+    if (enableCloud.disabled) enableCloud.checked = false;
+    const key = enableCloud.disabled ? 'cloud.createUnavailable' : 'cloud.createHint';
+    cloudHint.dataset.i18n = key;
+    cloudHint.textContent = t(key);
+  }
   function loadCloudCapabilities() {
-    return cloudCapabilities ||= fetch('/api/cloud/capabilities').then(r => r.json()).then(data => {
+    return cloudCapabilities ||= fetch('/api/cloud/capabilities').then(response => {
+      if (!response.ok) throw new Error(String(response.status));
+      return response.json();
+    }).then(data => {
       cloudAvailable = !!data.enabled;
+      cloudCreation = data;
+      renderCloudCreation();
       if (cloudAvailable && lastHistoryItems.length) renderHistory(lastHistoryItems);
-    }).catch(() => {});
+    }).catch(() => { cloudCapabilities = null; });
   }
   window.WtaPages.start((page, user) => {
     if (page === 'cloud') window.WtaCloud.start({
@@ -3559,13 +3513,15 @@
       }
       if (!items.length) recoverHistoryFromPageContext();
     });
-    if (page === 'create') loadMarket();
+    if (page === 'create') {
+      loadCloudCapabilities();
+      loadMarket();
+    }
     if (page === 'board') loadBoard();
     if (page === 'profile') loadProfile(user);
   });
   restoreBuilds();
 
   function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
-
 
 })();

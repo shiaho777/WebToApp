@@ -80,15 +80,15 @@ window.WtaCloud = (() => {
     status.textContent = value;
     status.hidden = !value;
   }
-  async function api(path = "", method = "GET", payload, extra = {}) {
+  async function request(id, token, path = "", method = "GET", payload, extra = {}) {
     const res = await fetch(
-      "/api/apps/" + encodeURIComponent(app) + "/cloud" + path,
+      "/api/apps/" + encodeURIComponent(id) + "/cloud" + path,
       {
         method,
         cache: "no-store",
         headers: {
           "Content-Type": "application/json",
-          "X-Edit-Token": credential,
+          "X-Edit-Token": token,
           ...extra,
         },
         body: payload === undefined ? undefined : JSON.stringify(payload),
@@ -99,10 +99,21 @@ window.WtaCloud = (() => {
       const detail =
         typeof result.detail === "string" ? result.detail : t("invalid");
       const err = new Error(detail);
+      if (path === "/claim") {
+        if (res.status === 403 || res.status === 409) err.message = t("claimDenied");
+        if (detail === "Daily limit reached") err.message = t("claimDaily");
+        if (detail === "Managed app limit reached") err.message = t("claimLimit");
+      }
       err.status = res.status;
       throw err;
     }
     return result;
+  }
+  function api(...args) {
+    return request(app, credential, ...args);
+  }
+  function claim(id, token) {
+    return request(id, token, "/claim", "POST", {});
   }
   async function changed(path, method, value) {
     await api(path, method, value);
@@ -224,7 +235,7 @@ window.WtaCloud = (() => {
     const activity = card(body, t("audit"));
     list(activity, data.audit.slice(0, 6), (row, a) => {
       node(row, "time", date(a.happened));
-      node(row, "span", a.action);
+      node(row, "span", a.action === "claim" ? t("claim") : a.action);
     });
   }
   function releases() {
@@ -606,28 +617,18 @@ window.WtaCloud = (() => {
       const result = await api();
       if (current !== epoch) return;
       if (result.managed === false) {
-        const err = new Error(t("claimHint"));
-        err.status = 403;
-        throw err;
+        if (!root.hidden) location.replace("?view=history");
+        return;
       }
       data = result;
       render();
     } catch (err) {
       if (current !== epoch) return;
       root.replaceChildren();
-      const box = card(root, t("manage"));
-      if (err.status === 403 && credential) {
-        node(box, "p", t("claimHint"));
-        button(
-          box,
-          t("claim"),
-          async () => {
-            await api("/claim", "POST", {});
-            await load();
-          },
-          "btn-primary",
-        );
-      } else if (err.status !== 403) node(box, "p", err.message);
+      const box = card(root, err.status === 403 ? t("recover") : t("manage"));
+      const back = node(box, "a", "← " + I18n.t("history.title"));
+      back.href = "?view=history";
+      back.dataset.viewLink = "";
       if (err.status === 403) {
         const recovery = field(box, t("recovery"));
         button(box, t("recover"), async () => {
@@ -638,12 +639,13 @@ window.WtaCloud = (() => {
           credential = result.edit_token;
           await load();
         });
-      }
+      } else node(box, "p", err.message);
       status = node(box, "output");
       status.setAttribute("aria-live", "polite");
     }
   }
   function start(context) {
+    root.replaceChildren();
     helpers = context;
     const params = new URLSearchParams(location.search);
     app = params.get("app") || "";
@@ -657,5 +659,5 @@ window.WtaCloud = (() => {
       : "overview";
     load();
   }
-  return { start };
+  return { start, claim };
 })();

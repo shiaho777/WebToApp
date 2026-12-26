@@ -63,8 +63,6 @@ app = FastAPI(title="WebToApp Distillation Engine", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
-# Not every OS mime table knows .webmanifest; StaticFiles would fall back to
-# text/plain and browsers would ignore the manifest.
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 _WEBTOAPP_PATH = "/WebToApp/"
@@ -73,20 +71,9 @@ _WEBTOAPP_WORKER_PATH = _WEBTOAPP_PATH + "sw.js"
 _LONG_CACHE_PREFIXES = ("/css/", "/js/", "/assets/")
 _LONG_CACHE_SUFFIXES = (".css", ".js", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico", ".woff", ".woff2")
 
-# Paths that must never be reachable through the catch-all StaticFiles mount,
-# which is rooted at the whole project dir. Signing keystores, server source
-# and cert material live under these — serving them would leak private keys.
-# ``/generated`` holds per-app recipe.json files (which carry the secret
-# edit_token); they must only be reached via the curated /a/{id}/... routes.
 _BLOCKED_STATIC_PREFIXES = ("/certs", "/server", "/.git", "/deploy", "/generated")
-# ``.env`` covers the deployed webtoapp.env (R2 credentials); ``.json`` is
-# deliberately NOT listed — /a/{id}/manifest.json is a legitimate route, and
-# sensitive .json files all live under blocked prefixes anyway.
 _BLOCKED_STATIC_SUFFIXES = (".keystore", ".jks", ".pem", ".key", ".p12", ".pfx", ".env", ".bak", ".sqlite3", ".log")
 
-# Defense in depth: the catch-all mount only serves the frontend allowlist.
-# Anything else (server source, tests, .venv, docs, dotfiles, repo metadata)
-# is unreachable even if the blocklist above misses a new sensitive path.
 _STATIC_ALLOWED_PREFIXES = ("/css/", "/js/", "/assets/")
 _STATIC_ALLOWED_FILES = {
     "/index.html", "/sw.js", "/manifest.webmanifest", "/favicon.ico", "/robots.txt",
@@ -111,14 +98,8 @@ def _is_sensitive_path(raw_path: str) -> bool:
         or normalized.endswith(_BLOCKED_STATIC_SUFFIXES)
     ):
         return True
-    # Allowlist gate for the catch-all StaticFiles mount: API/app routes are
-    # handled by explicit routers above it, everything else must be a known
-    # frontend file. Unknown paths (/.venv/..., /tests/..., /README.md, ...)
-    # never reach the filesystem layer.
     if normalized in ("", "/"):
         return False
-    # Explicit routers own these namespaces (mounted before StaticFiles);
-    # unknown subpaths already 404 at the routing layer, never at the mount.
     if normalized.startswith(("/api/", "/a/", "/u/", "/board/img/")) or normalized in ("/healthz", "/readyz"):
         return False
     if normalized in _STATIC_ALLOWED_FILES:
@@ -128,9 +109,6 @@ def _is_sensitive_path(raw_path: str) -> bool:
     return True
 
 
-# App ids are minted server-side (md5[:8]) and become directory names under
-# generated/. Allowlist the shape so a crafted id can never traverse out of
-# the apps dir or smuggle markup into generated pages.
 _APP_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{4,64}")
 _HISTORY_RESERVED = {"import", "export", "delete-bulk", "attach"}
 
@@ -186,19 +164,10 @@ async def add_cache_headers(request: Request, call_next):
     if existing:
         return response
     if path in (_WEBTOAPP_PATH, _WEBTOAPP_WORKER_PATH, "/sw.js", "/manifest.webmanifest"):
-        # Entry HTML must revalidate on every load. All frontend upgrades
-        # ride on ?v= cache-busters *inside* this file, so a heuristically
-        # cached copy strands users on stale UI talking to a new API
-        # (all-zero stats, missing panels). StaticFiles emits ETag and
-        # Last-Modified, so this costs a cheap 304, not a full download.
-        # The service worker script must revalidate too, or browsers can
-        # keep running an old worker after a deploy.
         response.headers["Cache-Control"] = "no-cache"
         if path in (_WEBTOAPP_WORKER_PATH, "/sw.js", "/manifest.webmanifest"):
             response.headers["CDN-Cache-Control"] = "no-store"
     elif path.startswith(_LONG_CACHE_PREFIXES) or path.endswith(_LONG_CACHE_SUFFIXES):
-        # 1 day fresh, 7 days stale-while-revalidate. Hashed query strings
-        # (?v=...) used in index.html keep these effectively immutable.
         response.headers["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=604800"
     elif path.endswith("/icon.png") or path.endswith("/manifest.json"):
         response.headers["Cache-Control"] = "public, max-age=3600"
@@ -241,8 +210,6 @@ async def add_security_headers(request: Request, call_next):
     return response
 
 
-# Registered last so it wraps every other middleware and compresses the final
-# response, headers included.
 app.add_middleware(TextCompressionMiddleware)
 
 ROOT = Path(__file__).parent.parent
@@ -254,12 +221,8 @@ task_store = TaskStore(APPS_DIR / "_tasks.sqlite3")
 community_store = CommunityStore(APPS_DIR / "_community.sqlite3")
 AVATARS_DIR = APPS_DIR / "_avatars"
 AVATARS_DIR.mkdir(exist_ok=True)
-# Site feedback board image attachments (#248). Content-addressed by row id;
-# files are immutable once written, so they can be cached aggressively.
 BOARD_IMG_DIR = APPS_DIR / "_board"
 BOARD_IMG_DIR.mkdir(exist_ok=True)
-# One-time backfill: existing device fingerprints get sequential user_nums
-# in first-seen order, and apps they already hold get creator attribution.
 community_store.backfill_devices(history_store.device_rows())
 setup_logging()
 _analyze_stats = {"total": 0, "cache_hits": 0, "total_ms": 0}
@@ -272,7 +235,6 @@ _recipe_cache_lock = threading.RLock()
 analyzer = SiteAnalyzer()
 distiller = Distiller()
 recipes = RecipeStore()
-# Shared async HTTP client used for outbound calls (Cloudflare cache purge etc).
 http_client = httpx.AsyncClient(
     follow_redirects=False,
     timeout=30.0,
@@ -282,7 +244,7 @@ DISTILL_WORKER_COUNT = config.distill_worker_count()
 RECIPE_CACHE_SIZE = config.recipe_cache_size()
 APP_RETENTION_DAYS = 30
 APP_RETENTION_SWEEP_INTERVAL_SECONDS = 60 * 60
-RATE_LIMIT_BUCKET_TTL = 5 * 60  # forget IPs idle for this long
+RATE_LIMIT_BUCKET_TTL = 5 * 60
 
 
 def _trusted_proxy_networks():
@@ -309,7 +271,6 @@ def _app_write_lock(app_id: str):
     return _APP_WRITE_LOCKS[hash(app_id) % len(_APP_WRITE_LOCKS)]
 
 
-# --- API Routes ---
 @app.post("/api/analyze")
 async def analyze_url(req: AnalyzeRequest, request: Request, defer_icon: bool = True):
     if not await analyze_rate_limiter.allow(_client_ip(request)):
@@ -383,6 +344,10 @@ def _decorate_ratings(items) -> None:
 
 def _history_payload(request: Request) -> dict:
     items = history_store.list_history(_device_fingerprint(request), APPS_DIR)
+    if items and cloud.cloud_enabled():
+        managed = cloud_store.managed_ids([item["app_id"] for item in items])
+        for item in items:
+            item["cloud_managed"] = item["app_id"] in managed
     _decorate_ratings(items)
     return {"items": items}
 
@@ -403,15 +368,11 @@ def _import_recipe_from_payload(item: dict, base_url: str = "") -> dict:
     app_id = str(item.get("app_id") or snapshot.get("app_id") or recipe.get("id") or "").strip()
     source_type = recipe.get("source_type") or snapshot.get("source_type") or "url"
     if source_type == "html":
-        # The stored URL embeds the exporting server's base URL; re-derive it
-        # from the importing server so artifacts point at the right host.
         target_url = f"{_html_site_public_base(base_url)}/a/{app_id}/site/{html_site.INDEX_NAME}"
     else:
         target_url = str(recipe.get("url") or snapshot.get("target_url") or "").strip()
     if not app_id or not target_url:
         raise ValueError("invalid history item")
-    # app_id becomes a directory name under APPS_DIR and appears inside
-    # generated URLs — allowlist it instead of sanitizing.
     if not _APP_ID_PATTERN.fullmatch(app_id):
         raise ValueError("invalid app id")
     parsed_url = urlparse(target_url)
@@ -597,11 +558,46 @@ def _write_updated_app(app_dir: Path, recipe: dict, payload: dict, progress_cb) 
         return build_meta
 
 
+def _write_first_managed_app(app_dir: Path, recipe: dict, payload: dict, progress_cb) -> dict:
+    app_id = recipe["id"]
+    archive = APPS_DIR / "_releases" / app_id
+    if app_dir.exists() or archive.exists():
+        raise HTTPException(409, "App ID already in use")
+    owner = community_store.ensure_user(payload["device_fingerprint"])["user_num"]
+    with tempfile.TemporaryDirectory(prefix=".cloud-build-", dir=APPS_DIR) as work_dir:
+        candidate = Path(work_dir) / "candidate"
+        candidate.mkdir()
+        if recipe["source_type"] == "html":
+            _update_upload_dir(payload["update_upload"]).replace(candidate / "site")
+        meta = distiller.write_app_files(
+            candidate, recipe, base_url=payload["base_url"], progress_cb=progress_cb, updating=True,
+        )
+        for platform, filename in cloud_releases.FILES.items():
+            if not (candidate / "downloads" / filename).is_file():
+                raise RuntimeError(f"Managed build unavailable for {platform}")
+        try:
+            with cloud_store.transaction() as db:
+                cloud.add_manager(db, app_id, owner, payload["cloud_claim_bucket"])
+                cloud_releases.snapshot(cloud_store, APPS_DIR, app_id, candidate, recipe,
+                                        baseline=True, transaction=db)
+                candidate.replace(app_dir)
+                _record_app_build(payload, recipe, meta)
+        except Exception:
+            if not candidate.exists():
+                app_dir.replace(candidate)
+            shutil.rmtree(archive, ignore_errors=True)
+            raise
+        return meta
+
+
 def _build_distill_response(payload: dict, progress_cb=None) -> dict:
     source_type = payload.get("source_type") or "url"
     app_id = distill_app_id(payload)
     app_dir = APPS_DIR / app_id
     proof = payload.get("update_proof")
+    creating_managed = "cloud_claim_bucket" in payload
+    if creating_managed and (proof or not cloud.creation_capabilities()["create_" + source_type]):
+        raise HTTPException(409, "Cloud creation unavailable")
     if not proof and cloud_store.managed(app_id):
         raise HTTPException(409, "Managed builds require an owner update")
     previous = _owned_update_recipe(app_id, proof, source_type) if proof else {}
@@ -638,14 +634,14 @@ def _build_distill_response(payload: dict, progress_cb=None) -> dict:
         source_type=source_type,
         content_hash=payload.get("content_hash") or previous.get("content_hash"),
     )
+    if creating_managed or (previous and cloud_store.managed(app_id)):
+        origin = config.public_base_url()
+        if not origin or urlparse(origin).scheme != "https":
+            raise ValueError("Set PUBLIC_BASE_URL to an HTTPS origin for managed apps")
+        if source_type == "html" and urlparse(recipe["url"]).netloc == urlparse(origin).netloc:
+            raise ValueError("Managed HTML requires an isolated site origin")
+        recipe["managed_origin"] = origin.rstrip("/")
     if previous:
-        if cloud_store.managed(app_id):
-            origin = config.public_base_url()
-            if not origin or urlparse(origin).scheme != "https":
-                raise ValueError("Set PUBLIC_BASE_URL to an HTTPS origin for managed apps")
-            if source_type == "html" and urlparse(recipe["url"]).netloc == urlparse(origin).netloc:
-                raise ValueError("Managed HTML requires an isolated site origin")
-            recipe["managed_origin"] = origin.rstrip("/")
         recipe["edit_token"] = previous["edit_token"]
         recipe["android_package_prefix"] = previous.get("android_package_prefix") or config.android_package_prefix()
         next_version = int(previous.get("android_version_code") or 0) + 1
@@ -655,14 +651,14 @@ def _build_distill_response(payload: dict, progress_cb=None) -> dict:
         if not recipe.get("_custom_icon_data_url"):
             recipe["custom_icon_uploaded"] = previous.get("custom_icon_uploaded", False)
         build_meta = _write_updated_app(app_dir, recipe, payload, progress_cb)
+    elif creating_managed:
+        build_meta = _write_first_managed_app(app_dir, recipe, payload, progress_cb)
     else:
         build_meta = distiller.write_app_files(
             app_dir, recipe, base_url=payload.get("base_url") or "", progress_cb=progress_cb,
         )
         _record_app_build(payload, recipe, build_meta)
     _creator_fp = payload.get("device_fingerprint")
-    # Quota fallback may have stored "ip:<addr>" as the identity — that is a
-    # bucket key, not a person; only real fingerprints get creator credit.
     retired = []
     if _creator_fp and not str(_creator_fp).startswith("ip:"):
         community_store.ensure_user(_creator_fp)
@@ -695,12 +691,6 @@ def _run_distill_job(payload: dict, queue: Optional["DistillTaskQueue"] = None, 
     def progress_cb(stage: str, detail=None):
         if queue is None or not task_id or loop is None:
             return
-        # Fire-and-forget: the build thread must never wait on the event loop
-        # (set_progress persists to SQLite behind an asyncio.Lock). The old
-        # fut.result(timeout=2) handoff added a context switch per progress
-        # tick and, under lock contention, stalled real build work for up to
-        # 2 s per tick. Ordering loss is fine — every tick overwrites the
-        # same task row and the frontend polls the latest state anyway.
         try:
             asyncio.run_coroutine_threadsafe(queue.set_progress(task_id, stage, detail), loop)
         except Exception:
@@ -733,30 +723,14 @@ def _run_distill_job(payload: dict, queue: Optional["DistillTaskQueue"] = None, 
 
 
 distill_queue = DistillTaskQueue(_run_distill_job, worker_count=DISTILL_WORKER_COUNT, store=task_store)
-# Cheap anti-abuse safety net for the build endpoint: ~10 submissions / minute
-# per source IP. The real quota lives on device fingerprint (see config.daily_build_quota_per_device).
 distill_rate_limiter = IPRateLimiter(max_requests=10, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
-# History import can rebuild unknown app ids inline (bypassing the task
-# queue), so it needs the same submission cap plus an item-count limit.
 import_rate_limiter = IPRateLimiter(max_requests=10, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
-# /api/analyze performs outbound fetches — cap it so the service can't be
-# used as a free probing oracle.
 analyze_rate_limiter = IPRateLimiter(max_requests=20, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
 upload_chunk_rate_limiter = IPRateLimiter(max_requests=240, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
-# Comments are unauthenticated (fingerprint identity) — cap writes.
 comment_rate_limiter = IPRateLimiter(max_requests=10, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
-# Abuse reports are unauthenticated too — cap them so the queue can't be
-# flooded (#240).
 report_rate_limiter = IPRateLimiter(max_requests=5, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
-# Site feedback board (#248): 3 posts per identity per rolling hour, counted
-# on the device fingerprint (the spec's "per user" cap). Topics and replies
-# share the same budget. The per-IP minute cap still guards raw floods.
 board_hourly_limiter = IPRateLimiter(max_requests=3, window_seconds=3600, idle_ttl=7200)
 
-# --- Identity-independent throughput budgets (#242) ---
-# Fingerprints are client-minted (free to rotate) and IPs rotate too, so
-# per-identity caps alone cannot stop sustained "drain the CPU/disk" abuse.
-# These budgets key on TOTAL system load / raw IP / target URL instead.
 _GLOBAL_BUDGET_KEY = "__global__"
 global_build_budget = IPRateLimiter(
     max_requests=config.global_build_budget_per_hour(), window_seconds=3600, idle_ttl=7200)
@@ -839,7 +813,6 @@ def _request_is_from_trusted_proxy(request: Request) -> bool:
     return any(parsed in network for network in TRUSTED_PROXY_NETWORKS)
 
 
-
 def _keystore_dir() -> Path:
     return Path(config.android_keystore_dir())
 
@@ -902,7 +875,6 @@ def _purge_orphan_keystores() -> int:
             pass
     return removed
 
-# --- Storage economics (#242) ---
 _disk_usage_cache: Dict[str, object] = {"at": 0.0, "bytes": 0}
 _disk_usage_lock = threading.Lock()
 _DISK_USAGE_TTL_SECONDS = 60
@@ -963,16 +935,12 @@ def _invalidate_disk_usage_cache() -> None:
         _disk_usage_cache["at"] = 0.0
 
 
-# R2 deletes that failed (network blip, 5xx) are retried on later sweeps —
-# otherwise the CDN keeps orphan objects forever with no compensation path.
 _r2_delete_retry_ids: set = set()
 _R2_DELETE_RETRY_CAP = 1000
 
 
 def _purge_expired_generated_apps() -> int:
     expired = history_store.list_expired_apps(_retention_cutoff_iso())
-    # Fast reclaim (#242): private apps with zero visits/downloads die after
-    # zero_signal_retention_hours instead of waiting out the 30-day window.
     zero_hours = config.zero_signal_retention_hours()
     if zero_hours > 0:
         zero_cutoff = (
@@ -983,8 +951,6 @@ def _purge_expired_generated_apps() -> int:
             if item["app_id"] not in seen:
                 expired.append(item)
                 seen.add(item["app_id"])
-    # Disk watermark (#242): over budget, purge zero-signal apps oldest-first
-    # regardless of age until usage drops back under the budget.
     if _disk_budget_exceeded():
         forced = history_store.list_zero_signal_apps(
             datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -1083,7 +1049,7 @@ async def _startup_services():
     except Exception as exc:
         log_event("market_dedupe_failed", error=str(exc))
     await distill_queue.start()
-    if os.getenv("CLOUD_MANAGEMENT") == "1":
+    if cloud.cloud_enabled():
         push_task = asyncio.create_task(cloud_messages.sender(), name="managed-notifications")
     retention_task = asyncio.create_task(_retention_loop(), name="app-retention-sweeper")
 
@@ -1143,6 +1109,7 @@ async def _submit_url_build(req: DistillRequest, request: Request):
     device_fingerprint = _device_fingerprint(request)
     identity = _quota_identity(request, device_fingerprint)
     _enforce_daily_quota(identity)
+    creation = cloud.prepare_creation(request, "url", req.app_id) if req.enable_cloud else {}
     proof = _update_proof(req.edit_token)
     previous = await asyncio.to_thread(_owned_update_recipe, req.app_id, proof, "url") if req.app_id else {}
     url = str(req.url or previous.get("url") or "").strip()
@@ -1152,6 +1119,7 @@ async def _submit_url_build(req: DistillRequest, request: Request):
     await _enforce_build_budgets(request, url)
     _require_pow(req.pow_challenge, req.pow_solution)
     payload = {
+        **creation,
         "url": url if req.url or not previous else "",
         "name": req.name or "",
         "color": req.color,
@@ -1208,10 +1176,6 @@ async def distill_task_status(task_id: str):
     return payload
 
 
-
-# --- HTML-to-App uploads ---
-# Zip validation buffers the whole bundle in memory; cap how many run at
-# once so concurrent uploads cannot stack unbounded peaks.
 _upload_slots = asyncio.Semaphore(4)
 
 
@@ -1221,7 +1185,6 @@ async def _read_upload_capped(file: UploadFile) -> bytes:
     if len(data) > cap:
         raise HTTPException(
             status_code=413,
-            # The client renders ``limit`` so the user sees the real ceiling.
             detail={"code": "htmlUpload.tooLarge", "message": "Uploaded file is too large", "limit": cap},
         )
     if not data:
@@ -1395,7 +1358,6 @@ async def analyze_html_upload(
             status_code=400,
             detail={"code": "htmlUpload.invalid", "message": str(exc)},
         )
-    # Reject a large app early, before the creator configures it (#335).
     _enforce_large_html_quota(
         _quota_identity(request, _device_fingerprint(request)),
         int(result.get("totalBytes") or 0),
@@ -1418,6 +1380,7 @@ async def distill_html_app(
     display: Optional[str] = Form(None),
     orientation: Optional[str] = Form(None),
     options: str = Form(""),
+    enable_cloud: bool = Form(False),
     pow_challenge: str = Form(""),
     pow_solution: str = Form(""),
     app_id: str = Form(""),
@@ -1434,6 +1397,7 @@ async def distill_html_app(
     device_fingerprint = _device_fingerprint(request)
     identity = _quota_identity(request, device_fingerprint)
     _enforce_daily_quota(identity)
+    creation = cloud.prepare_creation(request, "html", app_id) if enable_cloud else {}
     proof = _update_proof(edit_token)
     previous = await asyncio.to_thread(_owned_update_recipe, app_id, proof, "html") if app_id else {}
     has_upload = file is not None or bool(upload_id)
@@ -1457,6 +1421,7 @@ async def distill_html_app(
     except ValueError as exc:
         raise HTTPException(422, "options must be a JSON object") from exc
     payload = {
+        **creation,
         "source_type": "html",
         "name": name,
         "color": color,
@@ -1476,7 +1441,7 @@ async def distill_html_app(
             data, filename = await asyncio.to_thread(_staged_upload_bytes, upload_id, identity)
         try:
             async with _upload_slots:
-                if previous:
+                if previous or creation:
                     upload_info = await asyncio.to_thread(_stage_update_upload, data, filename)
                     try:
                         _enforce_large_html_quota(identity, upload_info["site_bytes"], exclude=app_id)
@@ -1484,10 +1449,9 @@ async def distill_html_app(
                         shutil.rmtree(_update_upload_dir(upload_info["update_upload"]), ignore_errors=True)
                         raise
                     payload.update(upload_info)
+                    if creation and not name.strip():
+                        payload["name"] = re.sub(r"[^A-Za-z0-9._-]+", " ", Path(filename).stem).strip() or "app"
                 else:
-                    # The check runs after extraction but before the app's site
-                    # directory is replaced, so a rejected upload leaves any
-                    # existing app untouched (#335).
                     def _quota_check(info):
                         _enforce_large_html_quota(identity, info["total_bytes"])
 
@@ -1505,9 +1469,6 @@ async def distill_html_app(
     task = None
 
     def _quota_guard(submitted: dict) -> None:
-        # Re-runs the size check inside the queue lock; between staging and
-        # enqueue another submission from this device may have taken the last
-        # slot (#337).
         if submitted.get("source_type") != "html":
             return
         _enforce_large_html_quota(
@@ -1521,9 +1482,6 @@ async def distill_html_app(
     except QueueFullError:
         raise HTTPException(status_code=429, detail="生成队列繁忙，请稍后再试。")
     except Exception:
-        # A guard rejection happens after staging wrote the site; drop a
-        # freshly created app directory, but never one that already has a
-        # recipe (a same-content app can predate this submission).
         if payload.get("fresh_stage"):
             app_dir = APPS_DIR / str(payload.get("app_id") or "")
             if app_dir.is_dir() and not (app_dir / "recipe.json").exists():
@@ -1533,7 +1491,6 @@ async def distill_html_app(
         if task is None and payload.get("update_upload"):
             await asyncio.to_thread(shutil.rmtree, _update_upload_dir(payload["update_upload"]), ignore_errors=True)
     if upload_id:
-        # The build reads from the staged site; the session is no longer needed.
         await asyncio.to_thread(upload_sessions.consume, _upload_sessions_root(), upload_id)
     log_event(
         "distill_html_submitted",
@@ -1563,13 +1520,10 @@ async def update_app_url(app_id: str, body: UpdateUrlRequest, request: Request):
     recipe = json.loads(recipe_path.read_text())
 
     if recipe.get("source_type") == "html":
-        # HTML apps bundle their content on this server; repointing the URL
-        # would orphan the hosted site bundle.
         raise HTTPException(409, "URL hot-swap is not supported for HTML apps; rebuild with new content instead")
 
     expected = str(recipe.get("edit_token") or "")
     supplied = str(body.edit_token or request.headers.get("x-edit-token", "") or "")
-    # Constant-time compare; reject if the app has no token or the token is wrong.
     if not expected or not supplied or not secrets.compare_digest(supplied, expected):
         raise HTTPException(403, "Invalid or missing edit token")
 
@@ -1625,7 +1579,6 @@ async def _purge_edge_files(urls: List[str]) -> bool:
         log_event("edge_purge_failed", count=len(urls), status=resp.status_code)
         return False
     return True
-
 
 
 @app.get("/healthz")
@@ -1740,9 +1693,6 @@ def _compute_homepage_stats() -> dict:
 
 @app.get("/api/stats")
 async def homepage_stats():
-    # The homepage (and every prefetch) hits this; a full generated/ glob +
-    # traffic aggregation per request is wasted work for counters that move
-    # slowly. 30s staleness is invisible next to the live-counter UX.
     async with _stats_cache_lock:
         now = time.time()
         cached = _stats_cache["value"]
@@ -1836,11 +1786,6 @@ async def import_history(payload: HistoryImportPayload, request: Request):
             effective_recipe = recipe
             should_restore = not recipe_path.exists()
             if recipe_path.exists():
-                # The app already exists on the server: its recipe.json is the
-                # source of truth (and holds the secret edit_token). Never let
-                # an imported snapshot overwrite it — otherwise anyone could
-                # repoint someone else's installed app by importing a crafted
-                # snapshot. Import only re-links the app to this device.
                 try:
                     effective_recipe = json.loads(recipe_path.read_text())
                 except Exception:
@@ -1851,9 +1796,6 @@ async def import_history(payload: HistoryImportPayload, request: Request):
                     if not site_files:
                         raise ValueError("HTML app snapshot carries no site bundle (skipped at export or corrupt)")
                     await asyncio.to_thread(html_site.restore_site_files, app_dir / "site", site_files)
-                # Full five-platform build (APK subprocesses, icon fetch, R2
-                # upload) — must never run on the event loop, or one import
-                # of up to 50 items stalls every other request for minutes.
                 await asyncio.to_thread(distiller.write_app_files, app_dir, recipe, base_url=base_url)
                 effective_recipe = _load_recipe(app_id)
                 restored += 1
@@ -1972,8 +1914,6 @@ def market_listing(
                          sort=sort, language=language, limit=limit, offset=offset)
     return result
 
-
-# --- Community: profiles, creator attribution, comments + ratings ---
 
 def _require_fingerprint(request: Request) -> str:
     fp = _device_fingerprint(request)
@@ -2124,11 +2064,6 @@ def delete_comment(comment_id: int, request: Request):
     return {"deleted": True, "id": comment_id}
 
 
-# --- Site feedback board (#248) ---
-# Tagged threads (suggestion | question | help) anyone can post without an
-# account: 3 posts/identity/hour, <=500 chars, multiple images totaling <=5MB.
-# Toggleable likes (one per identity), threaded replies, cascade delete that
-# also removes replies and image files. Admins reply with a visible badge.
 BOARD_MAX_IMAGES = 6
 BOARD_IMAGE_MAX_BYTES = 5 * 1024 * 1024
 BOARD_IMAGE_MAX_PIXELS = 40_000_000
@@ -2368,8 +2303,6 @@ def board_image(filename: str, thumb: bool = False):
     )
 
 
-# --- Abuse reports & admin takedown (#240) ---
-
 @app.post("/api/apps/{app_id}/report")
 async def report_app(app_id: str, payload: ReportPayload, request: Request):
     """Public abuse report. No account needed; rate-limited per IP. The
@@ -2428,8 +2361,6 @@ def set_history_visibility(app_id: str, payload: VisibilityPayload, request: Req
 
 
 def _save_app_visibility(app_id: str, payload: VisibilityPayload, request: Request):
-    # Ownership check: the edit_token minted at build time is the authority —
-    # a device fingerprint alone is not proof (see the recover leak in #59).
     recipe_path = APPS_DIR / app_id / "recipe.json"
     if not recipe_path.exists():
         raise HTTPException(404, "App not found")
@@ -2531,7 +2462,6 @@ def _load_recipe(app_id: str) -> dict:
     return deepcopy(value)
 
 
-# --- App Serving ---
 DOWNLOAD_TYPES = {
     "windows": ("windows.zip", "application/zip"),
     "macos": ("macos.zip", "application/zip"),
@@ -2558,8 +2488,6 @@ async def serve_download_page(app_id: str, request: Request):
     page_path = app_dir / "page.html"
     if page_path.exists():
         try:
-            # Only the first 256 bytes carry the marker — reading the whole
-            # page (hundreds of KB) on every cached hit was pure waste.
             with open(page_path, "rb") as handle:
                 head = handle.read(256)
             page_ok = (
@@ -2591,8 +2519,6 @@ async def serve_download(app_id: str, platform: str, request: Request):
     recipe = {}
     if (APPS_DIR / app_id / "recipe.json").exists():
         try:
-            # mtime/size-keyed LRU — same freshness as a direct read, without
-            # re-parsing the JSON on every download hit.
             recipe = _load_recipe(app_id)
         except Exception:
             recipe = {}
@@ -2621,7 +2547,6 @@ async def serve_download(app_id: str, platform: str, request: Request):
 
     if cdn_url:
         record(cdn_url)
-        # 302 keeps the URL hot-swappable if we later re-upload under the same key.
         return RedirectResponse(cdn_url, status_code=302)
 
     if not filepath.exists():
@@ -2652,10 +2577,6 @@ async def serve_manifest(app_id: str):
     return FileResponse(manifest, media_type="application/manifest+json")
 
 
-# Hosted content must never outlive the update that replaced it: a creator who
-# uploads a new file and reopens the app has to see the new file, not a copy the
-# browser kept for an hour. Revalidating every request costs one conditional
-# round-trip per asset and answers with a bodiless 304 while nothing changed.
 _SITE_CACHE_CONTROL = "no-cache"
 
 
@@ -2712,10 +2633,6 @@ async def serve_app_site(app_id: str, request: Request, file_path: str = ""):
                 target = f"{target}?{query}"
             return RedirectResponse(target, status_code=301)
     elif not config.site_allow_same_origin():
-        # Fail closed (#238): without an isolated sandbox origin, uploaded JS
-        # would run same-origin with the API and could read the device
-        # fingerprint cookie AND localStorage edit tokens. Legacy same-origin
-        # hosting now requires an explicit SITE_ALLOW_SAME_ORIGIN=1 opt-in.
         raise HTTPException(
             503,
             "Hosted HTML content requires SITE_PUBLIC_BASE_URL (isolated origin); "
@@ -2732,8 +2649,6 @@ async def serve_app_site(app_id: str, request: Request, file_path: str = ""):
     if _matches_etag(request, etag):
         return Response(status_code=304, headers={"Cache-Control": _SITE_CACHE_CONTROL, "ETag": etag})
     if path.suffix.lower() in (".html", ".htm"):
-        # Hosted HTML gets an app-grade viewport (edge-to-edge, no pinch zoom)
-        # so installed Web Clips don't look like a browser page.
         patched = html_site.appify_index_html(path.read_bytes())
         return Response(
             patched,
@@ -2826,8 +2741,6 @@ async def launch_web_clip(app_id: str):
     max_age = config.launch_cache_max_age()
     headers = {}
     if max_age > 0:
-        # CDN-Cache-Control is honoured by Cloudflare/Fastly even when the
-        # client-side Cache-Control would otherwise inhibit caching.
         headers["Cache-Control"] = f"public, max-age={max_age}, s-maxage={max_age}"
         headers["CDN-Cache-Control"] = f"public, max-age={max_age}"
     return RedirectResponse(target, status_code=302, headers=headers)
@@ -2847,7 +2760,6 @@ async def serve_ios_install(app_id: str):
     return RedirectResponse(url=f"/a/{app_id}", status_code=307)
 
 
-# --- Static frontend ---
 static_frontend = StaticFiles(directory=str(ROOT), html=True)
 
 
@@ -2866,11 +2778,11 @@ async def serve_webtoapp(request: Request):
     return await static_frontend.get_response("index.html", request.scope)
 
 
-from server.cloud import router as cloud_router
+from server import cloud
 
 from server.cloud_runtime import router as runtime_router
 
-app.include_router(cloud_router)
+app.include_router(cloud.router)
 app.include_router(runtime_router)
 from server import cloud_messages
 app.include_router(cloud_messages.router)

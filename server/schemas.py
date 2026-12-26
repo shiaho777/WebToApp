@@ -22,6 +22,7 @@ class DistillRequest(BaseModel):
     display: Optional[str] = None
     orientation: Optional[str] = None
     options: dict = Field(default_factory=dict)
+    enable_cloud: bool = False
     pow_challenge: str = ""
     pow_solution: str = ""
     app_id: str = ""

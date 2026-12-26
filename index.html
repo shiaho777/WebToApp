@@ -56,8 +56,8 @@
   <link rel="stylesheet" href="/css/motion.css?v=20261201-workspace">
   <link rel="stylesheet" href="/css/cloud.css?v=20261206-scale1">
   <link rel="stylesheet" href="/css/ios.css?v=20261226-mochi">
-  <script src="/js/i18n.js?v=20261226-mochi"></script>
-  <script src="/js/i18n.en.js?v=20261226-mochi"></script>
+  <script src="/js/i18n.js?v=20261226-cloud-menu2"></script>
+  <script src="/js/i18n.en.js?v=20261226-cloud-menu2"></script>
 </head>
 <body>
   <header id="nav">
@@ -308,6 +308,20 @@
                 </div>
                 <small class="field-note" data-i18n="config.iconFormatsNote">Supports PNG, JPG, WEBP, ICO. Uploaded icons are normalized to a cross-platform PNG.</small>
                 <p id="icon-missing-note" class="field-note hidden" data-i18n="config.iconMissing">The uploaded file contains no icon, so the app will use a default one — you can still generate it. Choose an image above to use your own.</p>
+              </div>
+              <div id="create-cloud" class="feature-grid hidden">
+                <section class="feature-card">
+                  <div class="feature-copy">
+                    <div class="feature-heading-row">
+                      <strong><label for="enable-cloud" data-i18n="cloud.claim">Enable cloud management</label></strong>
+                    </div>
+                    <p id="create-cloud-hint" data-i18n="cloud.createHint">Manage updates and send announcements from the first release on Android, Windows and Linux.</p>
+                  </div>
+                  <label class="switch">
+                    <input id="enable-cloud" type="checkbox" role="switch" aria-describedby="create-cloud-hint" autocomplete="off" disabled>
+                    <span class="switch-ui"></span>
+                  </label>
+                </section>
               </div>
               <div class="field config-tags">
                 <div class="tag-heading">
@@ -565,6 +579,7 @@
               <span data-i18n="result.copyLink" aria-live="polite">Copy link</span>
             </button>
           </div>
+          <a id="result-cloud" class="btn-secondary result-note hidden" data-view-link data-i18n="cloud.manage">Manage app</a>
         </div>
         <div id="result-platforms">
           <div class="platform-status-head">
@@ -895,9 +910,9 @@
   <script src="/js/profile.js?v=20261224-transfer1"></script>
   <script src="/js/market.js?v=20261226-mochi"></script>
   <script src="/js/board.js?v=20261213-perf1"></script>
-  <script src="/js/cloud.js?v=20261226-ios2"></script>
+  <script src="/js/cloud.js?v=20261226-cloud-menu2"></script>
   <script src="/js/ios.js?v=20261226-mochi"></script>
-  <script src="/js/app.v5.js?v=20261224-submit1"></script>
+  <script src="/js/app.v5.js?v=20261226-cloud-menu2"></script>
   <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {

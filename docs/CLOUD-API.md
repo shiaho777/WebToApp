@@ -4,7 +4,9 @@ The interactive API schema at `/docs` in a development FastAPI instance describe
 
 ## Creator workflow
 
-Open **Your apps**, choose **Manage app**, and enable cloud management in the browser that created the app. Use **Build update** to preserve its identity. In Releases, choose a platform and a build. Generate a private 15-minute test download, install it on a test device, preview the audience and publish. A full release changes the public installer for that platform. Existing ordinary installations need one manual upgrade to the managed package.
+Turn on **Enable cloud management** during creation to publish a managed first build. Both the URL and HTML build endpoints accept `enable_cloud` for new apps.
+
+In **My apps**, open the app menu in the browser that created it. **Manage app** goes straight to the dashboard. For an ordinary app, **Enable app management** claims it and opens the dashboard in one step. Use **Build update** to preserve its identity. In Releases, choose a platform and a build. Generate a private 15-minute test download, install it on a test device, preview the audience and publish. A full release changes the public installer for that platform. Existing ordinary installations need one manual upgrade to the managed package.
 
 Use Activation codes to issue a limited number of seats and send each code privately. Codes can be paused, extended, or unbound. In Messages, preview the audience before scheduling an inbox message, a popup, or an opt-in system notification. Device tags, invite channels and installed versions can all narrow the audience. The Operations tab contains diagnostics, website verification, target changes and retirement. Android users choose a UnifiedPush distributor, Windows and Linux users enable background notifications in the installed app menu.
 

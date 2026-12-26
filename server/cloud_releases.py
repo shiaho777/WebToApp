@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import subprocess
+from contextlib import nullcontext
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -64,18 +65,20 @@ def apk_certificate(path):
         timeout=45,
     )
     certs = re.findall(
-        r"Signer #\d+ certificate SHA-256 digest: ([a-fA-F0-9]{64})", result.stdout
+        r"^(?:Signer #\d+|V\d+(?:\.\d+)? Signer:) certificate SHA-256 digest: ([a-fA-F0-9]{64})$",
+        result.stdout,
+        re.MULTILINE,
     )
     if not certs:
         raise ValueError("APK signature unavailable")
-    return ",".join(sorted(certs))
+    return ",".join(sorted(set(cert.lower() for cert in certs)))
 
 
-def snapshot(store, root, app_id, directory, recipe, baseline=False):
+def snapshot(store, root, app_id, directory, recipe, baseline=False, *, transaction=None):
     version = int(recipe.get("android_version_code") or 1)
     artifacts = root / "_releases" / app_id / str(version)
     artifacts.mkdir(parents=True, exist_ok=True)
-    with store.transaction() as db:
+    with (store.transaction() if transaction is None else nullcontext(transaction)) as db:
         if (
             db.execute(
                 "SELECT count(DISTINCT version) FROM builds WHERE app=?", (app_id,)

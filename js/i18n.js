@@ -14,7 +14,7 @@
   };
 
   var TRANSLATIONS = {};
-  var LANG_VERSION = '20261226-mochi';
+  var LANG_VERSION = '20261226-cloud-menu2';
   var loadedLangs = { en: true };
   var pendingLangs = {};
 
