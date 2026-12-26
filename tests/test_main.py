@@ -210,8 +210,6 @@ class HistoryBulkDeleteTests(unittest.TestCase):
         self.assertEqual(resp.json()["removed"], [])
 
     def test_recover_endpoint_is_removed(self):
-        # 405 (matches the DELETE /{app_id} route as "recover") proves no POST
-        # recover handler exists anymore.
         resp = self.client.post("/api/history/recover", cookies=self._cookies())
         self.assertIn(resp.status_code, (404, 405))
 
@@ -289,7 +287,6 @@ class MarketAndVisibilityTests(unittest.TestCase):
         self.assertFalse(second["has_more"])
         ids = {item["app_id"] for item in first["items"] + second["items"]}
         self.assertEqual(len(ids), 3)
-        # Page size is capped and offsets cannot go negative.
         capped = self.client.get("/api/market", params={"limit": 999, "offset": -4}).json()
         self.assertEqual(capped["limit"], 60)
         self.assertEqual(capped["offset"], 0)
@@ -342,10 +339,8 @@ class MarketAndVisibilityTests(unittest.TestCase):
         (self.apps_dir / "iconapp" / "icon.png").write_bytes(b"\x89PNG\r\n\x1a\n")
         items = {i["app_id"]: i for i in self.client.get("/api/market").json()["items"]}
         self.assertEqual(items["iconapp"]["icon_url"], "/a/iconapp/icon.png")
-        self.assertEqual(
-            items["noicon"]["icon_url"],
-            "https://www.google.com/s2/favicons?domain=noicon.test&sz=128",
-        )
+        self.assertIsNone(items["noicon"]["icon_url"])
+        self.assertIsNone(items["noicon"]["icon_preview_url"])
 
     def test_market_preview_is_small_cached_and_tracks_source_changes(self):
         self._build("preview1", "public", ["tools"])
@@ -417,22 +412,18 @@ class MarketAndVisibilityTests(unittest.TestCase):
 
     def test_visibility_toggle_requires_edit_token(self):
         self._build("owned", "private", ["tools"])
-        # Wrong token, wrong device -> 403
         resp = self.client.post(
             "/api/history/owned/visibility",
             json={"visibility": "public", "edit_token": "wrong"},
             cookies={"webtoapp_device_fingerprint": "someone-else"},
         )
         self.assertEqual(resp.status_code, 403)
-        # Owning device WITHOUT the token -> 403 too: device attachment is
-        # self-grantable via /api/history/attach, so it proves nothing.
         resp = self.client.post(
             "/api/history/owned/visibility",
             json={"visibility": "public", "edit_token": ""},
             cookies=self._cookies(),
         )
         self.assertEqual(resp.status_code, 403)
-        # Correct token from any device -> 200 and app becomes public
         resp = self.client.post(
             "/api/history/owned/visibility",
             json={"visibility": "public", "edit_token": "tok-owned"},
@@ -441,7 +432,6 @@ class MarketAndVisibilityTests(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         ids = [i["app_id"] for i in self.client.get("/api/market").json()["items"]]
         self.assertEqual(ids, ["owned"])
-        # Back to private -> disappears from market
         resp = self.client.post(
             "/api/history/owned/visibility",
             json={"visibility": "private", "edit_token": "tok-owned"},
@@ -449,7 +439,6 @@ class MarketAndVisibilityTests(unittest.TestCase):
         )
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(self.client.get("/api/market").json()["items"], [])
-        # recipe.json visibility synced too
         stored = json.loads((self.apps_dir / "owned" / "recipe.json").read_text())
         self.assertEqual(stored["visibility"], "private")
 
@@ -614,9 +603,6 @@ class MarketAndVisibilityTests(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
 
     def test_attach_alone_does_not_grant_visibility(self):
-        # The attach endpoint is intentionally open (it only re-links an app
-        # into the caller's own history). It must NOT suffice to flip a
-        # victim app's public/private state (issue #73).
         self._build("victimapp", "private", ["tools"])
         attacker = {"webtoapp_device_fingerprint": "attacker-fp"}
         resp = self.client.post("/api/history/attach/victimapp", cookies=attacker)
@@ -665,7 +651,6 @@ class DownloadPageNoAttachTests(unittest.TestCase):
             self.assertEqual(resp.status_code, 200)
         items = main.history_store.list_history("visitor-fp", self.apps_dir)
         self.assertEqual(items, [])
-        # Visits are still counted (market stats rely on them).
         self.assertFalse(main.history_store.device_owns_app("visitor-fp", app_id))
 
 
@@ -758,13 +743,10 @@ class AppIdPathGuardTests(unittest.TestCase):
         self.client = TestClient(main.app)
 
     def test_malformed_app_ids_404(self):
-        # Avoid literal ".." segments — the HTTP client normalizes them away
-        # before the request reaches the app. Encoded/in-band bad ids survive
-        # transport and must die in the middleware guard.
         for path in (
-            "/a/%2e%2e%2f%2e%2e%2fetc",  # encoded traversal
-            "/a/x",                      # below min length
-            "/a/abcd1234%22",            # quote char
+            "/a/%2e%2e%2f%2e%2e%2fetc",
+            "/a/x",
+            "/a/abcd1234%22",
             "/a/%3Csvg%3E1234",
             "/api/history/attach/%2e%2e",
             "/api/app/%2e%2e/url",
@@ -773,9 +755,6 @@ class AppIdPathGuardTests(unittest.TestCase):
             self.assertEqual(resp.status_code, 404, path)
 
     def test_wellformed_app_id_reaches_route(self):
-        # A syntactically valid but nonexistent app id must pass the guard and
-        # 404 in the route itself (same status, proves the guard let it through
-        # only indirectly — mainly we assert no 5xx).
         resp = self.client.get("/a/abcd1234")
         self.assertIn(resp.status_code, (200, 404))
 
@@ -810,8 +789,6 @@ class QuotaAndAnalyzeLimitTests(unittest.TestCase):
         self.assertEqual(main._quota_identity(req, "fp1"), "fp1")
 
     def test_cookieless_build_counts_against_ip_bucket(self):
-        # TestClient's peer ("testclient") normalizes to "unknown" — the IP
-        # bucket for cookie-less requests is therefore "ip:unknown".
         original_quota = main.config.daily_build_quota_per_device
         main.config.daily_build_quota_per_device = lambda: 1
         try:
@@ -858,8 +835,6 @@ class CommunityEndpointTests(unittest.TestCase):
         main.community_store = CommunityStore(self.apps_dir / "_community.sqlite3")
         main.AVATARS_DIR = self.apps_dir / "_avatars"
         main.AVATARS_DIR.mkdir(exist_ok=True)
-        # Rate-limiter buckets are module-global; clear them so comment writes
-        # in one test don't trip the per-IP cap in another (#248 isolation).
         main.comment_rate_limiter._buckets.clear()
         main.board_hourly_limiter._buckets.clear()
 
@@ -884,15 +859,11 @@ class CommunityEndpointTests(unittest.TestCase):
             "edit_token": f"tok-{app_id}",
         }
         (self.apps_dir / app_id / "recipe.json").write_text(json.dumps(recipe))
-        # Usable icon required for publishing (#232).
         (self.apps_dir / app_id / "icon.png").write_bytes(_real_icon_png())
         main.history_store.record_build(fp, recipe, f"/a/{app_id}", None)
-        # Mirrors the record_build caller in /api/distill: every build
-        # attributes a creator, regardless of visibility.
         main.community_store.ensure_user(fp)
         main.community_store.set_creator(app_id, fp)
 
-    # ---------- profiles ----------
 
     def test_me_requires_fingerprint_and_assigns_sequential_nums(self):
         self.assertEqual(self.client.get("/api/me").status_code, 400)
@@ -900,7 +871,6 @@ class CommunityEndpointTests(unittest.TestCase):
         b = self.client.get("/api/me", cookies=self._cookies(self.FP_B)).json()
         self.assertEqual(a["profile"]["user_num"], 1)
         self.assertEqual(b["profile"]["user_num"], 2)
-        # Second visit keeps the number.
         again = self.client.get("/api/me", cookies=self._cookies(self.FP_A)).json()
         self.assertEqual(again["profile"]["user_num"], 1)
 
@@ -935,10 +905,9 @@ class CommunityEndpointTests(unittest.TestCase):
         data = resp.json()
         self.assertEqual(data["profile"]["user_num"], 1)
         ids = [a["app_id"] for a in data["apps"]]
-        self.assertEqual(ids, ["pub1aaaa"])  # private app hidden publicly
+        self.assertEqual(ids, ["pub1aaaa"])
         self.assertEqual(self.client.get("/api/users/999").status_code, 404)
         self.assertEqual(self.client.get("/api/users/abc").status_code, 404)
-        # Own /api/me lists both apps including private.
         mine = self.client.get("/api/me", cookies=self._cookies(self.FP_A)).json()
         self.assertEqual(sorted(a["app_id"] for a in mine["apps"]),
                          ["priv1aaa", "pub1aaaa"])
@@ -966,7 +935,6 @@ class CommunityEndpointTests(unittest.TestCase):
         served = self.client.get(url.split("?")[0])
         self.assertEqual(served.status_code, 200)
         self.assertEqual(served.headers["content-type"], "image/png")
-        # Garbage is rejected.
         bad = self.client.post(
             "/api/me/avatar",
             files={"file": ("a.png", b"not an image", "image/png")},
@@ -974,7 +942,6 @@ class CommunityEndpointTests(unittest.TestCase):
         )
         self.assertEqual(bad.status_code, 422)
 
-    # ---------- comments & ratings ----------
 
     def test_comment_post_get_delete(self):
         self._make_app("capp1", self.FP_A)
@@ -991,7 +958,6 @@ class CommunityEndpointTests(unittest.TestCase):
         self.assertEqual(len(community["comments"]), 1)
         self.assertEqual(community["rating_avg"], 4.0)
         self.assertEqual(community["rating_count"], 1)
-        # Wrong fp cannot delete; author can.
         denied = self.client.delete(
             f"/api/comments/{comment['id']}", cookies=self._cookies(self.FP_A))
         self.assertEqual(denied.status_code, 403)
@@ -1023,9 +989,6 @@ class CommunityEndpointTests(unittest.TestCase):
         self._make_app("rhigh", self.FP_A)
         self._make_app("rtie", self.FP_A)
         self._make_app("rnone", self.FP_A)
-        # rhigh: 5.0 avg, 2 votes; rtie: 5.0 avg, 1 vote; rlow: 3.0; rnone: unrated
-        # Seed via the store directly — the HTTP path is IP-rate-limited and
-        # earlier tests in this class already drained the bucket.
         cs = main.community_store
         cs.add_comment("rhigh", "fp-x", "g", 5)
         cs.add_comment("rhigh", "fp-y", "g", 5)
@@ -1036,7 +999,6 @@ class CommunityEndpointTests(unittest.TestCase):
         self.assertLess(ids.index("rhigh"), ids.index("rtie"))
         self.assertLess(ids.index("rtie"), ids.index("rlow"))
         self.assertLess(ids.index("rlow"), ids.index("rnone"))
-        # default sort is newest
         default = self.client.get("/api/market").json()
         self.assertEqual(default["sort"], "newest")
 
@@ -1056,7 +1018,6 @@ class CommunityEndpointTests(unittest.TestCase):
         self.assertEqual(
             self.client.get("/api/apps/nonexistent/community").status_code, 404)
 
-    # ---------- market decoration ----------
 
     def test_market_items_carry_creator_and_rating(self):
         self._make_app("mkt1", self.FP_A)
@@ -1071,7 +1032,6 @@ class CommunityEndpointTests(unittest.TestCase):
         self.assertEqual(item["creator_name"], "Maker")
         self.assertEqual(item["rating_avg"], 5.0)
         self.assertEqual(item["rating_count"], 1)
-        # Search by #num and by creator name.
         by_num = self.client.get("/api/market", params={"search": "#1"}).json()["items"]
         self.assertEqual([i["app_id"] for i in by_num], ["mkt1"])
         by_name = self.client.get("/api/market", params={"search": "maker"}).json()["items"]

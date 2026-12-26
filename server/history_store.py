@@ -105,10 +105,7 @@ class HistoryStore:
                     """
                 )
             except Exception:
-                # Columns already exist from a previous run.
                 pass
-            # Added after the ALTER above: on a fresh DB the visibility column
-            # only exists once the migration ran.
             self._conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_apps_visibility ON apps(visibility)"
             )
@@ -509,8 +506,6 @@ class HistoryStore:
             recipe = json.loads(row["recipe_json"] or "{}")
         except Exception:
             recipe = {}
-        # Membership checks via keys() so rows from a pre-visibility schema
-        # (e.g. hand-built in tests or very old DBs) don't KeyError.
         keys = row.keys()
         try:
             raw_tags = row["tags_json"] if "tags_json" in keys else "[]"
@@ -576,7 +571,7 @@ class HistoryStore:
                 item["download_count"] = sum(int(v or 0) for v in (stats.get("downloads") or {}).values())
                 item["download_breakdown"] = stats.get("downloads") or {}
                 item["last_visited_at"] = stats.get("last_visited_at")
-                item.update(app_icon_fields(app_id, item.get("target_url"), apps_dir))
+                item.update(app_icon_fields(app_id, apps_dir))
                 items.append(item)
             return items
 
@@ -612,11 +607,6 @@ class HistoryStore:
             app_ids = self._get_device_app_ids_locked(device_fingerprint)
             if not app_ids:
                 return 0
-            # One query instead of one SELECT per app (N+1 on every build
-            # request). created_at is stored as ISO-8601 UTC with a trailing
-            # "Z", so lexicographic comparison matches chronological order.
-            # The length/prefix guard keeps malformed timestamps (e.g. the
-            # literal "invalid") out, mirroring the old _parse_utc skip.
             placeholders = ",".join("?" for _ in app_ids)
             row = self._conn.execute(
                 f"SELECT COUNT(*) AS n FROM apps WHERE app_id IN ({placeholders}) "
@@ -675,7 +665,7 @@ class HistoryStore:
                 snapshot["visit_count"] = int(row["visit_total"] or 0)
                 snapshot["download_count"] = int(row["download_total"] or 0)
                 if apps_dir is not None:
-                    snapshot.update(app_icon_fields(row["app_id"], snapshot.get("target_url"), apps_dir))
+                    snapshot.update(app_icon_fields(row["app_id"], apps_dir))
                 items.append(snapshot)
             items.sort(key=lambda i: i.get("created_at") or "", reverse=True)
             return items
@@ -846,7 +836,7 @@ class HistoryStore:
                 snapshot["download_count"] = int(row["download_total"] or 0)
                 snapshot["created_at"] = row["created_at"]
                 if apps_dir is not None:
-                    snapshot.update(app_icon_fields(row["app_id"], snapshot.get("target_url"), apps_dir))
+                    snapshot.update(app_icon_fields(row["app_id"], apps_dir))
                 items.append(snapshot)
         needle = (search or "").strip().lower()
         if needle:

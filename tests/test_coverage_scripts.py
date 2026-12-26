@@ -171,14 +171,8 @@ def test_rebuild_needs_rebuild_all_file_states(tmp_path):
 
 
 class _BuildingDistiller:
-    def __init__(self):
-        self.placeholder_colors = []
-
-    def _make_placeholder_png(self, color):
-        self.placeholder_colors.append(color)
-        return b"placeholder-png"
-
-    def _build_android(self, downloads, _recipe_data, _icon_png, _shell_url):
+    def _build_android(self, downloads, _recipe_data, icon_png, _shell_url):
+        self.icon = icon_png
         (downloads / "android.apk").write_bytes(b"a" * 2048)
         return {"apk": "android.apk", "package": "test.package"}
 
@@ -189,6 +183,7 @@ def test_rebuild_one_builds_placeholder_uploads_and_preserves_other_errors(tmp_p
         app,
         {
             "url": "https://example.test",
+            "name": "Test",
             "color": "#123456",
             "downloads_cdn": {"ios.mobileconfig": "https://old/ios"},
             "platform_errors": {"android": "old error", "ios": "keep me"},
@@ -206,7 +201,7 @@ def test_rebuild_one_builds_placeholder_uploads_and_preserves_other_errors(tmp_p
     result = rebuild_android_apks.rebuild_one(distiller, app, upload=True)
 
     assert result == {"app_id": "fallback-id", "apk": True, "size": 2048, "cdn": True}
-    assert distiller.placeholder_colors == ["#123456"]
+    assert distiller.icon == rebuild_android_apks.generate_app_icon("Test", "#123456")
     assert not (app / "icon.png").exists()
     assert not (app / "downloads" / "android.zip").exists()
     saved = json.loads(recipe_path.read_text())
@@ -239,7 +234,7 @@ def test_rebuild_one_uses_existing_icon_and_removes_empty_platform_errors(tmp_pa
 
     assert result["app_id"] == "recipe-id"
     assert result["cdn"] is False
-    assert distiller.placeholder_colors == []
+    assert distiller.icon == b"real-icon"
     assert "platform_errors" not in json.loads(recipe_path.read_text())
 
 

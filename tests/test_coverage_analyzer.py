@@ -281,19 +281,16 @@ def test_fetch_page_follows_redirect(monkeypatch):
 @pytest.mark.parametrize(
     "location,headers,expected",
     [
-        # Cloudflare Access: redirect to the access login portal.
         (
             "https://acme.cloudflareaccess.com/cdn-cgi/access/login/abc",
             {},
             "cloudflare_access",
         ),
-        # Authelia: redirect to the portal with the rd= (redirect) marker.
         (
             "https://auth.example.com/auth/?rd=https%3A%2F%2Fstart.example",
             {},
             "authelia",
         ),
-        # Authelia: session cookie set directly on a 200.
         (
             "",
             {"set-cookie": "authelia_session=xyz; Path=/; HttpOnly"},
@@ -311,7 +308,6 @@ def test_fetch_page_stops_at_auth_wall(monkeypatch, location, headers, expected)
     analyzer.client = FakeAsyncClient([first])
 
     result = asyncio.run(analyzer._fetch_page("https://start.example"))
-    # Stops immediately at the auth redirect; no real page fetched.
     assert result == ("https://start.example", "", 0, b"", expected)
 
 
@@ -368,7 +364,7 @@ def test_analyze_html_uses_host_and_default_metadata(monkeypatch):
     assert result["siteName"] == ""
     assert result["themeColor"] == "#7c3aed"
     assert result["description"] == ""
-    assert result["favicon"] == "https://www.google.com/s2/favicons?domain=m.sample.example&sz=64"
+    assert result["favicon"] == ""
     assert result["originalSize"] == "0 KB"
 
 
@@ -476,14 +472,14 @@ def test_text_title_host_and_trim_helpers_cover_edge_cases():
     assert analyzer._trim_app_name("word " * 20).endswith("...")
 
 
-def test_extract_favicon_skips_empty_href_and_falls_back():
+def test_extract_favicon_skips_empty_href_without_external_fallback():
     analyzer = SiteAnalyzer()
     doc = analyzer_module.parse_html_metadata(
         '<link rel="icon"><link rel="apple-touch-icon" href="icons/touch.png">'
     )
     assert analyzer._extract_favicon(doc, "https://example.com/path/page") == "https://example.com/path/icons/touch.png"
     empty = analyzer_module.parse_html_metadata('<link rel="stylesheet" href="style.css">')
-    assert analyzer._extract_favicon(empty, "https://example.com") == "https://www.google.com/s2/favicons?domain=example.com&sz=64"
+    assert analyzer._extract_favicon(empty, "https://example.com") == ""
 
 
 def test_favicon_data_url_cache_hit_miss_empty_and_exception(monkeypatch):
@@ -507,10 +503,6 @@ def test_favicon_data_url_cache_hit_miss_empty_and_exception(monkeypatch):
     monkeypatch.setattr(analyzer_module, "icon_miss_cache", miss_cache)
     analyzer.icon_distiller._choose_best_icon.return_value = None
     assert analyzer._favicon_data_url("https://empty.example") == ""
-    # A miss lands in icon_miss_cache — the SAME store distiller._fetch_icon
-    # reads — so the build-side sweep skips the host instead of re-running
-    # the whole candidate download (the old b""-in-icon_cache contract was
-    # falsy-skipped by the build side and never honored).
     assert miss_cache.data.get("icon:empty.example") == b""
     assert "icon:empty.example" not in cache.data
     analyzer.icon_distiller._collect_icon_candidates.reset_mock()

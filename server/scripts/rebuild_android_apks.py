@@ -9,6 +9,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from server.engine.distiller import Distiller
+from server.engine.app_icon import generate_app_icon
 from server.engine.storage import r2_storage
 
 
@@ -38,7 +39,7 @@ def rebuild_one(distiller: Distiller, app_dir: Path, upload: bool) -> dict:
     icon_path = app_dir / "icon.png"
     icon_png = icon_path.read_bytes() if icon_path.exists() else None
     if not icon_png:
-        icon_png = distiller._make_placeholder_png(recipe.get("color") or "#7c3aed")
+        icon_png = generate_app_icon(recipe.get("name"), recipe.get("color"))
 
     shell_url = recipe.get("url") or ""
     if not shell_url:

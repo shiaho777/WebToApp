@@ -277,7 +277,8 @@ def test_history_record_update_attach_visits_list_and_export(tmp_path):
     assert app1["download_count"] == 2
     assert app1["download_breakdown"] == {"android": 1, "unknown": 1}
     assert app1["icon_url"] == "/a/app1/icon.png"
-    assert items[0]["icon_url"] == "https://www.google.com/s2/favicons?domain=example.com&sz=128"
+    assert items[0]["icon_url"] is None
+    assert items[0]["icon_preview_url"] is None
     assert "_custom_icon_data_url" not in app1["recipe"]
     assert "edit_token" not in app1["recipe"]
 
@@ -397,9 +398,6 @@ def test_history_import_snapshot_merges_and_uses_fallbacks(tmp_path):
     store.import_snapshot(None, lower_and_new, _recipe("imported", name="Recipe Name"), "/explicit", "")
     row = store._conn.execute("SELECT * FROM apps WHERE app_id='imported'").fetchone()
     stats = store._visit_row_to_stats(store._conn.execute("SELECT * FROM visits WHERE app_id='imported'").fetchone())
-    # The explicit arguments win at storage time even over the existing row.
-    # (_app_row_to_snapshot applies a display fallback to target_url, so the
-    # raw row is the right place to assert storage semantics.)
     assert row["public_path"] == "/explicit"
     assert row["runtime_url"] == ""
     assert stats["total"] == 9
@@ -409,8 +407,6 @@ def test_history_import_snapshot_merges_and_uses_fallbacks(tmp_path):
 
     store.import_snapshot(None, {}, _recipe("imported", name=""))
     row = store._conn.execute("SELECT * FROM apps WHERE app_id='imported'").fetchone()
-    # Empty name in both snapshot and recipe falls back to the existing row
-    # name, which the previous import set to "Recipe Name".
     assert row["name"] == "Recipe Name"
     assert row["target_url"].startswith("https://example.com")
     assert row["public_path"] == "/explicit"

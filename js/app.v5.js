@@ -3,7 +3,7 @@
 
   const setMotionVisible = window.WtaMotion?.setVisible || ((element, visible) => element.classList.toggle('hidden', !visible));
   const resizeWithMotion = window.WtaMotion?.resize || ((_element, update) => update());
-  const RENDER_CACHE_PREFIX = 'webtoapp-render-cache-v1:';
+  const RENDER_CACHE_PREFIX = 'webtoapp-render-cache-v2:';
   const RENDER_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
   function readRenderCache(name) {
@@ -2700,7 +2700,7 @@
       suggestedNameSource: 'host_fallback',
       url: url,
       host: host,
-      favicon: `https://www.google.com/s2/favicons?domain=${host}&sz=64`,
+      favicon: '',
       faviconDataUrl: '',
       themeColor: '#7c3aed',
       originalSize: 'N/A',

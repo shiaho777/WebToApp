@@ -18,7 +18,6 @@ from server.net import apinned_targets, aread_page_response, avalidate_public_ht
 from server import config
 
 
-# Common ad/tracker domains
 AD_DOMAINS = {
     'doubleclick.net', 'googlesyndication.com', 'googleadservices.com',
     'facebook.net', 'analytics.google.com', 'googletagmanager.com',
@@ -28,7 +27,6 @@ AD_DOMAINS = {
     'baidu.com/hm', 'cnzz.com', 'umeng.com', '51.la', 'tongji.baidu.com',
 }
 
-# Popup/overlay patterns
 POPUP_PATTERNS = [
     r'cookie[_-]?(banner|consent|notice|popup)',
     r'newsletter[_-]?(modal|popup|signup)',
@@ -38,15 +36,7 @@ POPUP_PATTERNS = [
     r'gdpr',
 ]
 
-# Authentication-wall (reverse-proxy SSO) signatures. When a site sits behind
-# one of these, an unauthenticated server-side fetch is redirected to the
-# provider's login portal and never sees the real page. We detect that and
-# return a structured "auth-protected" result instead of analyzing the login
-# page (which would yield the portal's name/icon as if it were the app).
 #
-# The generated app itself still works: the WebView loads the target URL, the
-# user authenticates inside it once, and the session cookie persists in the
-# platform CookieManager. This detection only governs the analysis step.
 AUTH_WALL_HOST_SUFFIXES = (
     "cloudflareaccess.com",     # Cloudflare Zero Trust / Access
     ".cloudflareaccess.com",
@@ -74,7 +64,6 @@ def _detect_auth_wall(resp, location: str) -> str:
         if marker in loc:
             return "cloudflare_access" if "cloudflareaccess" in marker else "authelia"
 
-    # Set-Cookie may be a list (multiple cookies) or a single string.
     set_cookie = resp.headers.get("set-cookie") if resp is not None else None
     if set_cookie:
         cookies = set_cookie if isinstance(set_cookie, list) else [set_cookie]
@@ -121,10 +110,6 @@ class SiteAnalyzer:
             return result
         final_url, html, content_length, raw, auth_provider = await self._fetch_page(url)
         if auth_provider:
-            # Site sits behind an auth proxy (Authelia / Cloudflare Access).
-            # There is no real page to analyze; return a structured signal so
-            # the UI can ask the user for the name/icon manually. The generated
-            # app itself still works — the user authenticates inside the WebView.
             result = self._auth_protected_result(final_url, auth_provider)
         else:
             if raw is not None:
@@ -144,14 +129,12 @@ class SiteAnalyzer:
 
         The UI uses ``authProtected`` to show an explanatory notice and to
         encourage the user to fill in the name/icon manually. We still provide
-        sensible fallbacks (host-derived name, favicon service) so the form is
-        usable without any server-side visibility into the protected page.
+        a host-derived name even when the protected page is unavailable.
         """
         parsed = urlparse(url)
         host = parsed.hostname or url
         host_label = self._host_label(host) or host
         suggested_name = self._trim_app_name(host_label[:1].upper() + host_label[1:])
-        favicon = f"https://www.google.com/s2/favicons?domain={parsed.hostname}&sz=64"
         return {
             "title": host,
             "suggestedName": suggested_name,
@@ -159,7 +142,7 @@ class SiteAnalyzer:
             "siteName": "",
             "url": url,
             "host": host,
-            "favicon": favicon,
+            "favicon": "",
             "faviconDataUrl": "",
             "themeColor": "#7c3aed",
             "description": "",
@@ -184,8 +167,6 @@ class SiteAnalyzer:
             cached = html_cache.get(f"bytes:{current_url}")
             if cached is not None:
                 return current_url, cached.decode("utf-8", errors="ignore"), len(cached), cached, ""
-            # Pin the connection to pre-validated IPs — closes the DNS-rebinding
-            # window between resolution-check and connect.
             targets = await apinned_targets(current_url)
             resp = None
             ctx = None
@@ -203,9 +184,6 @@ class SiteAnalyzer:
             try:
                 if resp.status_code in {301, 302, 303, 307, 308}:
                     location = resp.headers.get("location", "")
-                    # Stop and report when the redirect targets an auth portal
-                    # (Authelia / Cloudflare Access). Following it would only
-                    # analyze the login page.
                     provider = _detect_auth_wall(resp, location)
                     if provider:
                         return current_url, "", 0, b"", provider
@@ -299,16 +277,12 @@ class SiteAnalyzer:
             return {**result, "partial": True, "originalSize": "N/A", "distilledSize": "N/A", "speedBoost": "N/A"}
 
         scripts = list(doc.script_srcs)
-        # Bloat signals below feed ONLY the distilled-size/speed estimate.
-        # They used to be displayed as ad/tracker/popup rows, but those counts
-        # are rough heuristics — showing them invited more confusion than
-        # insight, so they stay internal (issue: drop the noisy rows).
         ad_scripts = [s for s in scripts if any(ad in s for ad in AD_DOMAINS)]
         tracker_scripts = [s for s in scripts if self._is_tracker(s)]
         popup_elements = sum(1 for p in POPUP_PATTERNS if re.search(p, html, re.I))
         inline_css_size = doc.inline_style_size
         inline_js_size = doc.inline_script_size
-        total_bloat = len(ad_scripts) * 45000 + inline_js_size * 0.3  # estimated
+        total_bloat = len(ad_scripts) * 45000 + inline_js_size * 0.3
 
         original_kb = content_length / 1024
         estimated_distilled_kb, speed_boost = self._estimate_distilled_metrics(
@@ -455,8 +429,7 @@ class SiteAnalyzer:
             href = attrs.get("href", "").strip()
             if href:
                 return urljoin(base_url, href)
-        parsed = urlparse(base_url)
-        return f"https://www.google.com/s2/favicons?domain={parsed.hostname}&sz=64"
+        return ""
 
     def _favicon_data_url(self, url: str, doc=None, deadline=None) -> str:
         try:
@@ -470,11 +443,6 @@ class SiteAnalyzer:
                 if icon_png:
                     icon_cache.set(cache_key, icon_png)
                 elif deadline is None:
-                    # Cache the miss in icon_miss_cache — the SAME store the
-                    # build-side sweep reads (distiller._fetch_icon). Writing
-                    # b"" into icon_cache instead left the build-side contract
-                    # broken: falsy bytes were skipped and the whole candidate
-                    # sweep re-ran at build time.
                     icon_miss_cache.set(cache_key, b"")
             if not icon_png:
                 return ""

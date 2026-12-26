@@ -2462,6 +2462,9 @@ def _load_recipe(app_id: str) -> dict:
     return deepcopy(value)
 
 
+GENERATED_PAGE_HEADERS = {"Cache-Control": "private, no-cache, no-transform"}
+
+
 DOWNLOAD_TYPES = {
     "windows": ("windows.zip", "application/zip"),
     "macos": ("macos.zip", "application/zip"),
@@ -2497,12 +2500,13 @@ async def serve_download_page(app_id: str, request: Request):
         except Exception:
             page_ok = False
         if page_ok:
-            return FileResponse(page_path, media_type="text/html; charset=utf-8")
+            return FileResponse(page_path, media_type="text/html; charset=utf-8", headers=GENERATED_PAGE_HEADERS)
     recipe = _load_recipe(app_id)
     await asyncio.to_thread(distiller._write_download_page, app_dir, recipe)
     if page_path.exists():
-        return FileResponse(page_path, media_type="text/html; charset=utf-8")
-    return HTMLResponse(await asyncio.to_thread(distiller.render_download_page, app_dir, recipe))
+        return FileResponse(page_path, media_type="text/html; charset=utf-8", headers=GENERATED_PAGE_HEADERS)
+    return HTMLResponse(await asyncio.to_thread(distiller.render_download_page, app_dir, recipe),
+                        headers=GENERATED_PAGE_HEADERS)
 
 
 @app.api_route("/a/{app_id}/download/{platform}", methods=["GET", "HEAD"])
@@ -2566,7 +2570,7 @@ async def serve_pwa(app_id: str):
     if not pwa.exists():
         raise HTTPException(404)
     history_store.record_visit(app_id, "pwa")
-    return FileResponse(pwa, media_type="text/html; charset=utf-8")
+    return FileResponse(pwa, media_type="text/html; charset=utf-8", headers=GENERATED_PAGE_HEADERS)
 
 
 @app.get("/a/{app_id}/manifest.json")

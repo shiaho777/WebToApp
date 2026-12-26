@@ -26,6 +26,7 @@ from server.engine.apk_builder import ApkBuilder, android_appearance
 from server.engine import mobileconfig_signer, managed_desktop
 from server.engine.cache import html_cache, icon_cache, icon_miss_cache
 from server.icon_urls import app_icon_url
+from server.engine.app_icon import generate_app_icon
 from server.engine.storage import r2_storage
 from server import html_site
 from server.languages import normalize_languages
@@ -200,7 +201,7 @@ def _homepage_ui_assets() -> tuple[str, ...]:
 
 
 class Distiller:
-    DOWNLOAD_PAGE_VERSION = "v25-device-grid"
+    DOWNLOAD_PAGE_VERSION = "v26-local-icons"
 
     @classmethod
     def download_page_marker(cls, assets: Optional[tuple[str, ...]] = None) -> str:
@@ -518,14 +519,12 @@ class Distiller:
 
         report("fetching_icon")
         icon_path = app_dir / "icon.png"
-        if updating:
-            icon_png = self._fetch_icon(recipe, site_dir=app_dir / "site")
-            if not icon_png and icon_path.is_file():
-                icon_png = icon_path.read_bytes()
-        else:
-            icon_png = self._fetch_icon(recipe)
-        if icon_png:
-            icon_path.write_bytes(icon_png)
+        icon_png = self._fetch_icon(recipe, site_dir=app_dir / "site") if updating else self._fetch_icon(recipe)
+        if not icon_png and icon_path.is_file():
+            icon_png = icon_path.read_bytes()
+        if not icon_png:
+            icon_png = generate_app_icon(recipe["name"], recipe.get("color"))
+        icon_path.write_bytes(icon_png)
 
         report("writing_shell")
         direct_url = recipe["url"]
@@ -968,7 +967,7 @@ class Distiller:
         is_html_app = r.get("source_type") == "html"
         source_host = _esc("HTML App" if is_html_app else (parsed.netloc.replace("www.", "") or r.get("url")))
         open_site_key = "openApp" if is_html_app else "openSite"
-        favicon_url = app_icon_url(r['id'], r.get("url"), app_dir.parent, size=128)
+        favicon_url = app_icon_url(r['id'], app_dir)
         favicon = _esc(favicon_url or "")
         name_initial = _esc((r.get("name") or r['id'] or "?").strip()[:1].upper())
         icon_html = f'<img src="{favicon}" alt="{name_esc}" class="icon">' if favicon else ""
@@ -1288,7 +1287,7 @@ class Distiller:
 
     def _write_pwa_files(self, app_dir: Path, r: dict, launch_url: str):
         icon_path = app_dir / "icon.png"
-        icon_url = app_icon_url(r['id'], r.get("url"), app_dir.parent, size=512)
+        icon_url = f"/a/{r['id']}/icon.png"
         if icon_path.exists():
             icon_dim = self._png_dimension(icon_path.read_bytes()) or 256
             icon_sizes = f"{icon_dim}x{icon_dim}"
@@ -1409,7 +1408,7 @@ class Distiller:
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="{icon_url_esc}">
 <title>{name_esc}</title>
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json?v=local-icons">
 <style>
 *{{margin:0;padding:0;box-sizing:border-box}}
 html,body{{width:100%;height:100%;overflow:hidden;background:{color_safe};font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}}
