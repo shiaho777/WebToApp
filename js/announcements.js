@@ -18,6 +18,104 @@
 
   var NOTICES = [
     {
+      "id": "2026-12-26-android-appearance-and-layout",
+      "publishedAt": "2026-12-26T15:40:35Z",
+      "title": {
+        "en": "Android apps now follow your system theme by default. Build and download pages have a new layout",
+        "zh": "Android 应用默认跟随系统外观，创建页和下载页布局更新",
+        "ja": "Android アプリの外観が標準でシステムに連動。作成画面とダウンロード画面も改善",
+        "ko": "Android 앱은 기본적으로 시스템 테마를 따르며 앱 생성 및 다운로드 화면도 개선됐습니다",
+        "ar": "تطبيقات Android تتبع مظهر النظام تلقائيًا وتحسينات في صفحتي الإنشاء والتنزيل",
+        "ru": "Приложения Android по умолчанию следуют теме системы. Обновлены страницы создания и скачивания",
+        "es": "Las apps Android siguen el tema del sistema. Nuevos diseños para crear y descargar apps",
+        "pt": "Apps Android seguem o tema do sistema por padrão e as páginas de criação e download foram atualizadas",
+        "fr": "Les apps Android suivent le thème du système et les pages de création et de téléchargement évoluent",
+        "de": "Android-Apps folgen dem Systemdesign. Erstellung und Download sind übersichtlicher"
+      },
+      "paragraphs": {
+        "en": [
+          "New Android builds follow your device’s light or dark theme by default. Under Android, set “Appearance” to “Always light” or “Always dark” to override it. Websites must support theme switching and may give their own settings priority.",
+          "For an existing app, go to “My apps” → “…” → “Update this app”. Choose a theme, rebuild and install the new APK. Future updates keep your choice.",
+          "On desktop, site analysis spans both settings columns. Link visibility and the build button share a bar below. On phones, platform tabs wrap and the HTML or ZIP file picker fits the screen. Build results separate the link, management button and messages.",
+          "App market and profile cards line up tags, stats and buttons. Market and feedback filters wrap. Menus in “My apps” open above or below the button and scroll when space is tight.",
+          "Cloud management tabs and forms adapt to small screens. On desktop, the notice editor sits beside its preview. Switching languages updates site analysis and cloud management labels while keeping your edited app name and notice draft.",
+          "On desktop, the download page shows app details beside installation options for your device. Expand “Other devices” below for more platforms. These website layout and language changes need no rebuild."
+        ],
+        "zh": [
+          "新生成的 Android 应用默认跟随系统切换深浅色。如果你更喜欢浅色界面，可以在「应用配置」→ Android →「外观模式」中选择「始终浅色」，也可以选择「始终深色」。网页需支持深浅色切换，网站自己的设置可能优先生效。",
+          "已有应用请在「我的应用」中点「…」→「更新此应用」，选择外观并重新生成，再安装新版 APK。后续更新会保留你的选择。",
+          "电脑上，站点分析结果横向排列，应用配置分为两栏，底部统一放置链接可见性选项和「生成应用」按钮。手机上，平台选项会自动换行，更新 HTML 或 ZIP 时文件选择框不再撑宽页面。生成后，链接、管理按钮和提示分开显示。",
+          "应用市场和个人主页的卡片会对齐标签、统计和操作按钮。市场和反馈页的筛选项可换行。「我的应用」菜单会根据屏幕空间向上或向下展开，选项较多时可滚动查看。",
+          "云管理的标签页和表单适配了小屏幕。电脑上，公告编辑器与预览并排显示。切换语言时，站点分析和云管理的文字会同步更新，已改的应用名和未发送的公告内容都会保留。",
+          "下载页在电脑上并排显示应用信息和当前设备的安装选项。展开下方的「其他设备」即可查看其他平台。以上网页布局和语言切换改进无需重新生成应用。"
+        ],
+        "ja": [
+          "新しく生成する Android アプリは、標準で端末のライト・ダークモードに合わせます。Android の「外観モード」で「常にライト」「常にダーク」も選べます。切り替えに対応したサイトでのみ反映され、サイト独自の設定が優先される場合があります。",
+          "既存のアプリは「マイアプリ」→「…」→「このアプリを更新」で外観を選んで再生成し、新しい APK をインストールしてください。次回以降の更新でも選択は引き継がれます。",
+          "パソコンではサイト分析の結果を横に並べ、設定を2列にまとめました。リンクの公開範囲と生成ボタンは両列の下にあります。スマートフォンでは端末タブが折り返され、HTML や ZIP の選択欄も画面内に収まります。生成結果のリンク、管理ボタン、お知らせも分けて表示します。",
+          "アプリマーケットとプロフィールのカードでタグ、統計、ボタンの位置を揃えました。マーケットと掲示板の絞り込み項目は折り返して表示します。「マイアプリ」のメニューは空きに応じて上下に開き、スクロールできます。",
+          "クラウド管理のタブや入力欄が小さな画面でも使いやすくなりました。パソコンではお知らせの編集欄とプレビューを並べて表示します。言語を切り替えるとサイト分析とクラウド管理の表示も更新され、編集中のアプリ名やお知らせの下書きは残ります。",
+          "パソコンのダウンロード画面では、アプリ情報の横に今の端末へのインストール方法を表示します。他のプラットフォームは下の「その他の端末」から確認できます。画面表示と言語切り替えの改善にアプリの再生成は不要です。"
+        ],
+        "ko": [
+          "새로 생성하는 Android 앱은 기본적으로 기기의 라이트 모드와 다크 모드를 따릅니다. Android의 ‘화면 모드’에서 ‘항상 라이트 모드’ 또는 ‘항상 다크 모드’를 선택할 수도 있습니다. 테마 전환을 지원하는 웹사이트에 적용되며 사이트 자체 설정이 우선할 수 있습니다.",
+          "기존 앱은 ‘내 앱’ → ‘…’ → ‘이 앱 업데이트’에서 화면 모드를 선택하고 다시 생성한 뒤 새 APK를 설치하세요. 이후 업데이트에도 선택한 모드가 유지됩니다.",
+          "컴퓨터에서는 사이트 분석 결과를 가로로 표시하고 앱 설정을 두 열로 나눴습니다. 링크 공개 범위와 생성 버튼은 두 열 아래에 모았습니다. 휴대폰에서는 플랫폼 탭이 줄바꿈되고 HTML 또는 ZIP 파일 선택란도 화면 안에 들어옵니다. 생성 결과의 링크와 관리 버튼, 안내도 구분해 표시합니다.",
+          "앱 마켓과 프로필 카드에서 태그, 통계, 버튼의 위치를 맞췄습니다. 마켓과 게시판의 필터는 여러 줄로 표시됩니다. ‘내 앱’ 메뉴는 여유 공간에 따라 위나 아래로 열리고 항목이 많으면 스크롤할 수 있습니다.",
+          "클라우드 관리 탭과 입력 양식이 작은 화면에 맞게 조정됩니다. 컴퓨터에서는 공지 편집기와 미리보기가 나란히 표시됩니다. 언어를 바꾸면 사이트 분석과 클라우드 관리의 문구도 바뀌며 수정한 앱 이름과 작성 중인 공지 내용은 유지됩니다.",
+          "컴퓨터의 다운로드 페이지에서는 앱 정보 옆에 현재 기기의 설치 옵션이 표시됩니다. 아래의 ‘다른 기기’를 펼치면 다른 플랫폼도 볼 수 있습니다. 웹 화면과 언어 전환 개선 사항은 앱을 다시 생성하지 않아도 적용됩니다."
+        ],
+        "ar": [
+          "تتبع تطبيقات Android الجديدة الوضع الفاتح أو الداكن للجهاز تلقائيًا. يمكنك اختيار «فاتح دائمًا» أو «داكن دائمًا» من «المظهر» في إعدادات Android. يجب أن يدعم الموقع تبديل المظهر وقد يعطي الأولوية لإعداداته الخاصة.",
+          "لتغيير مظهر تطبيق موجود، افتح «تطبيقاتي» ثم «…» ثم «تحديث هذا التطبيق». اختر المظهر وأعد إنشاء التطبيق وثبّت ملف APK الجديد. سيُحفظ اختيارك في التحديثات التالية.",
+          "على الكمبيوتر تظهر نتائج تحليل الموقع في صف واحد، وتحتها عمودان للإعدادات ثم شريط لتحديد خصوصية الرابط وإنشاء التطبيق. على الهاتف تتوزع تبويبات المنصات على عدة أسطر ويتسع عرض الشاشة لحقل اختيار ملف HTML أو ZIP. يظهر رابط التطبيق وزر الإدارة والرسائل بشكل منفصل بعد الإنشاء.",
+          "تتراصف الوسوم والإحصاءات والأزرار في بطاقات سوق التطبيقات والملف الشخصي. تتوزع فلاتر السوق ولوحة الملاحظات على عدة أسطر، وتفتح قوائم «تطبيقاتي» لأعلى أو لأسفل حسب المساحة مع إمكانية التمرير.",
+          "تتكيف تبويبات الإدارة السحابية ونماذجها مع الشاشات الصغيرة. على الكمبيوتر تظهر معاينة الإعلان بجانب المحرر. عند تبديل اللغة تتغيّر نصوص تحليل الموقع والإدارة السحابية مع الاحتفاظ باسم التطبيق الذي عدّلته ومسودة الإعلان.",
+          "تعرض صفحة التنزيل على الكمبيوتر معلومات التطبيق بجوار خيارات التثبيت لجهازك. وسّع قسم «الأجهزة الأخرى» أدناه لعرض بقية المنصات. لا تتطلب تحسينات صفحات الموقع وتبديل اللغة إعادة إنشاء التطبيق."
+        ],
+        "ru": [
+          "Новые сборки Android по умолчанию используют светлую или тёмную тему устройства. В разделе «Оформление» для Android можно выбрать «Всегда светлое» или «Всегда тёмное». Сайт должен поддерживать смену темы, а его собственные настройки могут иметь приоритет.",
+          "Для существующего приложения откройте «Мои приложения» → «…» → «Обновить приложение». Выберите оформление, соберите приложение заново и установите новый APK. При следующих обновлениях выбор сохранится.",
+          "На компьютере результаты анализа сайта расположены в ряд, настройки разбиты на две колонки, а под ними находятся выбор доступа по ссылке и кнопка сборки. На телефоне вкладки платформ переносятся, а поле выбора файла HTML или ZIP помещается на экране. После сборки ссылка, кнопка управления и сообщения выводятся отдельно.",
+          "В маркете и профиле теги, статистика и кнопки на карточках выровнены. Фильтры маркета и доски отзывов переносятся на новую строку. Меню в разделе «Мои приложения» открываются вверх или вниз и при необходимости прокручиваются.",
+          "Вкладки и формы облачного управления адаптированы к небольшим экранам. На компьютере предпросмотр объявления находится рядом с редактором. При смене языка обновляются подписи в анализе сайта и облачном управлении. Изменённое название приложения и черновик объявления сохраняются.",
+          "На компьютере страница скачивания показывает сведения о приложении рядом с вариантами установки для вашего устройства. Ниже можно раскрыть раздел «Другие устройства». Для изменений интерфейса сайта и переключения языка повторная сборка не нужна."
+        ],
+        "es": [
+          "Las nuevas versiones para Android siguen por defecto el tema claro u oscuro del dispositivo. En «Apariencia», dentro de Android, puedes elegir «Siempre claro» o «Siempre oscuro». El sitio debe admitir el cambio de tema y puede dar prioridad a sus propios ajustes.",
+          "Para una app existente, ve a «Mis apps» → «…» → «Actualizar esta aplicación». Elige el tema, vuelve a generar la app e instala el nuevo APK. Las próximas actualizaciones conservarán tu elección.",
+          "En el ordenador, el análisis del sitio aparece sobre dos columnas de ajustes. Debajo están la visibilidad del enlace y el botón para generar la app. En el móvil, las pestañas de plataformas se distribuyen en filas y el selector de archivos HTML o ZIP cabe en la pantalla. El resultado separa el enlace, el botón de gestión y los avisos.",
+          "Las tarjetas del mercado y del perfil alinean etiquetas, estadísticas y botones. Los filtros del mercado y del tablón de comentarios se reparten en varias filas. Los menús de «Mis apps» se abren hacia arriba o abajo y permiten desplazarse si falta espacio.",
+          "Las pestañas y los formularios de gestión en la nube se adaptan a pantallas pequeñas. En el ordenador, la vista previa del aviso aparece junto al editor. Al cambiar de idioma se actualizan los textos del análisis y de la gestión en la nube sin perder el nombre editado ni el borrador del aviso.",
+          "En el ordenador, la página de descarga muestra la información de la app junto a las opciones de instalación para tu dispositivo. Despliega «Otros dispositivos» para ver más plataformas. Las mejoras de la interfaz web y del cambio de idioma no requieren volver a generar la app."
+        ],
+        "pt": [
+          "Novas versões para Android seguem por padrão o tema claro ou escuro do dispositivo. Em “Aparência”, nas opções do Android, você pode escolher “Sempre claro” ou “Sempre escuro”. O site precisa permitir a troca de tema e pode dar prioridade às próprias configurações.",
+          "Para um app existente, acesse “Meus apps” → “…” → “Atualizar este aplicativo”. Escolha o tema, gere o app novamente e instale o novo APK. Sua escolha será mantida nas próximas atualizações.",
+          "No computador, os resultados da análise do site ficam acima de duas colunas de configurações. Abaixo delas estão a visibilidade do link e o botão de geração. No celular, as abas de plataformas ocupam várias linhas e o seletor de arquivos HTML ou ZIP cabe na tela. O resultado separa o link, o botão de gerenciamento e os avisos.",
+          "Os cartões do mercado e do perfil agora alinham etiquetas, estatísticas e botões. Os filtros do mercado e do mural de feedback se distribuem em várias linhas. Os menus de “Meus apps” abrem para cima ou para baixo e permitem rolagem quando falta espaço.",
+          "As abas e os formulários de gerenciamento na nuvem se ajustam a telas pequenas. No computador, a prévia do aviso aparece ao lado do editor. A troca de idioma atualiza os textos da análise e do gerenciamento na nuvem sem perder o nome editado do app nem o rascunho do aviso.",
+          "No computador, a página de download mostra os dados do app ao lado das opções de instalação para seu dispositivo. Abra “Outros dispositivos” para ver mais plataformas. As melhorias na interface do site e na troca de idioma dispensam uma nova geração do app."
+        ],
+        "fr": [
+          "Les nouvelles versions Android suivent par défaut le thème clair ou sombre de l’appareil. Dans « Apparence » sous Android, vous pouvez choisir « Toujours clair » ou « Toujours sombre ». Le site doit prendre en charge le changement de thème et peut privilégier ses propres réglages.",
+          "Pour une app existante, ouvrez « Mes apps » → « … » → « Mettre à jour cette application ». Choisissez le thème, générez à nouveau l’app et installez le nouvel APK. Les mises à jour suivantes conserveront votre choix.",
+          "Sur ordinateur, l’analyse du site apparaît au-dessus de deux colonnes de réglages. La visibilité du lien et le bouton de création sont regroupés en dessous. Sur mobile, les onglets de plateformes passent à la ligne et le sélecteur de fichiers HTML ou ZIP tient dans l’écran. Le résultat distingue le lien, le bouton de gestion et les messages.",
+          "Les étiquettes, statistiques et boutons des fiches du marché et du profil sont alignés. Les filtres du marché et du forum passent à la ligne. Les menus de « Mes apps » s’ouvrent vers le haut ou le bas et défilent si besoin.",
+          "Les onglets et formulaires de gestion cloud s’adaptent aux petits écrans. Sur ordinateur, l’aperçu de l’annonce apparaît à côté de l’éditeur. Changer de langue actualise les libellés de l’analyse du site et de la gestion cloud sans effacer le nom modifié ni le brouillon de l’annonce.",
+          "Sur ordinateur, la page de téléchargement affiche les informations de l’app à côté des options d’installation pour votre appareil. Dépliez « Autres appareils » pour voir les autres plateformes. Ces améliorations du site et du changement de langue ne nécessitent pas de régénérer l’app."
+        ],
+        "de": [
+          "Neu erstellte Android-Apps übernehmen standardmäßig das helle oder dunkle Design des Geräts. Unter Android können Sie für „Erscheinungsbild“ auch „Immer hell“ oder „Immer dunkel“ wählen. Die Website muss den Wechsel unterstützen und kann ihren eigenen Einstellungen Vorrang geben.",
+          "Öffnen Sie für eine bestehende App „Meine Apps“ → „…“ → „Diese App aktualisieren“. Wählen Sie das Design, erstellen Sie die App erneut und installieren Sie die neue APK. Ihre Auswahl bleibt bei künftigen Updates erhalten.",
+          "Am Computer stehen die Ergebnisse der Website-Analyse über zwei Spalten mit Einstellungen. Darunter finden Sie die Link-Sichtbarkeit und die Schaltfläche zum Erstellen. Auf dem Smartphone verteilen sich die Plattform-Tabs auf mehrere Zeilen. Die Dateiauswahl für HTML oder ZIP passt auf den Bildschirm. Link, Verwaltung und Hinweise erscheinen im Ergebnis getrennt.",
+          "Im App-Markt und im Profil sind Tags, Statistiken und Schaltflächen der Karten ausgerichtet. Die Filter im Markt und im Feedback-Forum verteilen sich auf mehrere Zeilen. Menüs unter „Meine Apps“ öffnen sich je nach Platz nach oben oder unten und lassen sich scrollen.",
+          "Tabs und Formulare der Cloud-Verwaltung passen sich kleinen Bildschirmen an. Am Computer steht die Vorschau neben dem Editor für Mitteilungen. Beim Sprachwechsel werden die Texte der Website-Analyse und der Cloud-Verwaltung aktualisiert. Der bearbeitete App-Name und der Entwurf der Mitteilung bleiben erhalten.",
+          "Am Computer zeigt die Downloadseite die App-Informationen neben den Installationsoptionen für Ihr Gerät. Unter „Andere Geräte“ finden Sie weitere Plattformen. Für diese Änderungen an der Website und am Sprachwechsel müssen Sie die App nicht neu erstellen."
+        ]
+      }
+    },
+    {
       "id": "2026-12-26-cloud-and-market",
       "publishedAt": "2026-12-26T11:26:51Z",
       "title": {

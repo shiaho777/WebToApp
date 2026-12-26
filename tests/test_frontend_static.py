@@ -208,10 +208,39 @@ class AnnouncementTests(unittest.TestCase):
 
     def test_notice_script_is_cache_busted(self):
         html = _read("index.html")
-        self.assertIn("js/announcements.js?v=20261226-notice2", html)
+        self.assertIn("js/announcements.js?v=20261226-notice3", html)
+
+    def test_android_appearance_and_layout_notice(self):
+        src = _read("js/announcements.js").split("var NOTICES = [", 1)[1].lstrip()
+        notice, end = json.JSONDecoder().raw_decode(src)
+        previous, _ = json.JSONDecoder().raw_decode(src[end:].lstrip(", \r\n"))
+        self.assertEqual(notice["id"], "2026-12-26-android-appearance-and-layout")
+        self.assertEqual(src.count(notice["id"]), 1)
+        self.assertEqual(previous["id"], "2026-12-26-cloud-and-market")
+        self.assertGreater(notice["publishedAt"], previous["publishedAt"])
+        self.assertTrue(notice["publishedAt"].endswith("Z"))
+        self.assertEqual(set(notice["title"]), set(LANGS))
+        self.assertEqual(set(notice["paragraphs"]), set(LANGS))
+        for lang in LANGS:
+            with self.subTest(lang=lang):
+                self.assertIn("Android", notice["title"][lang])
+                paragraphs = notice["paragraphs"][lang]
+                self.assertEqual(len(paragraphs), 6)
+                self.assertTrue(all(p.strip() for p in paragraphs))
+                self.assertIn("APK", paragraphs[1])
+                self.assertIn("HTML", paragraphs[2])
+                self.assertIn("ZIP", paragraphs[2])
+                strings = _read(f"js/i18n.{lang}.js")
+                for key in ("config.appearanceTitle", "config.appearanceLight", "config.appearanceDark",
+                            "history.title", "update.action"):
+                    match = re.search(rf"""'{re.escape(key)}':\s*(['"])(.*?)\1""", strings)
+                    self.assertIsNotNone(match, key)
+                    self.assertIn(match.group(2), " ".join(paragraphs[:2]))
 
     def test_cloud_and_market_notice(self):
-        src = _read("js/announcements.js").split("var NOTICES = [", 1)[1].lstrip()
+        src = _read("js/announcements.js")
+        start = src.index('"id": "2026-12-26-cloud-and-market"')
+        src = src[src.rindex("{", 0, start):]
         notice, end = json.JSONDecoder().raw_decode(src)
         previous, _ = json.JSONDecoder().raw_decode(src[end:].lstrip(", \r\n"))
         self.assertEqual(notice["id"], "2026-12-26-cloud-and-market")
