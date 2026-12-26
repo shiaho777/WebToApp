@@ -450,6 +450,106 @@ body .empty-state:not(.hidden, [role=alert])::before, #profile-page .profile-app
   #nav #lang-select { width: 100px; }
 }
 
+@media (min-width: 1181px) {
+  #workspace .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+  #analysis-panel {
+    position: static;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+  #analysis-panel .panel-head {
+    grid-area: 1 / 1;
+    z-index: 1;
+    justify-content: flex-start;
+    min-height: 64px;
+    padding-block: var(--space-2);
+  }
+  #workspace #analysis-panel .platform-overview {
+    grid-area: 1 / 1 / 2 / -1;
+    margin: 0;
+    padding: var(--space-2) var(--panel-inset) 0;
+    background: transparent;
+  }
+  #workspace #platform-outputs > summary {
+    width: fit-content;
+    max-width: 50%;
+    margin-inline: auto 0;
+    gap: var(--space-3);
+    color: var(--ink-soft);
+  }
+  #analysis-panel .platform-list {
+    display: grid;
+    max-width: none;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  #analysis-panel .platform-list li > div { flex-direction: column; }
+  #analysis-body {
+    grid-column: 1 / -1;
+    padding: 0 var(--space-5) var(--space-5);
+  }
+  #analysis-panel .analysis-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+    row-gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--line);
+  }
+  #analysis-panel .analysis-item {
+    flex-direction: column;
+    align-items: start;
+    justify-content: start;
+    padding: 0 var(--space-4);
+    gap: var(--space-1);
+    border: 0;
+    border-inline-start: 1px solid var(--line);
+  }
+  #analysis-panel .analysis-item:first-child,
+  #analysis-panel .analysis-notice + .analysis-item,
+  #analysis-panel :is(.analysis-notice, .analysis-hint) {
+    padding-inline-start: 0;
+    border: 0;
+  }
+  #analysis-panel :is(.analysis-notice, .analysis-hint) { grid-column: 1 / -1; }
+  #analysis-panel .analysis-item :is(.label, .value) { max-width: 100%; text-align: start; }
+  #config-panel > .panel-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: calc(2 * var(--panel-inset));
+    padding-top: var(--space-2);
+  }
+  #config-panel :is(.app-update-fields, .config-actions, .create-note) { grid-column: 1 / -1; }
+  #config-panel .config-grid,
+  #config-panel .platform-config,
+  #config-panel .platform-panels,
+  #config-panel #panel-android:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  #config-panel .platform-panels, #config-panel #panel-android:not([hidden]) { flex: 1; }
+  #config-panel .config-grid { margin-bottom: var(--panel-inset); }
+  #workspace #config-panel #page-content { margin-block: auto 0; }
+  #workspace #panel-android .advanced-panel { margin-block-start: auto; }
+  #config-panel #panel-android { gap: var(--space-4); }
+  #workspace #panel-android .feature-grid + .field { margin-block-start: 0; }
+  #config-panel .platform-config {
+    margin-inline-start: calc(-1 * var(--panel-inset));
+    padding-inline-start: var(--panel-inset);
+    padding-bottom: var(--panel-inset);
+    border-inline-start: 1px solid var(--line);
+    border-radius: 0;
+  }
+  #config-panel .config-actions {
+    grid-template-columns: auto minmax(0, 1fr) minmax(240px, 32%);
+    column-gap: var(--space-4);
+  }
+  #config-panel #visibility-hint { grid-area: 1 / 2; }
+  #config-panel #generate-btn { grid-area: 1 / 3; }
+  #config-panel .create-note { text-align: center; }
+}
+
 #workspace .panel-head {
   background: transparent;
   border: 0;
@@ -473,6 +573,16 @@ body .empty-state:not(.hidden, [role=alert])::before, #profile-page .profile-app
 #workspace .advanced-panel { margin-top: var(--space-3); }
 #workspace :is(.advanced-panel, #page-content, #platform-outputs) > summary { min-height: 48px; color: var(--primary); }
 #workspace .feature-grid { gap: var(--space-0); }
+#panel-android .feature-grid + .field { margin-block-start: var(--space-4); }
+#config-panel #android-appearance {
+  appearance: none;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right var(--space-4) center;
+  padding-inline-end: calc(var(--space-4) * 2 + 12px);
+  cursor: pointer;
+}
+#config-panel #android-appearance:dir(rtl) { background-position: left var(--space-4) center; }
 #workspace .feature-card {
   padding: var(--space-4);
   border: 0;

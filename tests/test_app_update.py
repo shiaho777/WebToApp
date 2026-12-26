@@ -67,7 +67,7 @@ def store_app(app_dir, source_type="url"):
         "tags": ["tools"],
         "languages": ["zh"],
         "about": {"text": "Existing about text", "images": ["about-1.webp"]},
-        "options": {"feature-desktop-mode": True},
+        "options": {"feature-desktop-mode": True, "android-appearance": "dark"},
     }
     (app_dir / "about-1.webp").write_bytes(b"existing about image")
     (app_dir / "recipe.json").write_text(json.dumps(recipe))
@@ -117,6 +117,8 @@ def test_url_update_keeps_identity_and_listing(app_updates):
                 "description", "about", "android_package_prefix", "android_version_name"):
         assert stored[key] == previous[key]
     assert stored["options"]["feature-desktop-mode"]
+    assert stored["options"]["android-appearance"] == "dark"
+    assert build.call_args.kwargs["feature_options"]["android-appearance"] == "dark"
     assert upload.call_args.args[0] == f"{APP_ID}/releases/8"
     assert main.community_store.creator_of(APP_ID) == "original-creator"
     [item] = client.get("/api/history").json()["items"]
@@ -211,7 +213,6 @@ def test_replaced_content_is_not_served_from_the_previous_cache(app_updates):
         main._run_distill_job(submit.await_args.args[0])
     (app_dir / "site" / "app.js").write_bytes(b"console.log('new');")
 
-    # The validator the browser kept must no longer answer 304.
     refreshed = client.get(f"/a/{APP_ID}/site/index.html", headers=stale)
     assert refreshed.status_code == 200
     assert b"Updated content" in refreshed.content

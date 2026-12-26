@@ -22,7 +22,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from server.engine.page_strings import download_page_translations, pwa_translations
 from server import config
 from server.logging_util import log_event
-from server.engine.apk_builder import ApkBuilder
+from server.engine.apk_builder import ApkBuilder, android_appearance
 from server.engine import mobileconfig_signer, managed_desktop
 from server.engine.cache import html_cache, icon_cache, icon_miss_cache
 from server.icon_urls import app_icon_url
@@ -51,7 +51,7 @@ ObjC.import('WebKit');
     throw new Error('WTA: embedded WebView requires an https target');
   }
   var app = $.NSApplication.sharedApplication;
-  app.setActivationPolicy(0); // regular app: own dock icon + menu bar presence
+  app.setActivationPolicy(0);
   app.activateIgnoringOtherApps(true);
   if (iconPath) {
     var img = $.NSImage.alloc.initWithContentsOfFile(iconPath);
@@ -440,6 +440,7 @@ class Distiller:
             "feature-immersive-fullscreen": bool(
                 raw.get("feature-immersive-fullscreen") or raw.get("feature_immersive_fullscreen")
             ),
+            "android-appearance": android_appearance(raw),
             "feature-desktop-mode": bool(
                 raw.get("feature-desktop-mode") or raw.get("feature_desktop_mode")
             ),

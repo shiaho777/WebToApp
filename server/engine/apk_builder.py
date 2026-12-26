@@ -67,7 +67,7 @@ class _AxmlPatcher:
        it in place (offsets re-derived from the rebuilt stream).
     """
 
-    _RES_XML_TYPE = 0x0003  # RES_XML doc header
+    _RES_XML_TYPE = 0x0003
     _STRING_POOL_TYPE = 0x0001
     _START_ELEMENT_TYPE = 0x0102
     _UTF8_FLAG = 1 << 8
@@ -117,17 +117,15 @@ class _AxmlPatcher:
             else:
                 body += struct.pack("<H", u16len)
             body += encoded
-            body += b"\x00\x00"  # NUL terminator
-        # 4-byte align the strings block
+            body += b"\x00\x00"
         while len(body) % 4:
             body += b"\x00"
 
         strings_start_new = header_size + string_count * 4
-        struct.pack_into("<I", header, 20, strings_start_new)  # stringsStart @ +20
+        struct.pack_into("<I", header, 20, strings_start_new)
         new_pool = bytes(header) + struct.pack(f"<{string_count}I", *offsets) + bytes(body)
 
         out = bytearray(data[:pos] + new_pool + data[pos + chunk_size:])
-        # Fix sizes: pool chunk header (offset 4) and the outer doc header (offset 4).
         struct.pack_into("<I", out, pos + 4, len(new_pool))
         doc_type, _hs, doc_size = struct.unpack_from("<HHI", out, 0)
         if doc_type == self._RES_XML_TYPE:
@@ -146,31 +144,25 @@ class _AxmlPatcher:
         idx = strings.index("versionCode") if "versionCode" in strings else -1
         if idx < 0:
             return data
-        pos = self._first_chunk_end(data)  # skip the document header chunk
+        pos = self._first_chunk_end(data)
         while pos + 8 <= len(data):
             chunk_type, _header_size, chunk_size = struct.unpack_from("<HHI", data, pos)
             if chunk_type != self._START_ELEMENT_TYPE:
                 pos += chunk_size
                 continue
-            # START_ELEMENT: 16-byte header (type/size/line/comment), then the
-            # 20-byte attrExt block (ns, name, attrStart, attrSize, attrCount),
-            # then attribute records. attrStart is relative to attrExt.
             attr_count = struct.unpack_from("<H", data, pos + 28)[0]
             attr_start_rel = struct.unpack_from("<H", data, pos + 24)[0]
             attr_base = pos + 16 + attr_start_rel
             for i in range(attr_count):
                 base = attr_base + i * 20
                 _ns, name_idx, _raw_idx, typed_value, _value = struct.unpack_from("<IIIII", data, base)
-                if name_idx == idx and (typed_value >> 24) == 0x10:  # INT_DEC
+                if name_idx == idx and (typed_value >> 24) == 0x10:
                     struct.pack_into("<I", data, base + 16, version_code & 0xFFFFFFFF)
                     return data
             break
         return data
 
     def _first_chunk_end(self, data: bytes) -> int:
-        # The outer chunk is the XML document header (type 0x0003) spanning
-        # the whole file; the real chunk stream (string pool, elements) starts
-        # right after its 8-byte header.
         if len(data) < 8:
             return len(data)
         chunk_type, _hs, _size = struct.unpack_from("<HHI", data, 0)
@@ -197,7 +189,7 @@ class _AxmlPatcher:
             if start + 2 > len(data):
                 break
             (u16len,) = struct.unpack_from("<H", data, start)
-            if u16len & 0x8000:  # high bit = length spans two units
+            if u16len & 0x8000:
                 u16len = ((u16len & 0x7FFF) << 16) | struct.unpack_from("<H", data, start + 2)[0]
                 text_start = start + 4
             else:
@@ -245,6 +237,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -266,9 +259,6 @@ public class M extends Activity {
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
         + "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
-    // Core ad/tracker network blocklist. Stored as a HashSet for O(1) lookups.
-    // Subdomain matching is handled in isAdHost() — adding "doubleclick.net"
-    // automatically blocks "securepubads.g.doubleclick.net" etc.
     private static final Set<String> AD_HOSTS = new HashSet<>(Arrays.asList(
         "doubleclick.net",
         "googlesyndication.com",
@@ -312,12 +302,6 @@ public class M extends Activity {
     private PermissionRequest pendingPermissionRequest;
     private ValueCallback<Uri[]> pendingFileChoiceCallback;
 
-    /**
-     * Returns true if the given host matches any blocked ad/tracker domain.
-     * Checks direct match first (O(1)), then walks up the subdomain chain so
-     * that e.g. "sub.doubleclick.net" is caught by the "doubleclick.net" entry.
-     * Also checks any extra hosts supplied at runtime via webtoapp_config.json.
-     */
     private boolean isAdHost(String host) {
         if (host == null || host.isEmpty()) return false;
         String lower = host.toLowerCase(Locale.US);
@@ -328,13 +312,10 @@ public class M extends Activity {
             if (AD_HOSTS.contains(parent)) return true;
             dot = lower.indexOf('.', dot + 1);
         }
-        // Check server-supplied extra hosts from webtoapp_config.json
         if (config != null && config.extraAdHosts.contains(lower)) return true;
         return false;
     }
 
-    /** Returns an empty 200 response to silently swallow a blocked request.
-     *  The page never sees a network error — the request just yields nothing. */
     private WebResourceResponse emptyResponse() {
         return new WebResourceResponse(
             "text/plain", "utf-8",
@@ -343,9 +324,14 @@ public class M extends Activity {
     }
 
     @Override protected void onCreate(Bundle b) {
+        config = loadConfig();
+        if ("light".equals(config.appearance)) {
+            setTheme(android.R.style.Theme_Material_Light_NoActionBar);
+        } else if ("dark".equals(config.appearance)) {
+            setTheme(android.R.style.Theme_Material_NoActionBar);
+        }
         super.onCreate(b);
         getWindow().requestFeature(android.view.Window.FEATURE_NO_TITLE);
-        config = loadConfig();
         webView = new WebView(this);
         applyImmersiveMode();
         webView.setWebViewClient(new WebViewClient() {
@@ -355,24 +341,12 @@ public class M extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return handleNavigation(url);
             }
-            // ── Ad blocker (modern API 21+) ───────────────────────────────
-            // Intercepts every sub-resource request. Ad network hosts get an
-            // empty 200 back; everything else passes through untouched.
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 if (request != null && request.getUrl() != null) {
                     if (isAdHost(request.getUrl().getHost())) {
                         return emptyResponse();
                     }
-                    // Desktop mode: force a desktop-size layout viewport.
-                    // A site's <meta name="viewport" content="width=device-width">
-                    // pins the layout viewport to the phone width, so responsive
-                    // pages render the mobile layout even when the user agent is
-                    // desktop. Chrome's "request desktop site" uses a ~980px
-                    // viewport, but WebView has no public API for that, so for the
-                    // main-frame document we strip the viewport meta from the HTML
-                    // before it is parsed. Without the meta the layout viewport
-                    // falls back to the wide desktop viewport.
                     if (config != null && config.desktopMode
                             && request.isForMainFrame()
                             && "GET".equalsIgnoreCase(request.getMethod())
@@ -386,7 +360,6 @@ public class M extends Activity {
                 }
                 return super.shouldInterceptRequest(view, request);
             }
-            // ── Ad blocker (legacy pre-API 21) ────────────────────────────
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
                 if (url != null) {
@@ -398,7 +371,6 @@ public class M extends Activity {
                 }
                 return super.shouldInterceptRequest(view, url);
             }
-            // ─────────────────────────────────────────────────────────────
         });
         webView.setWebChromeClient(new AppChromeClient());
         webView.setDownloadListener(new AppDownloadListener());
@@ -487,14 +459,6 @@ public class M extends Activity {
         return ua.replace("; wv", "").replace(" Version/4.0", "");
     }
 
-    /**
-     * Desktop mode helper. Fetches the main-frame document over the desktop
-     * user agent and returns it with any viewport meta tag removed, so the
-     * layout viewport falls back to the wide (~980px) desktop viewport.
-     * Response headers (Set-Cookie, Cache-Control, ...) are passed through so
-     * sessions and caching behave like a normal request. Returns null on any
-     * failure so the caller falls back to the default WebView request.
-     */
     private WebResourceResponse desktopHtml(String url) {
         java.net.HttpURLConnection conn = null;
         try {
@@ -543,16 +507,17 @@ public class M extends Activity {
 
     private AppConfig loadConfig() {
         AppConfig loaded = new AppConfig();
-        try {
-            InputStream input = getAssets().open("webtoapp_config.json");
-            byte[] data = input.readAllBytes();
-            input.close();
-            JSONObject json = new JSONObject(new String(data, StandardCharsets.UTF_8));
+        try (InputStream input = getAssets().open("webtoapp_config.json");
+             ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = input.read(buffer)) != -1) bytes.write(buffer, 0, count);
+            JSONObject json = new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8));
+            loaded.appearance = json.optString("appearance", "system");
             loaded.managed = json.optBoolean("managed", false);
             loaded.url = json.optString("url", "about:blank").trim();
             loaded.immersiveFullscreen = json.optBoolean("immersive_fullscreen", false);
             loaded.desktopMode = json.optBoolean("desktop_mode", false);
-            // Load any extra ad hosts supplied by the server at build time
             JSONArray extraHosts = json.optJSONArray("extra_ad_hosts");
             if (extraHosts != null) {
                 for (int i = 0; i < extraHosts.length(); i++) {
@@ -560,7 +525,9 @@ public class M extends Activity {
                     if (!h.isEmpty()) loaded.extraAdHosts.add(h);
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception error) {
+            Log.e("WebToApp", "Cannot read app configuration", error);
+        }
         return loaded;
     }
 
@@ -584,8 +551,6 @@ public class M extends Activity {
                     | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
             );
         }
-        // Extend into the display cutout (notch) area too, and make the bars
-        // transparent so nothing shows through during the transient swipe.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.getAttributes().layoutInDisplayCutoutMode =
                 android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
@@ -678,27 +643,14 @@ public class M extends Activity {
             }
         }
 
-        // ── Popup blocker ─────────────────────────────────────────────────
-        // Ad networks call window.open() without any user interaction to spawn
-        // popup ads. We allow only windows that originated from a genuine user
-        // gesture (e.g. a real link tap). Everything else is silently dropped.
         @Override
         public boolean onCreateWindow(WebView view, boolean isDialog,
                                       boolean isUserGesture, android.os.Message resultMsg) {
             return !isUserGesture;
         }
-        // ─────────────────────────────────────────────────────────────────
 
-        // ── File chooser (<input type="file">) ────────────────────────────
-        // WebView ships no default file picker: without this override every
-        // tap on an <input type="file"> silently does nothing. We hand the
-        // request to the system picker via startActivityForResult and deliver
-        // the result back in onActivityResult.
         @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
                                                    FileChooserParams params) {
-            // Settle any chooser still pending (e.g. the user backed out of a
-            // previous one without cancelling cleanly). Leaving it hanging
-            // makes WebView drop all future file-input taps.
             if (pendingFileChoiceCallback != null) {
                 pendingFileChoiceCallback.onReceiveValue(null);
             }
@@ -715,16 +667,12 @@ public class M extends Activity {
                 return false;
             }
         }
-        // ─────────────────────────────────────────────────────────────────
     }
 
     private final class AppDownloadListener implements DownloadListener {
         @Override public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimeType, long contentLength) {
             String lower = url != null ? url.trim().toLowerCase(Locale.US) : "";
             String mime = mimeType != null ? mimeType : "";
-            // Page-generated content never reaches a server, so DownloadManager
-            // (http/https only) cannot fetch it. Resolve blobs inside the page
-            // and decode data: URLs locally instead of failing silently.
             if (lower.startsWith("blob:")) {
                 String name = sanitizeFileSegment(URLUtil.guessFileName(url, contentDisposition, mimeType));
                 resolveBlobDownload(url, name, mime);
@@ -795,16 +743,6 @@ public class M extends Activity {
         return cleaned.isEmpty() ? "download.bin" : cleaned;
     }
 
-    // ── In-page file export bridge (issue #37) ──────────────────────────
-    // Pages call window.WebToApp.saveFile(dataUrl, fileName, mimeType) to
-    // save generated content (CSV / PDF / …) into the public Downloads
-    // folder, which file managers and the system Downloads app can browse.
-    // There is intentionally NO window.android.* alias: that name belongs to
-    // other packers' bridges with unknown signatures, and guessing them
-    // would silently do the wrong thing. Documented contract:
-    //   dataUrl  "data:[<mime>][;base64],<payload>" or a raw base64 payload
-    //   fileName plain file name; path separators are stripped server-side
-    //   mimeType e.g. "text/csv"; empty falls back to octet-stream
     private final class WebAppBridge {
         @JavascriptInterface public void saveFile(String dataUrl, String fileName, String mimeType) {
             final byte[] data = decodeDataUrl(dataUrl);
@@ -842,10 +780,6 @@ public class M extends Activity {
                 != PackageManager.PERMISSION_GRANTED;
     }
 
-    // Only the page itself can read its own blob: URLs, so resolve them with
-    // page-side fetch() and hand the base64 back to the bridge. The script is
-    // built without a single double-quote so neither the Java nor the Python
-    // template layer needs escaping.
     private static final String BLOB_FETCH_PREFIX =
         "(function(u,n,m){"
         + "fetch(u).then(function(r){return r.blob();}).then(function(b){"
@@ -916,9 +850,6 @@ public class M extends Activity {
             ? mimeType : "application/octet-stream";
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                // Scoped storage: MediaStore lands the file in the public
-                // Downloads collection — no permission needed, and it shows
-                // up in file managers (this is what issue #37 was missing).
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
                 values.put(MediaStore.Downloads.MIME_TYPE, mime);
@@ -962,9 +893,6 @@ public class M extends Activity {
         });
     }
 
-    // Android 13+ gates the DownloadManager "download complete" notification
-    // behind POST_NOTIFICATIONS. Nudge once per download; the download itself
-    // never waits for the grant.
     private void nudgeNotificationPermission() {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
@@ -1041,17 +969,10 @@ public class M extends Activity {
         if (requestCode != REQ_FILE_CHOOSER) return;
         ValueCallback<Uri[]> callback = pendingFileChoiceCallback;
         pendingFileChoiceCallback = null;
-        if (callback == null) return;  // activity recreated meanwhile: WebView's callback is gone
-        // Deliver even when the user cancelled (null result) — leaving the
-        // callback hanging makes WebView ignore all later file-input taps.
+        if (callback == null) return;
         callback.onReceiveValue(parseFileChooserResult(resultCode, data));
     }
 
-    /**
-     * Converts the system picker result into the Uri[] the WebView expects.
-     * FileChooserParams.parseResult() only handles single selection, so
-     * multi-select results are read from ClipData here.
-     */
     private Uri[] parseFileChooserResult(int resultCode, Intent data) {
         if (resultCode != RESULT_OK || data == null) return null;
         ClipData clip = data.getClipData();
@@ -1079,8 +1000,6 @@ public class M extends Activity {
             return;
         }
         if (requestCode == REQ_BRIDGE_STORAGE) {
-            // Bridge saves hold no pending bytes by design (a retry just
-            // re-invokes saveFile), so only acknowledge the grant result.
             toastOnUi(allGranted(grantResults) ? "已获得权限，请重新导出" : "缺少存储权限，无法保存");
             return;
         }
@@ -1148,11 +1067,10 @@ public class M extends Activity {
 
     private static final class AppConfig {
         String url = "about:blank";
+        String appearance = "system";
         boolean immersiveFullscreen = false;
         boolean managed = false;
         boolean desktopMode = false;
-        // Extra ad hosts injected at build time via webtoapp_config.json.
-        // Allows blocking site-specific ad domains without rebuilding the APK template.
         Set<String> extraAdHosts = new HashSet<>();
     }
 }
@@ -1190,7 +1108,7 @@ MANIFEST_XML = """<?xml version="1.0" encoding="utf-8"?>
         </receiver>
         <activity android:name="w.M" android:exported="true"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@android:style/Theme.NoTitleBar">
+            android:theme="@style/WebToApp">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -1201,6 +1119,15 @@ MANIFEST_XML = """<?xml version="1.0" encoding="utf-8"?>
 """
 
 LAUNCHER_ICON = "res/mipmap/ic_launcher.png"
+THEME_RESOURCES = {
+    "values": '<resources><style name="WebToApp" parent="@android:style/Theme.Material.Light.NoActionBar"/></resources>',
+    "values-night": '<resources><style name="WebToApp" parent="@android:style/Theme.Material.NoActionBar"/></resources>',
+}
+
+
+def android_appearance(options: dict) -> str:
+    mode = options.get("android-appearance", options.get("android_appearance"))
+    return mode if mode in ("light", "dark") else "system"
 
 
 def _png_bytes(image):
@@ -1240,20 +1167,13 @@ class ApkBuilder:
     TEMPLATE_APP_NAME = "WebToApp Template"
     TEMPLATE_VERSION_CODE = 1
     TEMPLATE_VERSION_NAME = "1.0"
-    # Human-readable prefix; the effective revision appends a content hash
-    # (see _template_revision) so editing ACTIVITY_JAVA/MANIFEST_XML can never
-    # silently serve a stale cached template — the old hand-bumped constant
-    # relied on developers remembering to change it (AGENTS.md even documented
-    # a manual cache-delete workaround for exactly that failure mode).
     TEMPLATE_REVISION = "2026-12-15-rounded-launcher"
 
     @classmethod
     def _template_revision(cls) -> str:
-        inputs = (ACTIVITY_JAVA, MANIFEST_XML, MANAGED_JAVA, LAUNCHER_ICON)
+        inputs = (ACTIVITY_JAVA, MANIFEST_XML, MANAGED_JAVA, LAUNCHER_ICON, *THEME_RESOURCES.values())
         digest = hashlib.sha256("\n".join(inputs).encode("utf-8")).hexdigest()[:12]
         return f"{cls.TEMPLATE_REVISION}-{digest}"
-    # Keystore used only to sign the throwaway base *template* APK. The template
-    # is always re-signed per-app afterwards, so this key never reaches users.
     TEMPLATE_KEY_ALIAS = "webtoapp"
     TEMPLATE_APK_NAME = "android-template.apk"
     _template_lock = threading.Lock()
@@ -1264,8 +1184,6 @@ class ApkBuilder:
         self.certs_dir = self.root / "certs"
         self.template_dir = self.root / "server" / "engine" / "_android_template"
         self.android_tools_dir = self.root / "server" / "engine" / "_android_tools"
-        # Per-app signing keystores live here, one keystore per app_id. Kept
-        # private (never publicly served) and out of version control.
         self.app_keys_dir = Path(config.android_keystore_dir())
         self.template_dir.mkdir(parents=True, exist_ok=True)
         self.android_tools_dir.mkdir(parents=True, exist_ok=True)
@@ -1317,11 +1235,6 @@ class ApkBuilder:
         return self._can_patch_apk() and (self._template_apk_path().exists() or self._can_build_template())
 
     def _can_patch_apk(self):
-        # The forkless patcher needs no apktool — just openssl (via
-        # _export_signing_material) and our own v1/v2 signer. keytool/java are
-        # only required to *mint* keystores; an existing per-app keystore is
-        # used as-is. They stay in the list so hosts without a JDK don't get
-        # silently switched to the PWA fallback on first build.
         return all([
             shutil.which("openssl"),
             shutil.which("keytool"),
@@ -1411,6 +1324,10 @@ class ApkBuilder:
             launcher = tmp / LAUNCHER_ICON
             launcher.parent.mkdir(parents=True)
             launcher.write_bytes(_rounded_launcher(self._blank_png()))
+            for qualifier, xml in THEME_RESOURCES.items():
+                styles = tmp / "res" / qualifier / "styles.xml"
+                styles.parent.mkdir(exist_ok=True)
+                styles.write_text(xml, encoding="utf-8")
 
             compiled = tmp / "compiled"
             compiled.mkdir()
@@ -1423,8 +1340,6 @@ class ApkBuilder:
             classes = tmp / "classes"
             classes.mkdir()
             _run_tool(
-                # -proc:none skips the annotation-processor classpath scan,
-                # which is pure startup overhead for a processor-less build.
                 [javac, "-proc:none", "-source", "1.8", "-target", "1.8", "-bootclasspath", jar, "-d", str(classes), str(src / "M.java"), str(src / "Managed.java")],
                 check=True,
                 capture_output=True,
@@ -1515,8 +1430,7 @@ class ApkBuilder:
                 if password and stored_alias:
                     return keystore, password, stored_alias
             except Exception:
-                pass  # corrupt metadata: fall through and regenerate
-        # First build for this app_id (or metadata lost): mint a fresh key.
+                pass
         if keystore.exists():
             keystore.unlink()
         password = secrets.token_urlsafe(24)
@@ -1543,7 +1457,7 @@ class ApkBuilder:
         first = secrets.choice("abcdefghijklmnopqrstuvwxyz")
         rest = "".join(
             secrets.choice("abcdefghijklmnopqrstuvwxyz0123456789")
-            for _ in range(secrets.randbelow(5) + 7)  # total length 8..12
+            for _ in range(secrets.randbelow(5) + 7)
         )
         return first + rest
 
@@ -1573,12 +1487,6 @@ class ApkBuilder:
                 "RSA",
                 "-keysize",
                 "2048",
-                # Self-signed cert signed with SHA1withRSA. Real-device testing
-                # showed AV engines flag the SHA256withRSA self-signed certs that
-                # modern toolchains (apksigner/keytool defaults) emit, while the
-                # older SHA1 cert signature (what MT Manager produces) is not
-                # flagged. This only affects the certificate's OWN signature; the
-                # v2/v3 APK content digests remain SHA-256.
                 "-sigalg",
                 "SHA1withRSA",
                 "-validity",
@@ -1594,12 +1502,6 @@ class ApkBuilder:
             capture_output=True,
         )
 
-    # Signing material only depends on the keystore, which is stable across
-    # rebuilds of the same app. The export used to fork 6-7 openssl processes
-    # per build; cache the DER bytes + PEM texts in memory (bounded LRU) and
-    # just re-materialize the two PEM files into the caller's tmp dir.
-    # Deliberately NO plaintext key cache on disk — memory only, keyed by the
-    # keystore's content identity so a rotated key invalidates automatically.
     _SIGNING_MATERIAL_CACHE_MAX = 256
     _signing_material_cache: "OrderedDict[tuple, tuple]" = OrderedDict()
     _signing_material_lock = threading.Lock()
@@ -1624,13 +1526,11 @@ class ApkBuilder:
         shutil.copy(keystore, p12)
         key_pem = tmp / "key.pem"
         cert_pem = tmp / "cert.pem"
-        # private key (unencrypted PEM)
         _run_tool(
             ["openssl", "pkcs12", "-in", str(p12), "-nodes", "-nocerts",
              "-passin", f"pass:{password}", "-out", str(key_pem)],
             check=True, capture_output=True,
         )
-        # leaf certificate (PEM)
         _run_tool(
             ["openssl", "pkcs12", "-in", str(p12), "-nokeys", "-clcerts",
              "-passin", f"pass:{password}", "-out", str(cert_pem)],
@@ -1702,17 +1602,12 @@ class ApkBuilder:
 
             output.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(built_aligned, output)
-            # Custom signing: write v1 (JAR) ourselves with a Gradle-style
-            # Created-By, then append v2+v3 blocks. This avoids apksigner's
-            # hard-coded "Created-By: 1.0 (Android)" v1 string, which mobile AV
-            # engines fingerprint to flag tool-signed APKs.
             key_pem, cert_pem, key_der, cert_der, pub_der = self._export_signing_material(
                 keystore, password, alias, tmp
             )
             apk_v2_signer.build_v1(output, key_pem, cert_pem, alias)
             apk_v2_signer.sign_v2(output, key_der, cert_der, pub_der)
 
-    # ===== Forkless template patching (no apktool in the per-app path) =====
 
     def _patched_manifest_xml(self, template_apk: Path, pkg: str, version_code: int, version_name: str, name: str) -> bytes:
         """Binary-patch the template's compiled AndroidManifest.xml (AXML).
@@ -1858,8 +1753,6 @@ class ApkBuilder:
         return None
 
     def build_fallback(self, output, url, name, icon_png=None, color="#000000"):
-        # All user-controlled values get context-appropriate encoding before
-        # they land in the package — same hardening as the generated pages.
         name_esc = html.escape(str(name or ""), quote=True)
         color_safe = str(color or "") if re.fullmatch(r"#[0-9A-Fa-f]{3,8}", str(color or "")) else "#000000"
         parsed = urlparse(str(url or "").strip())
@@ -1908,13 +1801,10 @@ class ApkBuilder:
             "immersive_fullscreen": bool(
                 raw.get("feature-immersive-fullscreen") or raw.get("feature_immersive_fullscreen")
             ),
+            "appearance": android_appearance(raw),
             "desktop_mode": bool(
                 raw.get("feature-desktop-mode") or raw.get("feature_desktop_mode")
             ),
-            # Extra ad hosts injected per-build by the server. Passed through to
-            # the APK's webtoapp_config.json asset and loaded at runtime by
-            # AppConfig so site-specific domains can be blocked without a
-            # template rebuild.
             "extra_ad_hosts": list(raw.get("extra_ad_hosts") or []),
         }
         return json.dumps(payload, ensure_ascii=False, indent=2)

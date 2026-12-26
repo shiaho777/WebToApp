@@ -86,7 +86,7 @@
 ## 容易遗漏的联动
 
 - **静态资源。** 改动 CSS 或 JS 时更新 `index.html` 或实际引用处的 `?v=`。改翻译时同步更新 `js/i18n.js` 的 `LANG_VERSION` 和首页脚本版本，检查同步加载的英文与按需加载的其他语言。老访客仍看到旧内容时检查 `/WebToApp/sw.js`、浏览器及 CDN 缓存。
-- **下载页与安装包。** 改生成的下载页时检查 `DOWNLOAD_PAGE_VERSION`，验证已有应用的页面也能刷新。Android 构建依赖 SDK、JDK、OpenSSL，逐应用打包不依赖 apktool。`_template_revision()` 结合版本前缀以及 `ACTIVITY_JAVA`、`MANIFEST_XML`、`MANAGED_JAVA`、`LAUNCHER_ICON` 的内容自动失效。首次构建会重建模板，无需手删缓存。运行时变更要用新生成的安装包验证。
+- **下载页与安装包。** 改生成的下载页时检查 `DOWNLOAD_PAGE_VERSION`，验证已有应用的页面也能刷新。Android 构建依赖 SDK、JDK、OpenSSL，逐应用打包不依赖 apktool。`_template_revision()` 结合版本前缀以及 `ACTIVITY_JAVA`、`MANIFEST_XML`、`MANAGED_JAVA`、`LAUNCHER_ICON`、`THEME_RESOURCES` 的内容自动失效。首次构建会重建模板，无需手删缓存。运行时变更要用新生成的安装包验证。
 - **数据和权限。** 区分本机移除记录、永久删除应用和停用云管理应用。验证所有权及拒绝越权路径，保留更新所需的应用标识与签名。禁止提交、公开或用测试数据覆盖 `generated/`、`certs/`、数据库、环境文件、签名密钥、编辑令牌和生产专有代码。
 - **资源保护。** 生成接口消耗 CPU 和磁盘。保留全局、IP、目标网址和设备额度、无访问信号回收、磁盘水位、工具超时及工作量证明。systemd 参考值为 `CPUQuota=150%`、`MemoryMax=1500M`、`Nice=10`。Nginx 在 `http` 层定义 `limit_req_zone $binary_remote_addr zone=wta_build:10m rate=10r/m`，在 `/api/distill` 和 `/api/distill/html` 使用 `limit_req zone=wta_build burst=20 nodelay`。变更前核实实际配置和影响。
 

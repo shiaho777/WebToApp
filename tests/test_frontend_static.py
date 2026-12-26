@@ -6,6 +6,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LANGS = ("en", "zh", "ja", "ko", "ar", "ru", "es", "pt", "fr", "de")
 NEW_KEYS = (
+    "config.appearanceTitle",
+    "config.appearanceSystem",
+    "config.appearanceLight",
+    "config.appearanceDark",
+    "config.appearanceHint",
     "cloud.enableManagement",
     "cloud.claimDaily",
     "cloud.claimLimit",
@@ -634,7 +639,8 @@ class BrandAndComponentSystemTests(unittest.TestCase):
         self.assertTrue((ROOT / "js/ios.js").is_file())
         self.assertIn("js/ui.js?v=20261226-ios2", html)
         self.assertIn("css/create.css?v=20261226-ios3", html)
-        for path in ("css/ios.css", "js/ios.js", "js/market.js", "js/pages.js"):
+        self.assertIn("css/ios.css?v=20261226-workspace", html)
+        for path in ("js/ios.js", "js/market.js", "js/pages.js"):
             self.assertIn(path + "?v=20261226-mochi", html)
         for path in ("css/theme.css", "js/theme.js"):
             for source in (html, _read("server/runtime.html"), _read("server/cloud_runtime.py")):
@@ -650,8 +656,8 @@ class BrandAndComponentSystemTests(unittest.TestCase):
         self.assertIn("webtoapp-market-view", _read("js/market.js"))
         for path in ("js/i18n.js", "js/i18n.en.js"):
             for source in (html, _read("server/runtime.html")):
-                self.assertIn(path + "?v=20261226-cloud-menu2", source)
-        self.assertIn("var LANG_VERSION = '20261226-cloud-menu2'", _read("js/i18n.js"))
+                self.assertIn(path + "?v=20261226-android-appearance", source)
+        self.assertIn("var LANG_VERSION = '20261226-android-appearance'", _read("js/i18n.js"))
         for lang in LANGS:
             src = _read(f"js/i18n.{lang}.js")
             for key in ("market.layout", "market.grid", "market.list", "search.clear"):
@@ -1401,6 +1407,14 @@ class HomeHistoryMarketRedesignTests(unittest.TestCase):
         self.assertNotIn('<details class="panel" id="analysis-panel"', self.html)
         self.assertIn('id="analysis-status"', self.html)
 
+    def test_desktop_workspace_shares_configuration_footer(self):
+        desktop = _read("css/ios.css").split("@media (min-width: 1181px) {")[1:]
+        layout = "\n".join(block.split("\n}", 1)[0] for block in desktop)
+        self.assertIn("#workspace .workspace-grid { grid-template-columns: minmax(0, 1fr); }", layout)
+        self.assertRegex(layout, r"#config-panel > \.panel-body\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)")
+        self.assertIn(".config-actions, .create-note) { grid-column: 1 / -1; }", layout)
+        self.assertIn("analysisStatus.dataset.i18n = key", self.js)
+
     def test_new_components_have_styles(self):
         for cls in (
             ".app-row",
@@ -1464,7 +1478,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261213-build1", self.html)
         self.assertIn("js/cloud.js?v=20261226-cloud-menu2", self.html)
-        self.assertIn("js/app.v5.js?v=20261226-cloud-menu2", self.html)
+        self.assertIn("js/app.v5.js?v=20261226-workspace", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

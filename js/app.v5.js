@@ -122,6 +122,7 @@
   const androidVersionCodeInput = document.getElementById('android-version-code');
   const androidPackagePrefixInput = document.getElementById('android-package-prefix');
   const immersiveFullscreenInput = document.getElementById('feature-immersive-fullscreen');
+  const androidAppearanceInput = document.getElementById('android-appearance');
   const desktopModeInput = document.getElementById('feature-desktop-mode');
   const windowsWidthInput = document.getElementById('windows-window-width');
   const windowsHeightInput = document.getElementById('windows-window-height');
@@ -153,7 +154,6 @@
   const resultCloud = document.getElementById('result-cloud');
   const pageContent = document.getElementById('page-content');
   const visibilityHint = document.getElementById('visibility-hint');
-  document.getElementById('platform-outputs').open = window.matchMedia('(min-width: 1181px)').matches;
   const platformConfig = configPanel.querySelector('.platform-config');
   const configGrid = configPanel.querySelector('.config-grid');
   const configActions = configPanel.querySelector('.config-actions');
@@ -386,6 +386,7 @@
   function normalizeFeatureOptions(raw) {
     const options = raw && typeof raw === 'object' ? raw : {};
     const immersiveFullscreen = options['feature-immersive-fullscreen'] === true || options.feature_immersive_fullscreen === true;
+    const appearance = options['android-appearance'] ?? options.android_appearance;
     const desktopMode = options['feature-desktop-mode'] === true || options.feature_desktop_mode === true;
     const windowOpts = {};
     ['windows', 'linux'].forEach((prefix) => {
@@ -400,6 +401,7 @@
     });
     return {
       immersiveFullscreen,
+      androidAppearance: ['light', 'dark'].includes(appearance) ? appearance : 'system',
       desktopMode,
       ...windowOpts,
     };
@@ -408,6 +410,7 @@
   function applyFeatureOptionsToForm(raw) {
     const options = normalizeFeatureOptions(raw);
     immersiveFullscreenInput.checked = options.immersiveFullscreen;
+    androidAppearanceInput.value = options.androidAppearance;
     desktopModeInput.checked = options.desktopMode;
     syncInputValue(windowsWidthInput, options['windows-window-width'] ? String(options['windows-window-width']) : '');
     syncInputValue(windowsHeightInput, options['windows-window-height'] ? String(options['windows-window-height']) : '');
@@ -420,6 +423,7 @@
   function collectFeatureOptions() {
     const featureOptions = normalizeFeatureOptions({
       'feature-immersive-fullscreen': immersiveFullscreenInput.checked,
+      'android-appearance': androidAppearanceInput.value,
       'feature-desktop-mode': desktopModeInput.checked,
       'windows-window-width': windowsWidthInput.value,
       'windows-window-height': windowsHeightInput.value,
@@ -430,6 +434,7 @@
     });
     return {
       'feature-immersive-fullscreen': featureOptions.immersiveFullscreen,
+      'android-appearance': featureOptions.androidAppearance,
       'feature-desktop-mode': featureOptions.desktopMode,
       'windows-window-width': featureOptions['windows-window-width'],
       'windows-window-height': featureOptions['windows-window-height'],
@@ -497,7 +502,7 @@
   }
 
   configPanel.addEventListener('focusin', ({ target }) => {
-    if (configActions.contains(target) || !target.matches('input, textarea, button, summary')) return;
+    if (configActions.contains(target) || !target.matches('input, textarea, select, button, summary')) return;
     requestAnimationFrame(() => {
       if (document.activeElement !== target) return;
       const field = target.matches('input[type="file"].sr-only') ? target.nextElementSibling : target;
@@ -1224,6 +1229,7 @@
   function clearAppUpdate() {
     if (!editingApp || buildInFlight) return;
     editingApp = null;
+    androidAppearanceInput.value = 'system';
     discardHtmlUpload();
     updateHtml.value = '';
     analysisSequence += 1;
@@ -2546,8 +2552,13 @@
     scheduleWorkspaceReveal(120);
   }
 
+  function setAnalysisStatus(key) {
+    analysisStatus.dataset.i18n = key;
+    analysisStatus.textContent = t(key);
+  }
+
   function showHtmlAnalysisResults(data) {
-    analysisStatus.textContent = t('analysis.statusDone');
+    setAnalysisStatus('analysis.statusDone');
     analysisStatus.className = 'status-badge done';
     const suggestedName = String(data.name || '').trim()
       || (htmlFile ? htmlFile.name.replace(/\.(html?|zip)$/i, '') : '');
@@ -2623,7 +2634,7 @@
     workspace.classList.remove('hidden');
     buildOutput.classList.add('hidden');
     resultPanel.classList.add('hidden');
-    analysisStatus.textContent = t('analysis.statusAnalyzing');
+    setAnalysisStatus('analysis.statusAnalyzing');
     analysisStatus.className = 'status-badge';
     analysisBody.innerHTML = `<div class="analysis-loader"><div class="loader-bar"></div><p id="loader-text">${escapeHtml(t('analysis.fetching'))}</p></div>`;
     scheduleWorkspaceReveal(120);
@@ -2721,7 +2732,7 @@
 
   function showRecoveredAnalysisResults(item) {
     const data = buildRecoveredAnalysisData(item || {});
-    analysisStatus.textContent = t('analysis.statusRecovered');
+    setAnalysisStatus('analysis.statusRecovered');
     analysisStatus.className = 'status-badge done';
     analysisBody.innerHTML = `
       <div class="analysis-results">
@@ -2799,7 +2810,7 @@
 
   function showAnalysisResults(data) {
     const status = data.partial ? 'analysis.statusPartial' : 'analysis.statusDone';
-    analysisStatus.textContent = t(data.analysisFailed ? 'analysis.statusFailed' : status);
+    setAnalysisStatus(data.analysisFailed ? 'analysis.statusFailed' : status);
     analysisStatus.className = data.analysisFailed ? 'status-badge warn' : 'status-badge done';
     const title = String(data.title || data.host || '').trim();
     const suggestedName = String(data.suggestedName || data.siteName || data.title || data.host || '').trim();
