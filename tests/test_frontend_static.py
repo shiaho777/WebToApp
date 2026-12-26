@@ -196,7 +196,26 @@ class AnnouncementTests(unittest.TestCase):
 
     def test_notice_script_is_cache_busted(self):
         html = _read("index.html")
-        self.assertIn("js/announcements.js?v=20261224-notice1", html)
+        self.assertIn("js/announcements.js?v=20261226-notice1", html)
+
+    def test_web_interface_notice(self):
+        src = _read("js/announcements.js").split("var NOTICES = [", 1)[1].lstrip()
+        notice, end = json.JSONDecoder().raw_decode(src)
+        previous, _ = json.JSONDecoder().raw_decode(src[end:].lstrip(", \r\n"))
+        self.assertEqual(notice["id"], "2026-12-26-web-interface")
+        self.assertEqual(src.count(notice["id"]), 1)
+        self.assertEqual(previous["id"], "2026-12-24-builds-and-downloads")
+        self.assertGreater(notice["publishedAt"], previous["publishedAt"])
+        self.assertTrue(notice["publishedAt"].endswith("Z"))
+        self.assertEqual(set(notice["title"]), set(LANGS))
+        self.assertEqual(set(notice["paragraphs"]), set(LANGS))
+        for lang in LANGS:
+            self.assertTrue(notice["title"][lang].strip(), lang)
+            paragraphs = notice["paragraphs"][lang]
+            self.assertEqual(len(paragraphs), 5, lang)
+            self.assertTrue(all(p.strip() for p in paragraphs), lang)
+            for keyword in ("HTML", "ZIP", "iOS"):
+                self.assertIn(keyword, " ".join(paragraphs), lang)
 
     def test_builds_and_downloads_notice(self):
         src = _read("js/announcements.js")

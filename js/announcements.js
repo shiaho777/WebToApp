@@ -1,12 +1,3 @@
-/* WebToApp notices.
-   This is the only place a notice is written. The page shows one small
-   button in the top bar. A click opens a short panel; the text scrolls
-   inside that panel.
-
-   To add one: put a new object at the top of NOTICES (newest first).
-   publishedAt is UTC, ISO-8601. Give title and paragraphs for every
-   language in CHROME's list. Missing text falls back to English, then
-   Chinese. Keep paragraphs as short sentences. */
 (function () {
   'use strict';
 
@@ -26,6 +17,94 @@
   };
 
   var NOTICES = [
+    {
+      "id": "2026-12-26-web-interface",
+      "publishedAt": "2026-12-26T07:06:00Z",
+      "title": {
+        "en": "WebToApp gets a new look and a simpler way to create apps",
+        "zh": "WebToApp 界面焕新，创建应用更简洁",
+        "ja": "WebToApp のデザインを刷新し、アプリ作成画面をシンプルにしました",
+        "ko": "WebToApp 디자인이 새로워지고 앱 만들기가 간편해졌습니다",
+        "ar": "تصميم جديد لـ WebToApp وخطوات أبسط لإنشاء التطبيقات",
+        "ru": "Новый облик WebToApp и более простая страница создания приложений",
+        "es": "WebToApp estrena diseño y simplifica la creación de apps",
+        "pt": "WebToApp ganha um novo visual e uma página de criação mais simples",
+        "fr": "WebToApp fait peau neuve et simplifie la création d’apps",
+        "de": "Neues Design für WebToApp und eine übersichtlichere App-Erstellung"
+      },
+      "paragraphs": {
+        "en": [
+          "The create page now has one centered column on phones and computers. Tap or drag to switch between a website URL and an HTML file. You can also upload a ZIP containing your site.",
+          "WebToApp now uses its original app icon and an iOS-style interface. The appearance menu lets you follow your device settings or choose a light background or a pure black one.",
+          "You can drag the settings switches and the private/public selector. You can also focus a switch with the keyboard and press Space. We’ve updated the build progress display and adapted animations for reduced motion and controls for right-to-left layouts.",
+          "The app market brings search and filters together. My apps, Feedback, Profile and Cloud management now share the same cards, menus and dialogs. On small screens, the selected cloud tab scrolls into view.",
+          "Existing download links open the updated page. Managed apps also have redesigned web launch and update pages. You don’t need to rebuild or reinstall your apps."
+        ],
+        "zh": [
+          "手机和电脑上的创建页都改为居中单栏。轻点或拖动就能在「网站链接」和「HTML 文件」之间切换，也可以上传网站 ZIP 压缩包。",
+          "网站换上了 WebToApp 原版应用图标，界面采用 iOS 风格。打开顶部的外观菜单，可以跟随系统，也可以手动选择浅色或纯黑背景的深色模式。",
+          "配置开关和「私链 / 公链」都可以拖动切换。用键盘选中开关后，按空格也能切换。生成进度的展示已更新，动画会遵循系统的减少动态效果设置，控件也适配了从右到左的布局。",
+          "应用市场的搜索和筛选集中在一起。「我的应用」、反馈、个人资料和云管理统一了卡片、菜单和弹窗。小屏幕上，云管理会自动滚动到选中的标签页。",
+          "原有下载链接打开后就能看到新版下载页。云管理应用的网页启动页和更新页也已同步改版。已有应用无需重新生成或安装。"
+        ],
+        "ja": [
+          "スマートフォンでもパソコンでも、作成画面は中央にまとめた1列のレイアウトになりました。タップまたはドラッグでウェブサイトの URL と HTML ファイルを切り替えられます。サイトをまとめた ZIP ファイルもアップロードできます。",
+          "WebToApp 本来のアプリアイコンを採用し、画面を iOS 風に統一しました。上部の外観メニューで、端末の設定に合わせるか、ライトモードまたは背景が真っ黒なダークモードを選べます。",
+          "設定のスイッチやリンクの公開範囲はドラッグで切り替えられます。キーボードでスイッチにフォーカスしてスペースキーを押しても切り替えられます。生成の進捗表示を見直し、視差効果を減らす設定や右から左に読む言語にも対応しました。",
+          "アプリマーケットの検索と絞り込みを1か所にまとめました。マイアプリ、フィードバック、プロフィール、クラウド管理のカードやメニュー、ダイアログも統一しました。小さな画面では、クラウド管理で選んだタブまで自動でスクロールします。",
+          "これまでのダウンロードリンクから新しいページを開けます。クラウド管理アプリのウェブ上の起動ページと更新ページも刷新しました。アプリの再生成や再インストールは不要です。"
+        ],
+        "ko": [
+          "휴대폰과 컴퓨터 모두 만들기 화면을 가운데 한 열로 정리했습니다. 누르거나 드래그해서 웹사이트 URL과 HTML 파일을 전환할 수 있습니다. 사이트를 ZIP 파일로 묶어서 올릴 수도 있습니다.",
+          "WebToApp의 원래 앱 아이콘을 적용하고 화면을 iOS 스타일로 통일했습니다. 상단의 화면 모드 메뉴에서 시스템 설정을 따르거나 라이트 모드와 검은색 배경의 다크 모드 중 하나를 선택하세요.",
+          "설정 스위치와 링크 공개 범위를 드래그해서 바꿀 수 있습니다. 키보드로 스위치에 초점을 맞추고 스페이스바를 눌러도 됩니다. 앱 생성 진행률 표시를 개선하고 동작 줄이기 설정과 오른쪽에서 왼쪽으로 읽는 언어에 맞게 화면을 조정했습니다.",
+          "앱 마켓의 검색과 필터를 한곳에 모았습니다. 내 앱, 피드백, 프로필, 클라우드 관리의 카드와 메뉴, 대화 상자도 통일했습니다. 작은 화면에서는 클라우드 관리에서 선택한 탭이 보이도록 자동으로 스크롤됩니다.",
+          "기존 다운로드 링크를 열면 새 페이지가 표시됩니다. 클라우드로 관리하는 앱의 웹 실행 페이지와 업데이트 페이지도 새로워졌습니다. 앱을 다시 만들거나 설치할 필요가 없습니다."
+        ],
+        "ar": [
+          "تظهر أدوات الإنشاء الآن في عمود واحد وسط الشاشة على الهاتف والكمبيوتر. انقر أو اسحب للتبديل بين رابط الموقع وملف HTML. ويمكنك أيضًا رفع موقعك في ملف ZIP.",
+          "اعتمدنا أيقونة تطبيق WebToApp الأصلية وتصميمًا بأسلوب iOS. من قائمة المظهر في الأعلى يمكنك اتباع إعدادات الجهاز أو اختيار الوضع الفاتح أو الوضع الداكن بخلفية سوداء بالكامل.",
+          "يمكنك سحب مفاتيح الإعدادات وتغيير خصوصية الرابط بين خاص وعام بالسحب. ويمكنك أيضًا تحديد المفتاح بلوحة المفاتيح والضغط على مفتاح المسافة. حدّثنا عرض تقدّم الإنشاء وراعينا إعداد تقليل الحركة واتجاه العرض من اليمين إلى اليسار.",
+          "جمعنا البحث والتصفية في مكان واحد في سوق التطبيقات. ووحّدنا تصميم البطاقات والقوائم ومربعات الحوار في تطبيقاتي والملاحظات والملف الشخصي والإدارة السحابية. على الشاشات الصغيرة، تنتقل قائمة التبويبات تلقائيًا لإظهار التبويب المحدّد في الإدارة السحابية.",
+          "تفتح روابط التنزيل الحالية الصفحة الجديدة. وحدّثنا أيضًا صفحات الويب لتشغيل التطبيقات المُدارة سحابيًا وتحديثها. لا حاجة إلى إعادة إنشاء التطبيقات أو تثبيتها."
+        ],
+        "ru": [
+          "На телефоне и компьютере все элементы страницы создания теперь собраны в одну колонку по центру. Нажмите или перетащите переключатель, чтобы выбрать ссылку на сайт или HTML-файл. Сайт также можно загрузить в ZIP-архиве.",
+          "Теперь на сайте используется оригинальная иконка WebToApp, а интерфейс оформлен в стиле iOS. В меню оформления вверху можно выбрать системную тему, светлую или тёмную с полностью чёрным фоном.",
+          "Переключатели настроек и доступа по ссылке можно перетаскивать. С клавиатуры выберите переключатель и нажмите пробел. Мы обновили индикатор сборки, учли системную настройку уменьшения движения и адаптировали элементы управления для письма справа налево.",
+          "В маркете поиск и фильтры теперь рядом. Карточки, меню и диалоги в разделах «Мои приложения», «Обсуждения», профиле и облачной панели выглядят одинаково. На маленьких экранах панель автоматически прокручивается до выбранной вкладки.",
+          "Прежние ссылки ведут на обновлённые страницы загрузки. Для приложений с облачным управлением мы также обновили веб-страницы запуска и обновления. Пересобирать или переустанавливать приложения не нужно."
+        ],
+        "es": [
+          "En el móvil y el ordenador, la página de creación ahora se organiza en una sola columna centrada. Toca o desliza el selector para elegir entre la URL de un sitio y un archivo HTML. También puedes subir el sitio en un archivo ZIP.",
+          "Recuperamos el icono original de WebToApp y adoptamos un diseño al estilo de iOS. En el menú de apariencia de la parte superior puedes usar el tema del sistema, el modo claro o el oscuro con fondo negro puro.",
+          "Puedes arrastrar los interruptores y el selector de enlace privado o público. Con el teclado, sitúate en un interruptor y pulsa la barra espaciadora. Actualizamos el indicador de progreso y adaptamos la interfaz a la opción de reducir el movimiento y a los idiomas que se leen de derecha a izquierda.",
+          "El mercado de apps reúne la búsqueda y los filtros. Mis apps, Opiniones, Perfil y la gestión en la nube comparten el diseño de tarjetas, menús y diálogos. En pantallas pequeñas, la barra de pestañas de la nube se desplaza para mostrar la pestaña seleccionada.",
+          "Los enlaces de descarga existentes abren la página renovada. También actualizamos las páginas web de inicio y actualización de las apps gestionadas en la nube. No necesitas volver a generar ni instalar tus apps."
+        ],
+        "pt": [
+          "No celular e no computador, a página de criação agora tem uma única coluna centralizada. Toque ou arraste o seletor para alternar entre o endereço do site e um arquivo HTML. Também é possível enviar o site em um arquivo ZIP.",
+          "Adotamos o ícone original do WebToApp e uma interface no estilo do iOS. No menu de aparência no topo da página, você pode seguir o tema do sistema ou escolher o modo claro ou o escuro com fundo totalmente preto.",
+          "Arraste os interruptores das configurações ou o seletor de link privado ou público. Pelo teclado, selecione o interruptor e pressione a barra de espaço. Atualizamos o indicador de progresso e adaptamos a interface à opção de reduzir movimento e aos idiomas escritos da direita para a esquerda.",
+          "O mercado de apps reúne a busca e os filtros. Meus apps, Feedback, Perfil e a gestão na nuvem usam o mesmo estilo de cartões, menus e caixas de diálogo. Em telas pequenas, a barra de abas da nuvem desliza para mostrar a aba selecionada.",
+          "Os links de download existentes abrem a nova página. Também renovamos as páginas da web para abrir e atualizar apps gerenciados na nuvem. Não é preciso gerar nem instalar os apps novamente."
+        ],
+        "fr": [
+          "Sur téléphone comme sur ordinateur, la page de création tient désormais dans une seule colonne centrée. Touchez ou faites glisser le sélecteur pour choisir entre une adresse web et un fichier HTML. Vous pouvez aussi importer votre site au format ZIP.",
+          "WebToApp reprend son icône d’origine et adopte une interface de style iOS. Dans le menu d’apparence en haut de la page, vous pouvez suivre le thème du système ou choisir le mode clair ou le mode sombre sur fond noir.",
+          "Vous pouvez faire glisser les interrupteurs et le sélecteur de lien privé ou public. Au clavier, placez le focus sur un interrupteur et appuyez sur la barre d’espace. Nous avons revu l’affichage de la progression et adapté les commandes à la réduction des animations et aux langues qui se lisent de droite à gauche.",
+          "Le marché des apps regroupe la recherche et les filtres. Les cartes, menus et boîtes de dialogue ont été harmonisés dans Mes apps, Avis, Profil et la gestion dans le cloud. Sur petit écran, la barre d’onglets du cloud défile pour afficher l’onglet sélectionné.",
+          "Vos liens de téléchargement ouvrent la nouvelle page. Nous avons aussi revu les pages web de lancement et de mise à jour des apps gérées dans le cloud. Vous n’avez pas besoin de recréer ni de réinstaller vos apps."
+        ],
+        "de": [
+          "Auf dem Smartphone und am Computer stehen die Bedienelemente jetzt in einer Spalte in der Mitte. Tippe auf den Schalter oder ziehe ihn, um zwischen Website-URL und HTML-Datei zu wechseln. Du kannst deine Website auch als ZIP-Datei hochladen.",
+          "WebToApp verwendet das ursprüngliche App-Symbol und ein Design im Stil von iOS. Im Menü oben kannst du dem Systemdesign folgen oder den hellen Modus oder den dunklen Modus mit schwarzem Hintergrund wählen.",
+          "Ziehe die Schalter in den Einstellungen oder wechsle per Ziehen zwischen privatem und öffentlichem Link. Mit der Tastatur kannst du einen Schalter auswählen und die Leertaste drücken. Wir haben die Fortschrittsanzeige überarbeitet und berücksichtigen reduzierte Bewegung und die Leserichtung von rechts nach links.",
+          "Im App-Markt stehen Suche und Filter jetzt zusammen. Karten, Menüs und Dialoge in „Meine Apps“, Feedback, Profil und Cloud-Verwaltung haben ein einheitliches Design. Auf kleinen Bildschirmen scrollt die Cloud-Verwaltung automatisch zum ausgewählten Tab.",
+          "Bestehende Downloadlinks öffnen die neue Seite. Auch die Webseiten zum Starten und Aktualisieren von Apps mit Cloud-Verwaltung wurden überarbeitet. Du musst deine Apps weder neu erstellen noch neu installieren."
+        ]
+      }
+    },
     {
       "id": "2026-12-24-builds-and-downloads",
       "publishedAt": "2026-12-24T09:39:00Z",
@@ -862,9 +941,6 @@
     return day || '';
   }
 
-  // The panel body (2 notices x 10 languages of DOM) is built on first open,
-  // not at startup — most visits never open it. Chrome (button label/title)
-  // stays eager so the nav looks complete on first paint.
   var bodyRendered = false;
 
   function renderChrome() {
