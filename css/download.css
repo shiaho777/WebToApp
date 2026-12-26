@@ -272,9 +272,6 @@ a {
   width: 100%;
   margin-top: 0;
 }
-/* The badge and the chevron left the title a 47px column on a two-up card, so
-   "iPhone 安装说明" broke across three lines. Let the badge drop to its own row
-   instead of squeezing the title. */
 .plat .ios-fold > summary {
   flex-wrap: wrap;
 }
@@ -802,26 +799,54 @@ a {
   color: var(--danger);
 }
 
+body .page #other-devices {
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+}
+
+body .page #other-devices .plat {
+  background: var(--surface-low);
+  border-color: transparent;
+}
+
+@media (min-width: 700px) {
+  #device-list .plat {
+    grid-template-columns: auto minmax(0, 1fr) minmax(12rem, 28%);
+  }
+
+  #device-list .plat > :is(.plat-dl, .plat-unavailable) {
+    grid-column: 3;
+    width: 100%;
+    justify-self: stretch;
+    overflow-wrap: anywhere;
+  }
+}
+
 @media (min-width: 860px) {
   .download-page {
     max-width: 1040px;
     display: grid;
-    /* Equal tracks put the hero column and the install panel either side of the
-       page midline, so the centred content in both reads as one composition
-       instead of a left-aligned strip beside a box. */
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    gap: var(--space-5) var(--space-7);
+    gap: var(--space-5);
   }
 
-  .app-hero {
-    padding: var(--space-5) 0;
-  }
-
-  .hero-panel {
+  .app-hero, .hero-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
     margin: 0;
+    padding: var(--space-5);
+    border-radius: var(--radius-xl);
+    background: var(--hero);
+    box-shadow: none;
   }
-  .about-fold,
+
+  .app-hero { align-items: center; }
+  .app-hero > * { max-width: 100%; }
+  .app-actions .action { width: 100%; background: var(--surface-low); }
+  .download-page:has(#recommended-device[hidden]) > :is(.app-hero, .hero-panel),
+  .download-page > .fold,
   .community-sec {
     grid-column: 1 / -1;
     margin: 0;

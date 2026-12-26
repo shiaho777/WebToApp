@@ -810,25 +810,24 @@
     syncRestoreIconButton();
   }
 
-  function nameSourceLabel(source) {
+  function nameSourceKey(source) {
     const key = String(source || '').trim();
     const known = ['site_name', 'application_name', 'apple_mobile_web_app_title',
       'title_host_match', 'title_first_part', 'title_full', 'host_fallback'];
-    return known.indexOf(key) !== -1 ? t('nameSource.' + key) : t('nameSource.default');
+    return known.includes(key) ? 'nameSource.' + key : 'nameSource.default';
   }
 
   function updateAppNameSourceNote(source, suggestedName) {
     if (!appNameSourceNote) return;
-    if (!suggestedName) {
-      appNameSourceNote.textContent = t('config.appNameNote');
-      return;
+    if (source && suggestedName) {
+      delete appNameSourceNote.dataset.i18n;
+      appNameSourceNote.dataset.source = nameSourceKey(source);
+      appNameSourceNote.textContent = t('note.filledBy', { source: t(appNameSourceNote.dataset.source) });
+    } else {
+      delete appNameSourceNote.dataset.source;
+      appNameSourceNote.dataset.i18n = suggestedName ? 'note.currentRefilled' : 'config.appNameNote';
+      appNameSourceNote.textContent = t(appNameSourceNote.dataset.i18n);
     }
-    if (!source) {
-      appNameSourceNote.textContent = t('note.currentRefilled');
-      return;
-    }
-    const label = nameSourceLabel(source);
-    appNameSourceNote.textContent = t('note.filledBy', { source: label });
   }
 
   function syncInputValue(input, value) {
@@ -2557,6 +2556,17 @@
     analysisStatus.textContent = t(key);
   }
 
+  function analysisItem(key, value, tone = 'info', translation = '') {
+    const label = 'analysis.' + key;
+    const binding = translation ? ` data-i18n="${escapeHtml(translation)}"` : '';
+    const icon = key === 'iconStatus' ? ' data-icon-status' : '';
+    return `<div class="analysis-item"><span class="label" data-i18n="${label}">${escapeHtml(t(label))}</span><span class="value ${tone}"${binding}${icon}>${escapeHtml(translation ? t(translation) : value)}</span></div>`;
+  }
+
+  function analysisLabel(key, translation, tone) {
+    return analysisItem(key, '', tone, translation);
+  }
+
   function showHtmlAnalysisResults(data) {
     setAnalysisStatus('analysis.statusDone');
     analysisStatus.className = 'status-badge done';
@@ -2588,11 +2598,11 @@
     }
     analysisBody.innerHTML = `
       <div class="analysis-results">
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.suggestedName'))}</span><span class="value good">${escapeHtml(suggestedName || t('analysis.notSaved'))}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.iconStatus'))}</span><span class="value ${data.iconDataUrl ? 'good' : 'info'}">${escapeHtml(data.iconDataUrl ? t('analysis.iconAutoFetched') : t('analysis.iconNotDetected'))}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.htmlFiles'))}</span><span class="value info">${Number(data.fileCount || 0).toLocaleString(locale())}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.htmlTotalSize'))}</span><span class="value info">${escapeHtml(formatBytes(data.totalBytes || 0))}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.htmlSource'))}</span><span class="value info">${escapeHtml(t('analysis.htmlSourceValue'))}</span></div>
+        ${analysisItem('suggestedName', suggestedName, 'good', suggestedName ? '' : 'analysis.notSaved')}
+        ${analysisLabel('iconStatus', data.iconDataUrl ? 'analysis.iconAutoFetched' : 'analysis.iconNotDetected', data.iconDataUrl ? 'good' : 'info')}
+        ${analysisItem('htmlFiles', Number(data.fileCount || 0).toLocaleString(locale()))}
+        ${analysisItem('htmlTotalSize', formatBytes(data.totalBytes || 0))}
+        ${analysisLabel('htmlSource', 'analysis.htmlSourceValue')}
       </div>`;
   }
 
@@ -2636,7 +2646,7 @@
     resultPanel.classList.add('hidden');
     setAnalysisStatus('analysis.statusAnalyzing');
     analysisStatus.className = 'status-badge';
-    analysisBody.innerHTML = `<div class="analysis-loader"><div class="loader-bar"></div><p id="loader-text">${escapeHtml(t('analysis.fetching'))}</p></div>`;
+    analysisBody.innerHTML = `<div class="analysis-loader"><div class="loader-bar"></div><p id="loader-text" data-i18n="analysis.fetching">${escapeHtml(t('analysis.fetching'))}</p></div>`;
     scheduleWorkspaceReveal(120);
 
     const unlockTimer = setTimeout(() => {
@@ -2644,7 +2654,7 @@
       analysisPending = false;
       generateBtn.disabled = false;
       if (!reanalyzingUpdate) applySiteDefaults(simulateAnalysis(url));
-      analysisBody.innerHTML = `<div class="analysis-item analysis-notice"><span class="value info">${escapeHtml(t('analysis.waiting'))}</span></div>`;
+      analysisBody.innerHTML = `<div class="analysis-item analysis-notice"><span class="value info" data-i18n="analysis.waiting">${escapeHtml(t('analysis.waiting'))}</span></div>`;
       if (revealAfterAnalysis) scheduleWorkspaceReveal(0);
     }, 2200);
 
@@ -2736,14 +2746,14 @@
     analysisStatus.className = 'status-badge done';
     analysisBody.innerHTML = `
       <div class="analysis-results">
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.siteTitle'))}</span><span class="value info">${escapeHtml(data.title || t('analysis.notSaved'))}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.suggestedName'))}</span><span class="value good">${escapeHtml(data.suggestedName || t('analysis.notSaved'))}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.nameSource'))}</span><span class="value info">${escapeHtml(data.suggestedNameSource ? nameSourceLabel(data.suggestedNameSource) : t('analysis.fromHistory'))}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.iconStatus'))}</span><span class="value ${data.hasIcon ? 'good' : 'info'}">${escapeHtml(data.hasIcon ? t('analysis.iconRecovered') : t('analysis.iconNotSaved'))}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.targetUrl'))}</span><span class="value info">${escapeHtml(data.targetUrl || data.host || t('analysis.notSaved'))}</span></div>
+        ${analysisItem('siteTitle', data.title, 'info', data.title ? '' : 'analysis.notSaved')}
+        ${analysisItem('suggestedName', data.suggestedName, 'good', data.suggestedName ? '' : 'analysis.notSaved')}
+        ${analysisLabel('nameSource', data.suggestedNameSource ? nameSourceKey(data.suggestedNameSource) : 'analysis.fromHistory')}
+        ${analysisLabel('iconStatus', data.hasIcon ? 'analysis.iconRecovered' : 'analysis.iconNotSaved', data.hasIcon ? 'good' : 'info')}
+        ${analysisItem('targetUrl', data.targetUrl || data.host, 'info', data.targetUrl || data.host ? '' : 'analysis.notSaved')}
       </div>
       ${editingApp?.sourceType === 'url' ? `<div class="analysis-actions">
-        <button id="reanalyze-btn" class="btn-secondary" type="button">${escapeHtml(t('analysis.reanalyze'))}</button>
+        <button id="reanalyze-btn" class="btn-secondary" type="button" data-i18n="analysis.reanalyze">${escapeHtml(t('analysis.reanalyze'))}</button>
       </div>` : ''}`;
     const reanalyzeBtn = document.getElementById('reanalyze-btn');
     if (reanalyzeBtn) {
@@ -2804,7 +2814,8 @@
     const label = analysisBody.querySelector('[data-icon-status]');
     if (label) {
       label.className = icon ? 'value good' : 'value info';
-      label.textContent = t(icon ? 'analysis.iconAutoFetched' : 'analysis.iconNotDetected');
+      label.dataset.i18n = icon ? 'analysis.iconAutoFetched' : 'analysis.iconNotDetected';
+      label.textContent = t(label.dataset.i18n);
     }
   }
 
@@ -2814,7 +2825,7 @@
     analysisStatus.className = data.analysisFailed ? 'status-badge warn' : 'status-badge done';
     const title = String(data.title || data.host || '').trim();
     const suggestedName = String(data.suggestedName || data.siteName || data.title || data.host || '').trim();
-    const suggestedNameSourceLabel = nameSourceLabel(data.suggestedNameSource);
+    const sourceKey = nameSourceKey(data.suggestedNameSource);
     const iconStatus = data.iconToken ? 'analysis.iconLoading' : data.faviconDataUrl ? 'analysis.iconAutoFetched' : 'analysis.iconNotDetected';
     setIconMissingNote(false);
     applySiteDefaults(data);
@@ -2825,46 +2836,46 @@
           <div class="analysis-item analysis-notice">
             <span class="value warn">${escapeHtml(data.failureReason)}</span>
           </div>
-          <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.suggestedName'))}</span><span class="value info">${escapeHtml(suggestedName)}</span></div>
+          ${analysisItem('suggestedName', suggestedName, 'info')}
           <div class="analysis-item analysis-hint">
-            <span class="value info">${escapeHtml(t('analysis.failed.hint'))}</span>
+            <span class="value info" data-i18n="analysis.failed.hint">${escapeHtml(t('analysis.failed.hint'))}</span>
           </div>
         </div>`;
       return;
     }
 
     if (data.authProtected) {
-      const providerLabel = data.authProvider === 'cloudflare_access'
-        ? t('analysis.authProvider.cloudflare')
-        : t('analysis.authProvider.authelia');
+      const providerKey = data.authProvider === 'cloudflare_access'
+        ? 'analysis.authProvider.cloudflare'
+        : 'analysis.authProvider.authelia';
       analysisBody.innerHTML = `
         <div class="analysis-results">
           <div class="analysis-item analysis-notice">
-            <span class="value warn">${escapeHtml(t('analysis.authProtected.notice', { provider: providerLabel }))}</span>
+            <span class="value warn" data-provider="${providerKey}">${escapeHtml(t('analysis.authProtected.notice', { provider: t(providerKey) }))}</span>
           </div>
-          <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.suggestedName'))}</span><span class="value good">${escapeHtml(suggestedName)}</span></div>
-          <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.nameSource'))}</span><span class="value info">${escapeHtml(suggestedNameSourceLabel)}</span></div>
-          <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.iconStatus'))}</span><span class="value info">${escapeHtml(t('analysis.authProtected.iconHint'))}</span></div>
-          <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.originalSize'))}</span><span class="value">${escapeHtml(String(data.originalSize))}</span></div>
+          ${analysisItem('suggestedName', suggestedName, 'good')}
+          ${analysisLabel('nameSource', sourceKey)}
+          ${analysisLabel('iconStatus', 'analysis.authProtected.iconHint')}
+          ${analysisItem('originalSize', String(data.originalSize), '')}
           <div class="analysis-item analysis-hint">
-            <span class="value info">${escapeHtml(t('analysis.authProtected.appWorks'))}</span>
+            <span class="value info" data-i18n="analysis.authProtected.appWorks">${escapeHtml(t('analysis.authProtected.appWorks'))}</span>
           </div>
         </div>`;
       return;
     }
 
     const metrics = data.partial
-      ? `<div class="analysis-item analysis-notice"><span class="value info">${escapeHtml(t('analysis.partialNotice'))}</span></div>`
+      ? `<div class="analysis-item analysis-notice"><span class="value info" data-i18n="analysis.partialNotice">${escapeHtml(t('analysis.partialNotice'))}</span></div>`
       : `
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.originalSize'))}</span><span class="value">${escapeHtml(String(data.originalSize))}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.distilledSize'))}</span><span class="value good">${escapeHtml(String(data.distilledSize))}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.speedBoost'))}</span><span class="value good">${escapeHtml(String(data.speedBoost))}</span></div>`;
+        ${analysisItem('originalSize', String(data.originalSize), '')}
+        ${analysisItem('distilledSize', String(data.distilledSize), 'good')}
+        ${analysisItem('speedBoost', String(data.speedBoost), 'good')}`;
     analysisBody.innerHTML = `
       <div class="analysis-results">
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.siteTitle'))}</span><span class="value info">${escapeHtml(title)}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.suggestedName'))}</span><span class="value good">${escapeHtml(suggestedName)}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.nameSource'))}</span><span class="value info">${escapeHtml(suggestedNameSourceLabel)}</span></div>
-        <div class="analysis-item"><span class="label">${escapeHtml(t('analysis.iconStatus'))}</span><span data-icon-status class="value ${data.faviconDataUrl ? 'good' : 'info'}">${escapeHtml(t(iconStatus))}</span></div>
+        ${analysisItem('siteTitle', title, 'info')}
+        ${analysisItem('suggestedName', suggestedName, 'good')}
+        ${analysisLabel('nameSource', sourceKey)}
+        ${analysisLabel('iconStatus', iconStatus, data.faviconDataUrl ? 'good' : 'info')}
         ${metrics}
       </div>`;
   }
@@ -2964,14 +2975,47 @@
     navMore.focus();
   });
 
-  function closeRowMenus(except) {
-    historyList.querySelectorAll('.row-menu').forEach((menu) => {
-      if (menu === except) return;
-      setMotionVisible(menu, false);
-      const btn = menu.parentElement.querySelector('[data-row-menu]');
-      if (btn) btn.setAttribute('aria-expanded', 'false');
-    });
+  let historyMenu = null;
+
+  function closeHistoryMenu(restoreFocus = false) {
+    if (!historyMenu) return;
+    const { button, menu } = historyMenu;
+    historyMenu = null;
+    setMotionVisible(menu, false);
+    button.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) button.focus({ preventScroll: true });
   }
+
+  function positionHistoryMenu() {
+    if (!historyMenu) return;
+    const { button, menu } = historyMenu;
+    if (!menu.offsetParent) return closeHistoryMenu();
+    const anchor = menu.offsetParent.getBoundingClientRect();
+    const dock = nav.querySelector('.workspace-nav');
+    const top = nav.getBoundingClientRect().bottom + 8;
+    const bottom = (getComputedStyle(dock).position === 'fixed'
+      ? dock.getBoundingClientRect().top : window.innerHeight) - 8;
+    const trigger = button.getBoundingClientRect();
+    if (trigger.bottom <= top || trigger.top >= bottom) return closeHistoryMenu();
+    const above = anchor.top - top - 4;
+    const below = bottom - anchor.bottom - 4;
+    const upward = below < menu.scrollHeight && above > below;
+    menu.classList.toggle('is-up', upward);
+    menu.style.maxHeight = Math.max(0, Math.floor(upward ? above : below)) + 'px';
+  }
+
+  function toggleHistoryMenu(button, menu) {
+    const opening = historyMenu?.menu !== menu;
+    closeHistoryMenu();
+    if (!opening) return;
+    historyMenu = { button, menu };
+    setMotionVisible(menu, true);
+    button.setAttribute('aria-expanded', 'true');
+    menu.scrollTop = 0;
+    positionHistoryMenu();
+  }
+
+  window.addEventListener('resize', positionHistoryMenu);
 
   async function openAppManagement(item, target) {
     const appId = target.dataset.cloud;
@@ -3024,15 +3068,7 @@
 
     const menuBtn = event.target.closest('[data-row-menu]');
     if (menuBtn && row) {
-      const menu = row.querySelector('.row-menu');
-      const willOpen = menu.classList.contains('hidden');
-      closeRowMenus(willOpen ? menu : null);
-      setMotionVisible(menu, willOpen);
-      menu.classList.remove('is-up');
-      if (willOpen && menu.getBoundingClientRect().bottom > window.innerHeight - 8) {
-        menu.classList.add('is-up');
-      }
-      menuBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      toggleHistoryMenu(menuBtn, row.querySelector('.row-menu'));
       return;
     }
 
@@ -3050,10 +3086,10 @@
 
     const target = event.target.closest('[data-cloud], [data-open], [data-copy], [data-edit], [data-regenerate], [data-visibility-toggle], [data-report], [data-delete]');
     if (!target) {
-      closeRowMenus();
+      closeHistoryMenu();
       return;
     }
-    closeRowMenus();
+    closeHistoryMenu();
 
     if (target.dataset.cloud) {
       await openAppManagement(item, target);
@@ -3163,18 +3199,14 @@
   });
 
   document.addEventListener('click', (event) => {
-    if (event.target.closest('.row-menu') || event.target.closest('[data-row-menu]')) return;
-    closeRowMenus();
+    if (!historyMenu || historyMenu.button.contains(event.target)) return;
+    if (historyMenu.menu.contains(event.target) && !event.target.closest('button')) return;
+    closeHistoryMenu();
   });
 
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    closeRowMenus();
-    if (historyMorePanel && !historyMorePanel.classList.contains('hidden')) {
-      setMotionVisible(historyMorePanel, false);
-      historyMoreBtn.setAttribute('aria-expanded', 'false');
-      historyMoreBtn.focus();
-    }
+    closeHistoryMenu(true);
   });
 
   const historySearchInput = document.getElementById('history-search');
@@ -3214,15 +3246,7 @@
   if (historyMoreBtn && historyMorePanel) {
     historyMoreBtn.addEventListener('click', (event) => {
       event.stopPropagation();
-      const willOpen = historyMorePanel.classList.contains('hidden');
-      setMotionVisible(historyMorePanel, willOpen);
-      historyMoreBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-    });
-    document.addEventListener('click', (event) => {
-      if (historyMorePanel.classList.contains('hidden')) return;
-      if (historyMorePanel.contains(event.target) || historyMoreBtn.contains(event.target)) return;
-      setMotionVisible(historyMorePanel, false);
-      historyMoreBtn.setAttribute('aria-expanded', 'false');
+      toggleHistoryMenu(historyMoreBtn, historyMorePanel);
     });
   }
 
@@ -3262,10 +3286,7 @@
     historyImportBtn.classList.toggle('hidden', on);
     if (historyMoreBtn) {
       historyMoreBtn.classList.toggle('hidden', on);
-      if (on && historyMorePanel) {
-        setMotionVisible(historyMorePanel, false);
-        historyMoreBtn.setAttribute('aria-expanded', 'false');
-      }
+      if (on) closeHistoryMenu();
     }
     renderHistory(lastHistoryItems);
   }
@@ -3412,6 +3433,7 @@
   let navTicking = false;
   function syncNavScrolled() {
     navTicking = false;
+    positionHistoryMenu();
     const scrolled = window.scrollY > 50;
     if (scrolled === navScrolled) return;
     navScrolled = scrolled;
@@ -3448,6 +3470,11 @@
     });
     window.addEventListener('i18n:changed', () => {
       select.value = window.I18n.current;
+      if (appNameSourceNote?.dataset.source) {
+        appNameSourceNote.textContent = t('note.filledBy', { source: t(appNameSourceNote.dataset.source) });
+      }
+      const provider = analysisBody.querySelector('[data-provider]');
+      if (provider) provider.textContent = t('analysis.authProtected.notice', { provider: t(provider.dataset.provider) });
       if (lastHistoryItems.length) renderHistory(lastHistoryItems);
       renderPendingBuilds();
       if (htmlFile && htmlUploadProgress.dataset.status) {

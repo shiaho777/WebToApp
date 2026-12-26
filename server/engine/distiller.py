@@ -200,7 +200,7 @@ def _homepage_ui_assets() -> tuple[str, ...]:
 
 
 class Distiller:
-    DOWNLOAD_PAGE_VERSION = "v24-android-brand"
+    DOWNLOAD_PAGE_VERSION = "v25-device-grid"
 
     @classmethod
     def download_page_marker(cls, assets: Optional[tuple[str, ...]] = None) -> str:
@@ -1245,13 +1245,14 @@ class Distiller:
       <div id="device-list" class="platforms">
 {platform_links}
       </div>
-      <details id="other-devices" class="fold" data-motion-fold hidden>
-        <summary data-i18n="otherDevices">Other devices</summary>
-      </details>
       <div class="app-actions">
         <a class="action" href="{url_esc}" target="_blank" rel="noopener noreferrer" data-i18n="{open_site_key}">Open original site</a>
       </div>
     </section>
+
+    <details id="other-devices" class="fold" data-motion-fold hidden>
+      <summary data-i18n="otherDevices">Other devices</summary>
+    </details>
 
     <details class="fold about-fold" data-motion-fold>
       <summary data-i18n="aboutTitle">About this page</summary>

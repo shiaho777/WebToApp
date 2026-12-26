@@ -1,6 +1,9 @@
 window.WtaCloud = (() => {
   const root = document.getElementById("cloud-console");
   const t = (key) => I18n.t("cloud." + key);
+  const label = (key) => () => t(key);
+  const historyLinkText = () => (document.dir === "rtl" ? "→ " : "← ") + I18n.t("history.title");
+  const localizedText = new WeakMap();
   const tabs = [
     "overview",
     "releases",
@@ -24,9 +27,26 @@ window.WtaCloud = (() => {
     epoch = 0;
   let page = "overview";
 
+  function setText(el, text) {
+    if (typeof text === "function") {
+      localizedText.set(el, text);
+      el.dataset.cloudLabel = "";
+      el.textContent = text();
+    } else {
+      el.textContent = text;
+      localizedText.delete(el);
+      delete el.dataset.cloudLabel;
+    }
+  }
+  window.addEventListener("i18n:changed", () => {
+    for (const el of root.querySelectorAll("[data-cloud-label]")) {
+      el.textContent = localizedText.get(el)();
+    }
+  });
+
   function node(parent, tag, text, cls) {
     const el = document.createElement(tag);
-    if (text != null) el.textContent = text;
+    if (text != null) setText(el, text);
     if (cls) el.className = cls;
     parent.append(el);
     return el;
@@ -70,14 +90,14 @@ window.WtaCloud = (() => {
   }
   function list(parent, items, draw) {
     if (!items.length) {
-      node(parent, "p", t("empty"), "cloud-muted");
+      node(parent, "p", label("empty"), "cloud-muted");
       return;
     }
     for (const item of items)
       draw(node(parent, "div", null, "cloud-item"), item);
   }
   function message(value) {
-    status.textContent = value;
+    setText(status, value);
     status.hidden = !value;
   }
   async function request(id, token, path = "", method = "GET", payload, extra = {}) {
@@ -118,7 +138,7 @@ window.WtaCloud = (() => {
   async function changed(path, method, value) {
     await api(path, method, value);
     await load();
-    message(t("saved"));
+    message(label("saved"));
   }
   function date(value) {
     return value
@@ -143,30 +163,30 @@ window.WtaCloud = (() => {
       const tr = node(tbody, "tr");
       for (const val of row) node(tr, "td", val);
     }
-    if (!rows.length) node(parent, "p", t("empty"), "cloud-muted");
+    if (!rows.length) node(parent, "p", label("empty"), "cloud-muted");
   }
   function aud(parent) {
     const box = node(parent, "details", null, "cloud-audience");
-    node(box, "summary", t("audience"));
+    node(box, "summary", label("audience"));
     const fields = node(box, "div", null, "cloud-grid");
-    const platform = field(fields, t("platform"), "text", "", [
-      ["", t("all")],
+    const platform = field(fields, label("platform"), "text", "", [
+      ["", label("all")],
       ...platforms.map((p) => [p, platformName[p]]),
     ]);
-    const channel = field(fields, t("channel"), "text", "", [
-      ["", t("all")],
+    const channel = field(fields, label("channel"), "text", "", [
+      ["", label("all")],
       ...data.channels.map((c) => [c.code, c.name]),
     ]);
-    const device = field(fields, t("device"), "text", "", [
-      ["", t("all")],
+    const device = field(fields, label("device"), "text", "", [
+      ["", label("all")],
       ...data.devices.map((d) => [
         d.device,
         d.device.slice(-8) + " · " + platformName[d.platform],
       ]),
     ]);
-    const tag = field(fields, t("tag"));
-    const percent = field(fields, t("percent"), "number", "100");
-    const max = field(fields, t("oldVersion"), "number");
+    const tag = field(fields, label("tag"));
+    const percent = field(fields, label("percent"), "number", "100");
+    const max = field(fields, label("oldVersion"), "number");
     return () => ({
       platform: platform.value,
       channel: channel.value,
@@ -179,14 +199,14 @@ window.WtaCloud = (() => {
   function preview(box, path, read) {
     const stage = node(box, "div", null, "cloud-actions");
     const confirmation = node(box, "div", null, "cloud-preview");
-    button(stage, t("preview"), async () => {
+    button(stage, label("preview"), async () => {
       const payload = read();
       const impact = await api(path + "?preview=true", "POST", payload);
       confirmation.replaceChildren();
       node(
         confirmation,
         "p",
-        t("reach") +
+        () => t("reach") +
           " · " +
           impact.reachable +
           (impact.required == null
@@ -195,7 +215,7 @@ window.WtaCloud = (() => {
       );
       button(
         confirmation,
-        t("publish"),
+        label("publish"),
         async () => {
           if (JSON.stringify(read()) !== JSON.stringify(payload))
             throw new Error(t("previewAgain"));
@@ -214,37 +234,37 @@ window.WtaCloud = (() => {
     ]) {
       const metric = button(grid, "", () => panelLink(tab), "cloud-metric");
       node(metric, "strong", String(value));
-      node(metric, "span", t(key));
+      node(metric, "span", label(key));
     }
-    const next = card(body, t("next"));
+    const next = card(body, label("next"));
     if (!data.builds.length) {
-      node(next, "p", t("firstBuild"));
-      button(next, t("build"), () => helpers.build(app), "btn-primary");
+      node(next, "p", label("firstBuild"));
+      button(next, label("build"), () => helpers.build(app), "btn-primary");
     } else if (data.diagnostics.length) {
       const d = data.diagnostics[0];
       node(
         next,
         "p",
-        platformName[d.platform] + " · v" + d.version + " · " + t(d.stage),
+        () => platformName[d.platform] + " · v" + d.version + " · " + t(d.stage),
       );
-      button(next, t("diagnostics"), () => panelLink("operations"));
+      button(next, label("diagnostics"), () => panelLink("operations"));
     } else {
-      node(next, "p", t("releaseHint"));
-      button(next, t("releases"), () => panelLink("releases"));
+      node(next, "p", label("releaseHint"));
+      button(next, label("releases"), () => panelLink("releases"));
     }
-    const activity = card(body, t("audit"));
+    const activity = card(body, label("audit"));
     list(activity, data.audit.slice(0, 6), (row, a) => {
-      node(row, "time", date(a.happened));
-      node(row, "span", a.action === "claim" ? t("claim") : a.action);
+      node(row, "time", () => date(a.happened));
+      node(row, "span", a.action === "claim" ? label("claim") : a.action);
     });
   }
   function releases() {
-    const editor = card(body, t("release"));
-    button(editor, t("build"), () => helpers.build(app));
+    const editor = card(body, label("release"));
+    button(editor, label("build"), () => helpers.build(app));
     if (data.builds.length) {
       const build = field(
         editor,
-        t("buildVersion"),
+        label("buildVersion"),
         "text",
         "",
         data.builds.map((b) => [
@@ -253,7 +273,7 @@ window.WtaCloud = (() => {
         ]),
       );
       const share = node(editor, "output");
-      button(editor, t("devicePreview"), async () => {
+      button(editor, label("devicePreview"), async () => {
         const [platform, version] = build.value.split("/");
         const result = await api(
           "/builds/" + version + "/" + platform + "/preview",
@@ -268,8 +288,8 @@ window.WtaCloud = (() => {
         );
         link.href = result.url;
       });
-      const notes = field(editor, t("notes"), "textarea");
-      const minimum = field(editor, t("minimum"), "number", "0");
+      const notes = field(editor, label("notes"), "textarea");
+      const minimum = field(editor, label("minimum"), "number", "0");
       const audience = aud(editor);
       preview(editor, "/releases", () => {
         const [platform, v] = build.value.split("/");
@@ -282,61 +302,62 @@ window.WtaCloud = (() => {
         };
       });
     }
-    list(card(body, t("timeline")), data.releases, (row, r) => {
+    list(card(body, label("timeline")), data.releases, (row, r) => {
       node(row, "strong", platformName[r.platform] + " · v" + r.version);
-      node(row, "p", r.notes || t("baseline"));
+      node(row, "p", r.notes || label("baseline"));
       if (r.active)
-        button(row, t("withdraw"), () =>
+        button(row, label("withdraw"), () =>
           changed("/releases/" + r.id, "DELETE"),
         );
-      else node(row, "small", t("withdrawn"));
+      else node(row, "small", label("withdrawn"));
     });
     const drafts = [...new Set(data.builds.map((b) => b.version))].filter(
       (v) => !data.releases.some((r) => r.version === v && r.active),
     );
     if (drafts.length)
-      list(card(body, t("drafts")), drafts, (row, v) => {
+      list(card(body, label("drafts")), drafts, (row, v) => {
         node(row, "span", "v" + v);
-        button(row, t("remove"), async () => {
+        button(row, label("remove"), async () => {
           if (await helpers.confirm(t("confirm")))
             await changed("/builds/" + v, "DELETE");
         });
       });
   }
   function notices() {
-    const editor = card(body, t("compose"));
+    const editor = card(body, label("compose"));
     const cols = node(editor, "div", null, "cloud-compose");
     const form = node(cols, "div");
     const sample = node(cols, "aside", null, "cloud-sample");
-    node(sample, "small", t("devicePreview"));
+    node(sample, "small", label("devicePreview"));
     const sampleTitle = node(sample, "strong", data.name);
     const sampleBody = node(sample, "p");
-    const title = field(form, t("title"));
-    const text = field(form, t("message"), "textarea");
+    const title = field(form, label("title"));
+    const text = field(form, label("message"), "textarea");
     title.oninput = () => {
       sampleTitle.textContent = title.value || data.name;
     };
     text.oninput = () => {
       sampleBody.textContent = text.value;
     };
+    const delivery = node(editor, "div", null, "cloud-grid cloud-delivery");
     const modes = ["inbox", "popup", "system"];
     const mode = field(
-      form,
-      t("delivery"),
+      delivery,
+      label("delivery"),
       "text",
       "",
-      modes.map((k) => [k, t(k)]),
+      modes.map((k) => [k, label(k)]),
     );
     const rule = field(
-      form,
-      t("rule"),
+      delivery,
+      label("rule"),
       "text",
       "",
-      ["always", "first", "expiry", "old"].map((k) => [k, t(k)]),
+      ["always", "first", "expiry", "old"].map((k) => [k, label(k)]),
     );
-    const times = node(form, "div", null, "cloud-grid cloud-schedule");
-    const starts = field(times, t("starts"), "datetime-local");
-    const ends = field(times, t("ends"), "datetime-local");
+    const times = node(editor, "div", null, "cloud-grid cloud-schedule");
+    const starts = field(times, label("starts"), "datetime-local");
+    const ends = field(times, label("ends"), "datetime-local");
     const audience = aud(editor);
     preview(editor, "/notices", () => ({
       title: title.value,
@@ -347,12 +368,12 @@ window.WtaCloud = (() => {
       starts: Date.parse(starts.value) / 1000 || 0,
       ends: Date.parse(ends.value) / 1000 || 0,
     }));
-    list(card(body, t("notices")), data.notices, (row, n) => {
+    list(card(body, label("notices")), data.notices, (row, n) => {
       node(row, "strong", n.title);
       node(
         row,
         "small",
-        [
+        () => [
           t(n.mode),
           date(n.starts),
           t("accepted") + " " + n.accepted,
@@ -361,21 +382,21 @@ window.WtaCloud = (() => {
         ].join(" · "),
       );
       if (n.active)
-        button(row, t("withdraw"), () => changed("/notices/" + n.id, "DELETE"));
+        button(row, label("withdraw"), () => changed("/notices/" + n.id, "DELETE"));
     });
   }
   function devices() {
-    const group = card(body, t("regions"));
+    const group = card(body, label("regions"));
     for (const r of data.regions) {
       const row = node(group, "div", null, "cloud-region");
-      let region = r.region || t("unknown");
-      if (r.region)
+      node(row, "span", () => {
+        if (!r.region) return t("unknown");
         try {
-          region = new Intl.DisplayNames([I18n.current], { type: "region" }).of(
-            r.region,
-          );
-        } catch {}
-      node(row, "span", region);
+          return new Intl.DisplayNames([I18n.current], { type: "region" }).of(r.region);
+        } catch {
+          return r.region;
+        }
+      });
       const meter = node(row, "meter");
       meter.max = Math.max(1, data.total_devices);
       meter.value = r.devices;
@@ -385,8 +406,8 @@ window.WtaCloud = (() => {
       const credit = node(group, "a", "IP Geolocation by DB-IP");
       credit.href = "https://db-ip.com/";
     }
-    const box = card(body, t("devices"));
-    const query = field(box, t("search"));
+    const box = card(body, label("devices"));
+    const query = field(box, label("search"));
     const results = node(box, "div");
     async function filter() {
       const q = query.value.trim();
@@ -408,7 +429,7 @@ window.WtaCloud = (() => {
         node(
           row,
           "small",
-          [
+          () => [
             d.region || t("unknown"),
             d.channel || t("direct"),
             d.code || t("unlicensed"),
@@ -416,12 +437,12 @@ window.WtaCloud = (() => {
             d.subscribed ? t("system") : t("inbox"),
           ].join(" · "),
         );
-        const input = field(row, t("tag"), "text", d.tag);
-        button(row, t("save"), () =>
+        const input = field(row, label("tag"), "text", d.tag);
+        button(row, label("save"), () =>
           changed("/devices/" + d.device, "POST", { tag: input.value }),
         );
         if (d.code)
-          button(row, t("unbind"), () =>
+          button(row, label("unbind"), () =>
             changed("/codes/" + d.code, "POST", {
               action: "unbind",
               device: d.device,
@@ -437,27 +458,27 @@ window.WtaCloud = (() => {
     filter().catch((e) => message(e.message));
   }
   function licenses() {
-    const box = card(body, t("licensing"));
-    node(box, "p", data.required ? t("activationOn") : t("activationOff"));
-    button(box, data.required ? t("disable") : t("enable"), async () => {
+    const box = card(body, label("licensing"));
+    node(box, "p", data.required ? label("activationOn") : label("activationOff"));
+    button(box, data.required ? label("disable") : label("enable"), async () => {
       if (await helpers.confirm(t("confirm")))
         await changed("/licensing", "POST", { enabled: !data.required });
     });
-    const issue = card(body, t("issue"));
-    const grid = node(issue, "div", null, "cloud-grid");
+    const issue = card(body, label("issue"));
+    const grid = node(issue, "div", null, "cloud-grid cloud-codes");
     const kind = field(
       grid,
-      t("kind"),
+      label("kind"),
       "text",
       "",
-      ["trial", "standard", "internal"].map((k) => [k, t(k)]),
+      ["trial", "standard", "internal"].map((k) => [k, label(k)]),
     );
-    const count = field(grid, t("quantity"), "number", "1"),
-      slots = field(grid, t("slots"), "number", "1"),
-      days = field(grid, t("days"), "number", "30");
+    const count = field(grid, label("quantity"), "number", "1"),
+      slots = field(grid, label("slots"), "number", "1"),
+      days = field(grid, label("days"), "number", "30");
     button(
       issue,
-      t("issue"),
+      label("issue"),
       async () => {
         const result = await api("/codes", "POST", {
           kind: kind.value,
@@ -466,7 +487,7 @@ window.WtaCloud = (() => {
           days: +days.value,
         });
         await load();
-        const fresh = card(body, t("copyCodes"));
+        const fresh = card(body, label("copyCodes"));
         const output = node(fresh, "textarea");
         output.readOnly = true;
         output.value = result.codes.join("\n");
@@ -475,12 +496,12 @@ window.WtaCloud = (() => {
       },
       "btn-primary",
     );
-    list(card(body, t("licenses")), data.codes, (row, c) => {
-      node(row, "strong", "•••• " + c.id + " · " + t(c.kind));
+    list(card(body, label("licenses")), data.codes, (row, c) => {
+      node(row, "strong", () => "•••• " + c.id + " · " + t(c.kind));
       node(
         row,
         "small",
-        c.used +
+        () => c.used +
           "/" +
           c.slots +
           " · " +
@@ -488,13 +509,13 @@ window.WtaCloud = (() => {
           " · " +
           (c.paused ? t("paused") : t("active")),
       );
-      button(row, c.paused ? t("resume") : t("pause"), () =>
+      button(row, c.paused ? label("resume") : label("pause"), () =>
         changed("/codes/" + c.id, "POST", {
           action: c.paused ? "resume" : "pause",
         }),
       );
-      const extend = field(row, t("days"), "number", "30");
-      button(row, t("extend"), () =>
+      const extend = field(row, label("days"), "number", "30");
+      button(row, label("extend"), () =>
         changed("/codes/" + c.id, "POST", {
           action: "extend",
           days: Number(extend.value),
@@ -503,10 +524,10 @@ window.WtaCloud = (() => {
     });
   }
   function operations() {
-    const channels = card(body, t("channels"));
-    const name = field(channels, t("channel")),
-      days = field(channels, t("days"), "number", "30");
-    button(channels, t("create"), () =>
+    const channels = card(body, label("channels"));
+    const name = field(channels, label("channel")),
+      days = field(channels, label("days"), "number", "30");
+    button(channels, label("create"), () =>
       changed("/channels", "POST", {
         name: name.value,
         days: Number(days.value),
@@ -519,7 +540,7 @@ window.WtaCloud = (() => {
       node(
         row,
         "small",
-        [
+        () => [
           t("visits") + " " + c.visits,
           t("downloads") + " " + c.downloads,
           t("devices") + " " + c.installs,
@@ -528,55 +549,55 @@ window.WtaCloud = (() => {
         ].join(" · "),
       );
       if (c.active)
-        button(row, t("withdraw"), () =>
+        button(row, label("withdraw"), () =>
           changed("/channels/" + c.code, "DELETE"),
         );
     });
-    const dns = card(body, t("domains"));
-    const url = field(dns, t("website"), "url", data.target);
-    const testDevice = field(dns, t("device"), "text", "", [
-      ["", t("all")],
+    const dns = card(body, label("domains"));
+    const url = field(dns, label("website"), "url", data.target);
+    const testDevice = field(dns, label("device"), "text", "", [
+      ["", label("all")],
       ...data.devices.map((d) => [
         d.device,
         platformName[d.platform] + " · " + d.device.slice(-8),
       ]),
     ]);
     const proof = node(dns, "output");
-    button(dns, t("verifyFile"), async () => {
+    button(dns, label("verifyFile"), async () => {
       const r = await api("/domains", "POST", { url: url.value });
       proof.textContent = r.file + "\n" + r.content;
     });
-    button(dns, t("verify"), () =>
+    button(dns, label("verify"), () =>
       changed("/domains/verify", "POST", { url: url.value }),
     );
-    button(dns, t("switchTarget"), async () => {
+    button(dns, label("switchTarget"), async () => {
       if (await helpers.confirm(url.value))
         await changed("/target", "POST", {
           url: url.value,
           device: testDevice.value,
         });
     });
-    button(dns, t("restore"), () =>
+    button(dns, label("restore"), () =>
       changed("/target", "POST", { url: data.original }),
     );
-    button(dns, t("siteKey"), async () => {
+    button(dns, label("siteKey"), async () => {
       if (await helpers.confirm(t("confirm")))
         proof.textContent = (await api("/site-key", "POST", {})).key;
     });
-    const diagnostics = card(body, t("diagnostics"));
+    const diagnostics = card(body, label("diagnostics"));
     table(
       diagnostics,
-      [t("reference"), t("stage"), t("device"), t("message")],
+      [label("reference"), label("stage"), label("device"), label("message")],
       data.diagnostics.map((d) => [
         d.ref,
-        t(d.stage),
+        label(d.stage),
         platformName[d.platform] + " · " + d.device.slice(-8),
         d.note,
       ]),
     );
-    const retire = card(body, t("retire"));
-    const confirmation = field(retire, t("typeId") + " · " + app);
-    button(retire, t("retire"), async () => {
+    const retire = card(body, label("retire"));
+    const confirmation = field(retire, () => t("typeId") + " · " + app);
+    button(retire, label("retire"), async () => {
       if (confirmation.value !== app) throw new Error(t("typeId"));
       if (await helpers.confirm(t("confirm"))) {
         await api("", "DELETE", undefined, { "X-Confirm-Retire": app });
@@ -587,16 +608,17 @@ window.WtaCloud = (() => {
   function render() {
     root.replaceChildren();
     const header = node(root, "header", null, "cloud-head");
-    const back = node(header, "a", "← " + I18n.t("history.title"));
+    const back = node(header, "a", historyLinkText);
     back.href = "?view=history";
     back.dataset.viewLink = "";
     node(header, "h1", data.name || app, "page-heading");
-    const publicLink = node(header, "a", t("downloadPage"));
+    const publicLink = node(header, "a", label("downloadPage"));
     publicLink.href = "/a/" + app;
     const nav = node(root, "nav", null, "cloud-tabs");
+    nav.dataset.i18nAriaLabel = "cloud.manage";
     nav.setAttribute("aria-label", t("manage"));
     for (const tab of tabs) {
-      const b = button(nav, t(tab), () => panelLink(tab), "cloud-tab");
+      const b = button(nav, label(tab), () => panelLink(tab), "cloud-tab");
       if (tab === page) b.setAttribute("aria-current", "page");
     }
     status = node(root, "output", null, "cloud-status");
@@ -604,12 +626,6 @@ window.WtaCloud = (() => {
     status.setAttribute("aria-live", "polite");
     body = node(root, "div", null, "cloud-body");
     ({ overview, releases, notices, devices, licenses, operations })[page]();
-    const selected = nav.querySelector("[aria-current]");
-    const item = selected.getBoundingClientRect();
-    const bounds = nav.getBoundingClientRect();
-    if (item.left < bounds.left || item.right > bounds.right) {
-      nav.scrollBy({ left: item.left - bounds.left - (bounds.width - item.width) / 2 });
-    }
   }
   async function load() {
     const current = ++epoch;
@@ -625,13 +641,13 @@ window.WtaCloud = (() => {
     } catch (err) {
       if (current !== epoch) return;
       root.replaceChildren();
-      const box = card(root, err.status === 403 ? t("recover") : t("manage"));
-      const back = node(box, "a", "← " + I18n.t("history.title"));
+      const box = card(root, err.status === 403 ? label("recover") : label("manage"));
+      const back = node(box, "a", historyLinkText);
       back.href = "?view=history";
       back.dataset.viewLink = "";
       if (err.status === 403) {
-        const recovery = field(box, t("recovery"));
-        button(box, t("recover"), async () => {
+        const recovery = field(box, label("recovery"));
+        button(box, label("recover"), async () => {
           const result = await api("/recover", "POST", {
             code: recovery.value.trim(),
           });
@@ -650,7 +666,7 @@ window.WtaCloud = (() => {
     const params = new URLSearchParams(location.search);
     app = params.get("app") || "";
     if (!/^[A-Za-z0-9_-]{4,64}$/.test(app)) {
-      root.textContent = t("invalid");
+      node(root, "p", label("invalid"));
       return;
     }
     credential = context.token(app);

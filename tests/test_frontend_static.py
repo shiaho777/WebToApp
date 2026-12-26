@@ -1,5 +1,6 @@
 import json
 import re
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -639,7 +640,7 @@ class BrandAndComponentSystemTests(unittest.TestCase):
         self.assertTrue((ROOT / "js/ios.js").is_file())
         self.assertIn("js/ui.js?v=20261226-ios2", html)
         self.assertIn("css/create.css?v=20261226-ios3", html)
-        self.assertIn("css/ios.css?v=20261226-workspace", html)
+        self.assertIn("css/ios.css?v=20261226-layout", html)
         for path in ("js/ios.js", "js/market.js", "js/pages.js"):
             self.assertIn(path + "?v=20261226-mochi", html)
         for path in ("css/theme.css", "js/theme.js"):
@@ -1137,11 +1138,22 @@ class NavAndMarketLayoutTests(unittest.TestCase):
         self.assertNotIn("1.45fr", self.workspace + self.style)
         self.assertNotIn("1100px", self.style + self.workspace)
 
-    def test_market_heading_wraps_and_filters_scroll_from_the_start(self):
+    def test_market_heading_and_filters_wrap_from_the_start(self):
         ios = _read("css/ios.css")
         self.assertRegex(ios, r"#market-section \.section-head\s*\{[^}]*flex-flow: row wrap")
         self.assertRegex(ios, r"#market-section \.market-tabs[^{}]*\{[^}]*justify-content: flex-start")
+        self.assertRegex(ios, r"#market-section \.market-tabs\s*\{[^}]*flex-wrap: wrap")
         self.assertRegex(_read("css/library.css"), r"\.market-tabs\s*\{[^}]*overflow-x: auto")
+
+    def test_market_and_profile_cards_align_optional_rows(self):
+        css = _read("css/ios.css")
+        cards = css.split("@supports (grid-template-rows: subgrid)", 1)[1].split("\n}", 1)[0]
+        self.assertIn("#market-list[data-layout=grid]", cards)
+        self.assertIn("#profile-apps", cards)
+        self.assertIn("container-type: normal", cards)
+        self.assertIn("grid-template-rows: subgrid", cards)
+        for row, name in enumerate(("tags", "foot", "open"), 3):
+            self.assertRegex(cards, rf"\.market-card-{name}\s*\{{[^}}]*grid-row: {row}")
 
     def test_clear_filters_is_a_real_control_in_the_tool_row(self):
         tools = self.html[self.html.index('class="section-tools"'):]
@@ -1228,6 +1240,23 @@ class DownloadPageCentringTests(unittest.TestCase):
 
     def test_columns_mirror_each_other_around_the_midline(self):
         self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);", self.css)
+
+    def test_extra_devices_expand_outside_the_two_column_header(self):
+        from server.engine.distiller import Distiller
+
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Distiller().render_download_page(Path(tmp), {
+                "id": "abcd1234", "name": "Sample", "url": "https://example.org",
+            })
+        main = page.split('<main class="download-page">', 1)[1].split("</main>", 1)[0]
+        panel = main.split('<section class="hero-panel">', 1)[1].split("</section>", 1)[0]
+        self.assertIn('id="recommended-device"', panel)
+        self.assertIn('id="device-list"', panel)
+        self.assertNotIn('id="other-devices"', panel)
+        self.assertEqual(main.count('id="other-devices"'), 1)
+        self.assertLess(main.index('class="app-actions"'), main.index('id="other-devices"'))
+        self.assertIn('other.appendChild(document.getElementById("device-list"))', page)
+        self.assertIn(f'css/download.css?v={Distiller.DOWNLOAD_PAGE_VERSION}', page)
 
     def test_ios_guide_title_keeps_one_line(self):
         rule = self.css[self.css.index(".plat .ios-fold > summary {"):]
@@ -1477,8 +1506,8 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261213-build1", self.html)
-        self.assertIn("js/cloud.js?v=20261226-cloud-menu2", self.html)
-        self.assertIn("js/app.v5.js?v=20261226-workspace", self.html)
+        self.assertIn("js/cloud.js?v=20261226-layout", self.html)
+        self.assertIn("js/app.v5.js?v=20261226-layout", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 
