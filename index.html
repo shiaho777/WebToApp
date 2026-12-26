@@ -9,14 +9,12 @@
   <meta property="og:title" content="WebToApp — Turn websites into apps">
   <meta property="og:description" content="Enter a link. Seconds later it can be installed, shared and used like an app.">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#efe4d4">
-  <script src="/js/theme.js?v=20261130-motion1"></script>
-  <link rel="icon" href="/assets/site-logo-96.jpg?v=20261104-brand2">
-  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=20261104-brand2">
+  <meta name="theme-color" content="#f2f2f7">
+  <script src="/js/theme.js?v=20261226-ios2"></script>
+  <link rel="icon" href="/assets/site-logo-96.png?v=20261226-android">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=20261226-android">
   <link rel="manifest" href="/manifest.webmanifest">
   <script>
-  // Start the dynamic API calls while the page/CSS/JS are still downloading.
-  // app.v5.js consumes these promises instead of issuing a second round-trip.
   (function () {
     try {
       var key = 'webtoapp-device-fingerprint-v1';
@@ -29,8 +27,6 @@
       }
       document.cookie = 'webtoapp_device_fingerprint=' + encodeURIComponent(fp) + '; Max-Age=31536000; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
       function optional(promise) {
-        // Keep the original promise (consumers fall back on rejection) but
-        // mark it handled in case the app script never gets to consume it.
         promise.catch(function () {});
         return promise;
       }
@@ -43,34 +39,36 @@
         board: view === 'board' && optional(fetch('/api/board/topics?limit=20&offset=0')),
         market: (view === 'create' || view === 'market') && !['tag', 'search', 'language', 'sort'].some(function (key) { return query.has(key); }) && optional(fetch('/api/market?sort=newest&limit=24&offset=0'))
       };
-    } catch (_err) { /* prefetch is optional */ }
+    } catch (_err) { }
   })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet"></noscript>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="/css/style.css?v=20261213-build1">
   <link rel="stylesheet" href="/css/library.css?v=20261213-library1">
   <link rel="stylesheet" href="/css/workspace.css?v=20261213-community1">
   <link rel="stylesheet" href="/css/board.css?v=20261213-perf1">
-  <link rel="stylesheet" href="/css/theme.css?v=20261206-select1">
-  <link rel="stylesheet" href="/css/create.css?v=20261213-upload1">
+  <link rel="stylesheet" href="/css/theme.css?v=20261226-ios2">
+  <link rel="stylesheet" href="/css/create.css?v=20261226-ios3">
   <link rel="stylesheet" href="/css/motion.css?v=20261201-workspace">
+  <link rel="stylesheet" href="/css/cloud.css?v=20261206-scale1">
+  <link rel="stylesheet" href="/css/ios.css?v=20261226-ios2">
   <script src="/js/i18n.js?v=20261224-quick1"></script>
   <script src="/js/i18n.en.js?v=20261224-quick1"></script>
 </head>
 <body>
   <header id="nav">
-    <a class="logo" data-view-link href="/WebToApp/">
-      <img src="/assets/site-logo-96.jpg?v=20261104-brand2" alt="WebToApp" width="28" height="28">
+    <a class="logo" aria-label="WebToApp" data-view-link href="/WebToApp/">
+      <img src="/assets/site-logo-96.png?v=20261226-android" alt="WebToApp" width="28" height="28">
       <span>WebToApp</span>
     </a>
     <nav class="workspace-nav" aria-label="WebToApp">
-      <a data-view-link data-page="create" href="/WebToApp/" data-i18n="nav.create">Create</a>
-      <a data-view-link data-page="history" href="?view=history" data-i18n="history.title">My apps</a>
-      <a id="board-btn" data-view-link data-page="board" href="?view=board" data-i18n="nav.feedback">Feedback</a>
+      <a data-view-link data-page="create" href="/WebToApp/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="nav.create">Create</span></a>
+      <a data-view-link data-page="history" href="?view=history"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span data-i18n="history.title">My apps</span></a>
+      <a id="board-btn" data-view-link data-page="board" href="?view=board"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2ZM8 9h8m-8 4h5"/></svg><span data-i18n="nav.feedback">Feedback</span></a>
     </nav>
     <div class="nav-actions">
       <a id="profile-btn" class="profile-btn" href="?view=profile" data-view-link data-page="profile" data-i18n-aria-label="profile.open" data-i18n-title="profile.open" aria-label="My page" title="My page">
@@ -155,63 +153,64 @@
   </header>
 
   <main>
-    <!-- ===== HERO ===== -->
+
     <div data-screen="create">
     <section id="hero">
-      <div class="hero-center">
-        <p class="hero-kicker" data-i18n="hero.kicker">WEBTOAPP / WEBSITE TO APP</p>
-        <h1><span data-i18n="hero.titleLine1">Turn websites</span><br><span data-i18n="hero.titleLine2">into apps.</span></h1>
-        <div class="hero-card">
-          <div class="badge" data-i18n="hero.badge">Open source · Free · No sign-up</div>
-          <p class="hero-intro" data-i18n="hero.subtitle">Enter a link. Seconds later it can be installed, shared and used like an app. From iPhone to desktop, it is the same generated result.</p>
-          <div class="hero-form">
-            <div class="source-mode" role="group" data-i18n-aria-label="nav.create" aria-label="Create">
-              <button aria-pressed="true" id="mode-url-btn" class="mode-btn active" type="button">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
-                <span data-i18n="mode.url">Website URL</span>
-              </button>
-              <button aria-pressed="false" id="mode-html-btn" class="mode-btn" type="button">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>
-                <span data-i18n="mode.html">HTML file</span>
-              </button>
-            </div>
+      <div class="creator-surface">
+        <div class="hero-center">
+          <div class="hero-kicker"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6Z"/></svg><span class="badge" data-i18n="hero.badge">Open source · Free · No sign-up</span></div>
+          <h1><span data-i18n="hero.titleLine1">Turn websites</span> <span data-i18n="hero.titleLine2">into apps.</span></h1>
+          <div class="hero-card">
+            <p class="hero-intro" data-i18n="hero.subtitle">Enter a link. Seconds later it can be installed, shared and used like an app. From iPhone to desktop, it is the same generated result.</p>
+            <div class="hero-form">
+              <div class="source-mode" role="group" data-i18n-aria-label="nav.create" aria-label="Create">
+                <button aria-pressed="true" id="mode-url-btn" class="mode-btn active" type="button">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+                  <span data-i18n="mode.url">Website URL</span>
+                </button>
+                <button aria-pressed="false" id="mode-html-btn" class="mode-btn" type="button">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>
+                  <span data-i18n="mode.html">HTML file</span>
+                </button>
+              </div>
 
-            <div class="url-input-wrap" id="url-input-wrap">
-              <input id="url-input" data-i18n-aria-label="mode.url" aria-label="Website URL" type="url" data-i18n-placeholder="hero.urlPlaceholder" placeholder="Enter a website link" autocomplete="off" spellcheck="false">
-              <button id="distill-btn" type="button">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
-                <span data-i18n="hero.startBtn">Get started</span>
-              </button>
-            </div>
+              <div class="url-input-wrap" id="url-input-wrap">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0ZM2 12h20M12 2c-5 5-5 15 0 20 5-5 5-15 0-20Z"/></svg>
+                <input id="url-input" data-i18n-aria-label="mode.url" aria-label="Website URL" type="url" data-i18n-placeholder="hero.urlPlaceholder" placeholder="Enter a website link" autocomplete="off" spellcheck="false">
+                <button id="distill-btn" type="button">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+                  <span data-i18n="hero.startBtn">Get started</span>
+                </button>
+              </div>
 
-            <div class="html-input-wrap hidden" id="html-input-wrap">
-              <input id="html-file-input" class="sr-only" type="file" accept=".html,.htm,.zip">
-              <label for="html-file-input" class="html-dropzone" id="html-dropzone">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-                <span class="html-dropzone-label" id="html-file-label" data-i18n="mode.htmlPick">Choose .html or .zip file</span>
-                <small class="html-dropzone-hint" id="html-file-hint" data-i18n="mode.htmlHint">A single HTML file, or a zip containing index.html</small>
-                <progress id="html-upload-progress" class="hidden" max="100" value="0" aria-labelledby="html-file-label html-file-hint"></progress>
-              </label>
-              <p id="html-file-error" class="html-file-error hidden" role="alert">
-                <strong id="html-file-error-reason"></strong>
-                <span data-i18n="htmlUpload.hint">Upload a single .html file, or a .zip whose root contains index.html.</span>
-                <button type="button" class="btn-secondary hidden" id="html-upload-retry" data-i18n="build.retry">Try again</button>
-              </p>
+              <div class="html-input-wrap hidden" id="html-input-wrap">
+                <input id="html-file-input" class="sr-only" type="file" accept=".html,.htm,.zip">
+                <label for="html-file-input" class="html-dropzone" id="html-dropzone">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+                  <span class="html-dropzone-label" id="html-file-label" data-i18n="mode.htmlPick">Choose .html or .zip file</span>
+                  <small class="html-dropzone-hint" id="html-file-hint" data-i18n="mode.htmlHint">A single HTML file, or a zip containing index.html</small>
+                  <progress id="html-upload-progress" class="hidden" max="100" value="0" aria-labelledby="html-file-label html-file-hint"></progress>
+                </label>
+                <p id="html-file-error" class="html-file-error hidden" role="alert">
+                  <strong id="html-file-error-reason"></strong>
+                  <span data-i18n="htmlUpload.hint">Upload a single .html file, or a .zip whose root contains index.html.</span>
+                  <button type="button" class="btn-secondary hidden" id="html-upload-retry" data-i18n="build.retry">Try again</button>
+                </p>
+              </div>
             </div>
-          </div>
-          <div class="hero-stats">
-            <div class="stat"><strong id="stat-generated-apps" data-count="0">0</strong><span data-i18n="stats.generated">apps generated</span></div>
-            <div class="stat"><strong id="stat-downloads" data-count="0">0</strong><span data-i18n="stats.downloads">downloads</span></div>
-            <div class="stat"><strong id="stat-views" data-count="0">0</strong><span data-i18n="stats.views">page views</span></div>
+            <div class="hero-stats">
+              <div class="stat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7.5 12 13l10-5.5L12 2ZM2 12l10 5.5L22 12M2 16.5 12 22l10-5.5"/></svg><strong id="stat-generated-apps" data-count="0">0</strong><span data-i18n="stats.generated">apps generated</span></div>
+              <div class="stat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><strong id="stat-downloads" data-count="0">0</strong><span data-i18n="stats.downloads">downloads</span></div>
+              <div class="stat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12Q12-3 23 12 12 27 1 12Zm14 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><strong id="stat-views" data-count="0">0</strong><span data-i18n="stats.views">page views</span></div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ===== WORKSPACE ===== -->
     <section id="workspace" class="hidden">
       <div class="workspace-grid">
-        <!-- Analysis -->
+
         <div class="panel" id="analysis-panel">
           <div class="panel-head">
             <h2 data-i18n="analysis.title">Site analysis</h2>
@@ -253,7 +252,6 @@
           </div>
         </div>
 
-        <!-- Config -->
         <div class="panel" id="config-panel">
           <div class="panel-head"><h2 data-i18n="config.title">App configuration</h2></div>
           <div class="panel-body">
@@ -396,7 +394,7 @@
                                       <p data-i18n="config.immersiveDesc">Hide the Android status and navigation bars so content fills the screen. iPhone apps already launch fullscreen by default.</p>
                                     </div>
                                     <label class="switch">
-                                      <input id="feature-immersive-fullscreen" type="checkbox" checked data-i18n-aria-label="config.immersiveTitle" aria-label="Immersive fullscreen">
+                                      <input id="feature-immersive-fullscreen" type="checkbox" role="switch" checked data-i18n-aria-label="config.immersiveTitle" aria-label="Immersive fullscreen">
                                       <span class="switch-ui"></span>
                                     </label>
                                   </section>
@@ -410,7 +408,7 @@
                                       <p data-i18n="config.desktopDesc">Visit the site with a desktop browser identity. Good for dashboards, consoles and some video pages.</p>
                                     </div>
                                     <label class="switch">
-                                      <input id="feature-desktop-mode" type="checkbox" data-i18n-aria-label="config.desktopTitle" aria-label="Desktop mode">
+                                      <input id="feature-desktop-mode" type="checkbox" role="switch" data-i18n-aria-label="config.desktopTitle" aria-label="Desktop mode">
                                       <span class="switch-ui"></span>
                                     </label>
                                   </section>
@@ -475,7 +473,7 @@
                                     <p data-i18n="window.maxDesc">Open maximized instead of a sized window. Takes priority over the size above.</p>
                                   </div>
                                   <label class="switch">
-                                    <input id="windows-window-maximized" type="checkbox" data-i18n-aria-label="window.maxTitle" aria-label="Launch maximized">
+                                    <input id="windows-window-maximized" type="checkbox" role="switch" data-i18n-aria-label="window.maxTitle" aria-label="Launch maximized">
                                     <span class="switch-ui"></span>
                                   </label>
                                 </section>
@@ -501,7 +499,7 @@
                                     <p data-i18n="window.maxDesc">Open maximized instead of a sized window. Takes priority over the size above.</p>
                                   </div>
                                   <label class="switch">
-                                    <input id="linux-window-maximized" type="checkbox" data-i18n-aria-label="window.maxTitle" aria-label="Launch maximized">
+                                    <input id="linux-window-maximized" type="checkbox" role="switch" data-i18n-aria-label="window.maxTitle" aria-label="Launch maximized">
                                     <span class="switch-ui"></span>
                                   </label>
                                 </section>
@@ -593,7 +591,6 @@
       </div>
     </section>
 
-    <!-- ===== PUBLIC MARKET ===== -->
     <section id="market-section" aria-labelledby="market-title" tabindex="-1">
       <div class="panel section-panel">
         <div class="section-head">
@@ -737,7 +734,6 @@
       </div>
     </section>
 
-  <!-- ===== USER PROFILE ===== -->
   <section id="profile-page" class="community-page" data-screen="profile" hidden>
     <div class="profile-card">
       <h1 class="page-heading" data-i18n="profile.title">Profile</h1>
@@ -795,7 +791,6 @@
     </div>
   </section>
 
-  <!-- ===== FEEDBACK BOARD (#248) ===== -->
   <section id="board-page" class="community-page" data-screen="board" hidden aria-labelledby="board-title">
     <div class="board-card">
       <div class="board-composer">
@@ -854,7 +849,7 @@
   <script>window.I18n && window.I18n.setLanguage(window.I18n.current);</script>
 
   <script src="/js/motion.js?v=20261130-motion1"></script>
-  <script src="/js/ui.js?v=20261130-motion1"></script>
+  <script src="/js/ui.js?v=20261226-ios2"></script>
   <script src="/js/announcements.js?v=20261224-notice1"></script>
   <script src="/js/mdmini.js?v=20261013-ads1"></script>
   <script src="/js/pow.js?v=20261206-net1"></script>
@@ -862,8 +857,8 @@
   <script src="/js/profile.js?v=20261224-transfer1"></script>
   <script src="/js/market.js?v=20261224-transfer1"></script>
   <script src="/js/board.js?v=20261213-perf1"></script>
-  <link rel="stylesheet" href="/css/cloud.css?v=20261206-scale1">
-  <script src="/js/cloud.js?v=20261201-console"></script>
+  <script src="/js/cloud.js?v=20261226-ios2"></script>
+  <script src="/js/ios.js?v=20261226-ios2"></script>
   <script src="/js/app.v5.js?v=20261224-submit1"></script>
   <script>
   if ('serviceWorker' in navigator) {

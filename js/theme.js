@@ -45,7 +45,7 @@
       return;
     }
     root.dataset.theme = theme;
-    if (themeColor) themeColor.content = dark ? '#14181e' : lightColor;
+    if (themeColor) themeColor.content = dark ? '#000000' : lightColor;
     syncPicker();
   }
 

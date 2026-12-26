@@ -120,6 +120,7 @@ window.WtaCloud = (() => {
     history.replaceState(null, "", url);
     page = tab;
     render();
+    root.querySelector(".cloud-tab[aria-current]")?.focus({ preventScroll: true });
   }
   function table(parent, columns, rows) {
     const scroller = node(parent, "div", null, "cloud-scroll");
@@ -322,7 +323,7 @@ window.WtaCloud = (() => {
       "",
       ["always", "first", "expiry", "old"].map((k) => [k, t(k)]),
     );
-    const times = node(form, "div", null, "cloud-grid");
+    const times = node(form, "div", null, "cloud-grid cloud-schedule");
     const starts = field(times, t("starts"), "datetime-local");
     const ends = field(times, t("ends"), "datetime-local");
     const audience = aud(editor);
@@ -592,6 +593,12 @@ window.WtaCloud = (() => {
     status.setAttribute("aria-live", "polite");
     body = node(root, "div", null, "cloud-body");
     ({ overview, releases, notices, devices, licenses, operations })[page]();
+    const selected = nav.querySelector("[aria-current]");
+    const item = selected.getBoundingClientRect();
+    const bounds = nav.getBoundingClientRect();
+    if (item.left < bounds.left || item.right > bounds.right) {
+      nav.scrollBy({ left: item.left - bounds.left - (bounds.width - item.width) / 2 });
+    }
   }
   async function load() {
     const current = ++epoch;

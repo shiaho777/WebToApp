@@ -1,11 +1,3 @@
-"""Static regression guards for the frontend feedback helpers (issue #157).
-
-Native alert()/confirm() block the page, can't be styled or translated
-consistently, and are suppressed in some embedded browsers. All feedback
-goes through js/ui.js (window.WtaUI); app code may only fall back to the
-native dialogs when that helper is missing.
-"""
-
 import json
 import re
 import unittest
@@ -39,8 +31,6 @@ def _read(rel: str) -> str:
 
 
 def _strings_src() -> str:
-    """Aggregate the per-language translation files (issue #228 split the old
-    single i18n.strings.js into js/i18n.<lang>.js loaded on demand)."""
     return "\n".join(_read(f"js/i18n.{lang}.js") for lang in LANGS)
 
 
@@ -56,8 +46,6 @@ class FrontendFeedbackTests(unittest.TestCase):
         self.assertIn("aria-live", src)
 
     def test_no_unguarded_native_dialogs(self):
-        # Native dialogs are allowed only on a line that also checks for
-        # the WtaUI helper (the fallback path), or inside ui.js itself.
         pattern = re.compile(r"(?<![\w.])(?:window\.)?(alert|confirm)\(")
         for rel in ("js/app.v5.js", "js/community.js", "js/market.js", "js/board.js", "js/profile.js"):
             lines = _read(rel).splitlines()
@@ -88,7 +76,6 @@ class FrontendFeedbackTests(unittest.TestCase):
 
 
 class AnnouncementTests(unittest.TestCase):
-    """Guards for the 2026-11-05 site update notice."""
 
     TITLES = {
         "en": "A calmer homepage, cleaner market and no ads",
@@ -359,8 +346,6 @@ class AnnouncementTests(unittest.TestCase):
             "无账号、无验证码",
         ):
             self.assertIn(marker, block)
-        # The 72-hour zero-signal reclaim line was removed after the policy
-        # reverted to the 30-day window; it must not creep back into the notice.
         self.assertNotIn("72 hours", block)
         self.assertNotIn("72 小时", block)
         for lang in ("en", "zh", "ja", "ko", "ar", "ru", "es", "pt", "fr", "de"):
@@ -370,7 +355,6 @@ class AnnouncementTests(unittest.TestCase):
 
 
 class FrontendResilienceTests(unittest.TestCase):
-    """Regression guards for issue #159."""
 
     def test_market_error_state_is_distinct_from_empty(self):
         html = _read("index.html")
@@ -408,7 +392,6 @@ class FrontendResilienceTests(unittest.TestCase):
 
 
 class FrontendPerformanceTests(unittest.TestCase):
-    """Regression guards for issue #161."""
 
     def _font_urls(self):
         pattern = re.compile(r'https://fonts\.googleapis\.com/css2\?[^"]+')
@@ -425,20 +408,30 @@ class FrontendPerformanceTests(unittest.TestCase):
                 self.assertNotIn("Spectral:wght@400", url, rel)
 
     def test_nav_logo_uses_small_asset_with_dimensions(self):
-        self.assertTrue((ROOT / "assets/site-logo-96.jpg").is_file())
+        self.assertTrue((ROOT / "assets/site-logo-96.png").is_file())
         for rel in ("index.html", "server/engine/distiller.py"):
             src = _read(rel)
             self.assertRegex(
                 src,
-                r'<img src="/?assets/site-logo-96\.jpg\?v=[\w-]+" alt="WebToApp" width="28" height="28">',
+                r'<img src="/?assets/site-logo-96\.png\?v=[\w-]+" alt="WebToApp" width="28" height="28">',
                 rel,
             )
             self.assertNotIn('src="assets/site-logo.jpg"', src, rel)
             self.assertNotIn('src="/assets/site-logo.jpg"', src, rel)
 
-    def test_header_logo_recolors_in_dark_appearance(self):
+    def test_android_brand_assets_keep_their_original_colors(self):
         css = _read("css/theme.css")
-        self.assertRegex(css, r':root\[data-theme="dark"\] :is\(\.logo, \.brand\) > img\s*\{\s*filter:')
+        for rule in re.finditer(r"[^{}]*\.(?:logo|brand)[^{}]*> img\s*\{([^}]*)\}", css):
+            self.assertNotRegex(rule.group(1), r"(?:filter|mix-blend-mode):")
+        for source in ("index.html", "server/engine/distiller.py"):
+            self.assertEqual(_read(source).count("/assets/site-logo-96.png?v=20261226-android"), 2)
+
+    def test_ios_browser_and_install_colors(self):
+        manifest = json.loads(_read("manifest.webmanifest"))
+        self.assertEqual(manifest["background_color"], "#f2f2f7")
+        self.assertEqual(manifest["theme_color"], "#f2f2f7")
+        self.assertIn('name="theme-color" content="#f2f2f7"', _read("index.html"))
+        self.assertIn("dark ? '#000000'", _read("js/theme.js"))
 
     def test_dynamic_images_are_lazy(self):
         src = _read("js/app.v5.js")
@@ -461,7 +454,6 @@ class FrontendPerformanceTests(unittest.TestCase):
 
 
 class FrontendDesignSystemTests(unittest.TestCase):
-    """Guards for the token-based design system, dark mode and hero layout (#163)."""
 
     def setUp(self):
         self.css = _read("css/style.css") + _read("css/library.css") + _read("css/workspace.css")
@@ -474,7 +466,6 @@ class FrontendDesignSystemTests(unittest.TestCase):
             self.assertRegex(theme_css, rf"--{token}:\s*[^;]+;")
 
     def test_no_hard_coded_ink_channels(self):
-        # Ink-tinted colors must go through --ink-rgb so dark mode can flip them.
         root_end = self.css.index("}")
         body = self.css[root_end:]
         self.assertNotRegex(body, r"rgba\(\s*30\s*,\s*25\s*,\s*20\s*,")
@@ -519,11 +510,10 @@ def _contrast(a, b):
 
 
 class BrandAndComponentSystemTests(unittest.TestCase):
-    """Guards for the Anthropic-style component system and brand icon set (#165)."""
 
     ICONS = (
         "assets/site-logo.jpg",
-        "assets/site-logo-96.jpg",
+        "assets/site-logo-96.png",
         "assets/apple-touch-icon.png",
         "assets/icon-192.png",
         "assets/icon-512.png",
@@ -539,10 +529,10 @@ class BrandAndComponentSystemTests(unittest.TestCase):
 
     def test_pages_reference_new_icon_set(self):
         html = _read("index.html")
-        self.assertIn('href="/assets/site-logo-96.jpg', html)
+        self.assertIn('href="/assets/site-logo-96.png', html)
         self.assertIn('rel="apple-touch-icon"', html)
         self.assertIn('rel="manifest"', html)
-        self.assertIn("/assets/site-logo-96.jpg", _read("server/engine/distiller.py"))
+        self.assertIn("/assets/site-logo-96.png", _read("server/engine/distiller.py"))
         for rel in ("index.html", "server/engine/distiller.py", "manifest.webmanifest"):
             self.assertNotIn("logo.svg", _read(rel), rel)
 
@@ -566,30 +556,63 @@ class BrandAndComponentSystemTests(unittest.TestCase):
     def test_manifest_mime_type_is_registered(self):
         self.assertIn("application/manifest+json", _read("server/main.py"))
 
-    def test_palette_matches_reference_tokens(self):
-        # Original WebToApp palette (#169): warm paper, ink, terracotta.
-        self.assertIn("--paper: #f7f3ec;", self.root)
-        self.assertIn("--paper-deep: #efe7db;", self.root)
-        self.assertRegex(self.root, r"--ink-rgb:\s*30,\s*25,\s*20;")
-        self.assertRegex(self.root, r"--accent-rgb:\s*201,\s*121,\s*83;")
+    def test_ios_palettes_and_contrast(self):
+        dark = _read("css/theme.css").split(':root[data-theme="dark"] {', 1)[1].split("}", 1)[0]
+        palettes = (
+            (self.root, "#000000", "#f2f2f7", "#ffffff", "#34c759", "#e9e9ea", "#0088ff"),
+            (dark, "#ffffff", "#000000", "#1c1c1e", "#30d158", "#39393d", "#0091ff"),
+        )
+        for theme, action, background, panel, enabled, disabled, tint in palettes:
+            colors = dict(re.findall(r"--([a-z-]+): (#[0-9a-f]{6});", theme))
+            channels = re.search(r"--accent-rgb: ([0-9, ]+);", theme).group(1)
+            primary = bytes(map(int, channels.split(","))).hex()
+            self.assertEqual("#" + primary, action)
+            self.assertEqual(colors["switch-on"], enabled)
+            self.assertEqual(colors["switch-off"], disabled)
+            self.assertEqual(colors["tint"], tint)
+            self.assertEqual(colors["primary-action"], action)
+            self.assertEqual(colors["paper"], background)
+            self.assertEqual(colors["hero"], panel)
+            self.assertGreaterEqual(_contrast(colors["on-accent"], action), 4.5)
+            for role in ("primary-container", "secondary-container"):
+                self.assertGreaterEqual(_contrast(colors["on-" + role], colors[role]), 4.5)
+            for role in ("paper", "paper-deep", "paper-strong", "paper-sunk", "hero"):
+                for label in ("ink-faint", "success", "danger"):
+                    self.assertGreaterEqual(_contrast(colors[label], colors[role]), 4.5, (label, role))
+                self.assertGreaterEqual(_contrast(primary, colors[role]), 4.5, role)
 
-    def test_tertiary_text_meets_contrast(self):
-        faint = re.search(r"--ink-faint:\s*(#[0-9a-fA-F]{6});", self.root).group(1)
-        for surface in ("#f7f3ec", "#efe7db", "#fbf8f3", "#efe5d6"):
-            self.assertGreaterEqual(_contrast(faint, surface), 4.5, surface)
+    def test_ios_assets_on_app_and_managed_pages(self):
+        html = _read("index.html")
+        self.assertTrue((ROOT / "js/ios.js").is_file())
+        self.assertIn("js/ios.js?v=20261226-ios2", html)
+        self.assertIn("css/create.css?v=20261226-ios3", html)
+        for path in ("css/ios.css", "js/ui.js"):
+            self.assertIn(path + "?v=20261226-ios2", html)
+        for path in ("css/theme.css", "js/theme.js"):
+            for source in (html, _read("server/runtime.html"), _read("server/cloud_runtime.py")):
+                self.assertIn(path + "?v=20261226-ios2", source)
+        self.assertLess(html.index("css/cloud.css"), html.index("css/ios.css"))
+        self.assertLess(html.index("js/ios.js"), html.index("js/app.v5.js"))
+        self.assertEqual(html.count('role="switch"'), html.count('class="switch-ui"'))
 
-    def test_no_heavy_weights_or_glass_effects(self):
-        self.assertNotRegex(self.css, r"font-weight:\s*(650|700|800)\b")
-        self.assertNotRegex(self.css, r"backdrop-filter:\s*blur")
-        self.assertNotIn("backdrop-filter:blur", _read("js/ui.js"))
+    def test_ios_motion_accessibility(self):
+        for path in ("js/ios.js", "css/theme.css", "css/ios.css"):
+            self.assertIn("prefers-reduced-motion: reduce" if path != "css/ios.css" else "prefers-reduced-motion: no-preference", _read(path))
+        self.assertIn("forced-colors: active", _read("css/ios.css"))
+        self.assertIn("lostpointercapture", _read("js/ios.js"))
+        self.assertIn("pointercancel", _read("js/ios.js"))
+        theme = _read("css/theme.css")
+        self.assertIn("@supports ((backdrop-filter: blur(", theme)
+        self.assertIn("prefers-reduced-transparency: reduce", theme)
+        self.assertIn("backdrop-filter: var(--glass-filter)", theme)
+        self.assertNotIn("material-ripple", _read("js/theme.js"))
+        self.assertIn(".source-mode:dir(rtl)", _read("css/create.css"))
 
     def test_text_colors_do_not_use_translucent_ink(self):
-        # Readable text goes through --ink-soft / --ink-faint so contrast is controlled.
         self.assertNotRegex(self.css, r"\n\s+color: rgba\(var\(--ink-rgb\), 0\.[3-5]\d*\);")
 
 
 class FrontendBuildFlowTests(unittest.TestCase):
-    """Guards for the live build progress, form lock and result platforms (#167)."""
 
     BUILD_KEYS = (
         "build.title",
@@ -662,7 +685,6 @@ class FrontendBuildFlowTests(unittest.TestCase):
             self.assertIn(cls, self.css)
 
     def test_build_strings_exist_in_every_language(self):
-        # Each per-language file must carry every build key exactly once.
         for lang in LANGS:
             block = _read(f"js/i18n.{lang}.js")
             self.assertIn(f"R('{lang}',", block, lang)
@@ -671,7 +693,6 @@ class FrontendBuildFlowTests(unittest.TestCase):
 
 
 class AppUpdateOutcomeTests(unittest.TestCase):
-    """Guards for issue #307: an update must say what actually happened."""
 
     OUTCOME_KEYS = (
         "update.outcome.applied",
@@ -686,8 +707,6 @@ class AppUpdateOutcomeTests(unittest.TestCase):
         self.server = _read("server/main.py")
 
     def test_only_one_file_picker_is_reachable_while_updating(self):
-        # The build request reads #app-update-html; the top dropzone must not
-        # stay on screen inviting a file that is then silently dropped.
         self.assertIn("const formFile = sourceType === 'html' ? (update ? updateHtml.files[0] : htmlFile) : null;", self.js)
         self.assertIn("resetHtmlFile();", self.js)
         self.assertIn('id="app-update-html-field"', self.html)
@@ -697,8 +716,6 @@ class AppUpdateOutcomeTests(unittest.TestCase):
         self.assertIn("renderUpdateOutcome()", self.js)
         for outcome in ("'kept'", "'same'", "'applied'", "'url'"):
             self.assertIn(f"outcome = {outcome}", self.js)
-        # The content hash is what distinguishes "new file is live" from
-        # "you uploaded the file you already had".
         self.assertIn("update.contentHash && nextHash && update.contentHash === nextHash", self.js)
         self.assertIn("contentHash: String(recipe.content_hash || item.content_hash || '')", self.js)
 
@@ -717,8 +734,6 @@ class AppUpdateOutcomeTests(unittest.TestCase):
 
 
 class CreationDoneButtonTests(unittest.TestCase):
-    """Guards for issue #325: a finished build turns the hero button into
-    完成创建, which resets the create page in place."""
 
     def setUp(self):
         self.html = _read("index.html")
@@ -736,7 +751,6 @@ class CreationDoneButtonTests(unittest.TestCase):
             self.js.index("function resetCreationWorkspace()"):
             self.js.index("distillBtn.addEventListener('click'")
         ]
-        # Reloading is what this replaces — the page state must be cleared here.
         self.assertNotIn("location.reload", reset)
         for cleared in (
             "urlInput.value = '';",
@@ -772,8 +786,6 @@ class CreationDoneButtonTests(unittest.TestCase):
 
 
 class HtmlModeCreateButtonTests(unittest.TestCase):
-    """Guards for issue #327: a chosen HTML file must lead to a visible
-    generate button, and a rejected one must say why instead of vanishing."""
 
     ERROR_KEYS = (
         "htmlUpload.err.noIndex",
@@ -791,8 +803,6 @@ class HtmlModeCreateButtonTests(unittest.TestCase):
         self.css = _read("css/style.css")
 
     def test_revealed_workspace_scrolls_unless_it_is_fully_visible(self):
-        # 0.55 let the panel count as "already visible" while the generate
-        # button sat below the fold.
         self.assertIn("const WORKSPACE_REVEAL_VISIBILITY = 0.9;", self.js)
         self.assertNotIn("scheduleGentleScroll(workspace, { block: 'start', threshold: 0.55", self.js)
         self.assertIn("function scheduleWorkspaceReveal(delay = 120) {", self.js)
@@ -800,8 +810,6 @@ class HtmlModeCreateButtonTests(unittest.TestCase):
         self.assertEqual(reveals, 3, "every workspace reveal must use the shared helper")
 
     def test_short_windows_still_show_the_generate_button(self):
-        # #339: aligning the panel top under the sticky nav can leave the
-        # generate button under the fold; the reveal must also bring it in.
         reveal = self.js[self.js.index("function scheduleWorkspaceReveal"):]
         reveal = reveal[:reveal.index("function sanitizeAndroidVersionName")]
         self.assertIn("const buttonNeedsScroll = button.height > 0 && button.bottom > viewportH - 8;", reveal)
@@ -814,7 +822,6 @@ class HtmlModeCreateButtonTests(unittest.TestCase):
         self.assertIn(".html-file-error", self.css)
         failed = self.js[self.js.index("if (uploadFailure) {"):self.js.index("function showHtmlAnalysisResults")]
         self.assertIn("setHtmlFileError(uploadFailure.message, { hint: uploadFailure.hint });", failed)
-        # The file must stay selected, and the toast alone is not enough.
         self.assertNotIn("resetHtmlFile()", failed)
         self.assertNotIn("notify(", failed)
 
@@ -844,8 +851,6 @@ class HtmlModeCreateButtonTests(unittest.TestCase):
 
 
 class HtmlUploadSizeErrorTests(unittest.TestCase):
-    """Guards for issue #333: a body the proxy rejects for size must say so,
-    not fall back to "generation failed" with a file-shape hint."""
 
     def setUp(self):
         self.html = _read("index.html")
@@ -863,8 +868,6 @@ class HtmlUploadSizeErrorTests(unittest.TestCase):
         self.assertIn("t('htmlUpload.tooLarge', { limit: formatBytes(limit) })", failure)
 
     def test_size_errors_hide_the_shape_hint(self):
-        # The "single .html / zip with index.html" hint is wrong for a size
-        # rejection — the file already had the right shape.
         self.assertIn("document.getElementById('html-file-error-reason')", self.js)
         self.assertIn("hint.classList.toggle('hidden', !message || options.hint === false);", self.js)
         self.assertIn("setHtmlFileError(uploadFailure.message, { hint: uploadFailure.hint });", self.js)
@@ -878,7 +881,6 @@ class HtmlUploadSizeErrorTests(unittest.TestCase):
 
 
 class LargeHtmlAppQuotaTests(unittest.TestCase):
-    """Guards for issue #335: one device keeps at most 3 HTML apps over 50 MB."""
 
     def setUp(self):
         self.js = _read("js/app.v5.js")
@@ -889,7 +891,6 @@ class LargeHtmlAppQuotaTests(unittest.TestCase):
         self.assertIn('"limit": limit', self.server)
         self.assertIn('"threshold": threshold', self.server)
         self.assertIn("def _enforce_large_html_quota(identity: str, size_bytes: int, exclude: str = \"\") -> None:", self.server)
-        # The check must run before an existing app's site directory is replaced.
         staging = self.server[self.server.index("staged = await asyncio.to_thread("):]
         self.assertIn("html_site.stage_html_app, data, filename, name, APPS_DIR, _quota_check", staging)
 
@@ -912,7 +913,6 @@ class LargeHtmlAppQuotaTests(unittest.TestCase):
 
 
 class ChunkedHtmlUploadTests(unittest.TestCase):
-    """Guards for issue #341: large HTML files stream in chunks once."""
 
     def setUp(self):
         self.js = _read("js/app.v5.js")
@@ -977,8 +977,6 @@ class ChunkedHtmlUploadTests(unittest.TestCase):
 
 
 class HtmlIconEmptyStateTests(unittest.TestCase):
-    """Guards for issue #329: an HTML bundle without an icon must not look
-    like the upload failed — the icon area says so in its own words."""
 
     KEYS = ("icon.notUploaded", "config.iconNone", "config.iconMissing")
 
@@ -992,8 +990,6 @@ class HtmlIconEmptyStateTests(unittest.TestCase):
         return self.js[start:end]
 
     def test_icon_picker_says_icon_not_file(self):
-        # The old label was the generic "No file chosen" — right below the
-        # HTML dropzone it read as "your upload did not register".
         self.assertIn('id="custom-icon-file-name" class="file-picker-name" data-i18n="icon.notUploaded"', self.html)
         self.assertIn("customIconFileName.textContent = t('icon.notUploaded');", self.js)
 
@@ -1006,8 +1002,6 @@ class HtmlIconEmptyStateTests(unittest.TestCase):
         self.assertNotIn("config.iconAutoFetch", html_flow)
 
     def test_note_clears_outside_the_html_empty_state(self):
-        # URL analysis, history recovery, a picked icon and the done-reset
-        # all end the HTML-empty state.
         self.assertIn("setIconMissingNote(false);", self._function("function showAnalysisResults"))
         reset = self.js[self.js.index("function resetCreationWorkspace"):]
         reset = reset[:reset.index("distillBtn.addEventListener('click'")]
@@ -1024,7 +1018,6 @@ class HtmlIconEmptyStateTests(unittest.TestCase):
 
 
 class HtmlAutoAnalyzeTests(unittest.TestCase):
-    """#345: the restored create page analyses an HTML file as soon as it is picked."""
 
     def setUp(self):
         self.html = _read("index.html")
@@ -1040,8 +1033,7 @@ class HtmlAutoAnalyzeTests(unittest.TestCase):
         self.assertIn("if (switched && htmlFile) startHtmlAnalyze(htmlFile);", self.js)
 
 
-class NavAndMarketCentringTests(unittest.TestCase):
-    """Guards for issue #309: the nav pill and market header sit on the midline."""
+class NavAndMarketLayoutTests(unittest.TestCase):
 
     def setUp(self):
         self.html = _read("index.html")
@@ -1055,49 +1047,29 @@ class NavAndMarketCentringTests(unittest.TestCase):
         self.assertNotIn("querySelector('.market-tab.active')", self.market_js)
 
     def test_nav_is_three_columns_on_the_content_edges(self):
-        # Equal side tracks are what put the pill on the page midline; a
-        # space-between flex row let the wider action group push it aside.
-        self.assertRegex(self.style, r"#nav\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto minmax\(0, 1fr\)")
+        self.assertIn("grid-template-columns: auto minmax(0, 1fr) auto;", _read("css/ios.css"))
         self.assertNotRegex(self.style, r"#nav\s*\{[^}]*justify-content:\s*space-between")
-        # The nav shares the content column's edges, not just its centre.
         self.assertIn("--nav-edge: max(var(--nav-gutter), calc((100% - 1232px) / 2 + var(--nav-gutter)))", self.style)
         self.assertIn("#nav > .logo {\n  justify-self: start;", self.style)
         self.assertIn("#nav > .nav-actions {\n  justify-self: end;", self.style)
 
     def test_pill_drops_to_its_own_row_before_the_actions_can_reach_it(self):
-        # At 1101px the action group is wider than the side track, so the pill
-        # has to move to its own row before that width.
         self.assertRegex(self.workspace, r"@media \(max-width: 1180px\)\s*\{\s*#nav \{")
         self.assertRegex(self.style, r"@media \(max-width: 1180px\)\s*\{\s*\.workspace-grid \{")
-        # #347: the two workspace panels are equal width at every breakpoint.
         self.assertNotIn("1.45fr", self.workspace + self.style)
         self.assertNotIn("1100px", self.style + self.workspace)
 
-    def test_market_header_is_centred(self):
-        head = self.workspace[self.workspace.index("#market-section .section-head {"):]
-        head = head[:head.index("}")]
-        self.assertIn("flex-direction: column", head)
-        self.assertIn("align-items: center", head)
-        self.assertNotIn("space-between", head)
-        for rule in (
-            "#market-section .section-head-main {",
-            "#market-section .section-tools {",
-            "#market-section .market-tabs {",
-        ):
-            block = self.workspace[self.workspace.index(rule):]
-            block = block[:block.index("}")]
-            self.assertIn("center", block, rule)
-        self.assertIn("justify-content: center;", self.workspace[self.workspace.index(".market-heading {"):][:200])
-        # A centred flex row cannot be scrolled back to its first tab, so
-        # phones keep it start-aligned.
-        self.assertRegex(self.workspace, r"@media \(max-width: 720px\)\s*\{[^}]*#market-section \.market-tabs \{\s*justify-content: flex-start")
+    def test_market_heading_wraps_and_filters_scroll_from_the_start(self):
+        ios = _read("css/ios.css")
+        self.assertRegex(ios, r"#market-section \.section-head\s*\{[^}]*flex-flow: row wrap")
+        self.assertRegex(ios, r"#market-section \.market-tabs[^{}]*\{[^}]*justify-content: flex-start")
+        self.assertRegex(_read("css/library.css"), r"\.market-tabs\s*\{[^}]*overflow-x: auto")
 
     def test_clear_filters_is_a_real_control_in_the_tool_row(self):
         tools = self.html[self.html.index('class="section-tools"'):]
         tools = tools[:tools.index("</div>")]
         self.assertIn('id="market-reset"', tools)
         self.assertIn('type="button"', tools)
-        # It used to be an anchor in the empty state with no handler at all.
         empty = self.html[self.html.index('id="market-empty"'):]
         empty = empty[:empty.index("</div>")]
         self.assertNotIn("market-reset", empty)
@@ -1111,7 +1083,6 @@ class NavAndMarketCentringTests(unittest.TestCase):
 
 
 class OpenButtonLabelCentringTests(unittest.TestCase):
-    """Guards for issue #311: the card's open button centres its label."""
 
     def setUp(self):
         self.html = _read("index.html")
@@ -1119,8 +1090,6 @@ class OpenButtonLabelCentringTests(unittest.TestCase):
         self.workspace = _read("css/workspace.css")
 
     def test_workspace_override_keeps_the_label_on_the_midline(self):
-        # library.css centres the label with inline-flex, and workspace.css
-        # loads later, so the display value here decides whether that survives.
         self.assertLess(
             self.html.index("css/library.css"),
             self.html.index("css/workspace.css"),
@@ -1130,8 +1099,6 @@ class OpenButtonLabelCentringTests(unittest.TestCase):
         self.assertIn("display: flex", rule)
         self.assertIn("align-items: center", rule)
         self.assertIn("justify-content: center", rule)
-        # display: block left align-items with nothing to act on, so the line
-        # box sat on the top edge of the button.
         self.assertNotIn("display: block", rule)
 
     def test_library_base_rule_still_centres_the_label(self):
@@ -1143,16 +1110,12 @@ class OpenButtonLabelCentringTests(unittest.TestCase):
 
 
 class ToolSelectChevronTests(unittest.TestCase):
-    """Guards for issue #315: the tool selects draw their own inset chevron."""
 
     def setUp(self):
         self.library = _read("css/library.css")
         self.theme = _read("css/theme.css")
 
     def test_tool_select_draws_its_own_chevron(self):
-        # The native arrow is drawn at a fixed offset from the border, which
-        # read as stuck to the edge; appearance:none plus a background chevron
-        # is what lets the inset match the text's left padding.
         rule = self.library[self.library.index(".tool-select {"):]
         rule = rule[:rule.index("}")]
         self.assertIn("appearance: none", rule)
@@ -1161,8 +1124,6 @@ class ToolSelectChevronTests(unittest.TestCase):
         self.assertIn("background-position: right var(--space-3) center", rule)
 
     def test_chevron_is_defined_for_both_themes(self):
-        # Defined on :root so .tool-select resolves it in light mode; the dark
-        # block redefines it, and a select reading the variable gets both.
         self.assertIn("--select-chevron:", self.theme)
         light = self.theme[:self.theme.index(':root[data-theme="dark"]')]
         dark = self.theme[self.theme.index(':root[data-theme="dark"]'):]
@@ -1176,15 +1137,12 @@ class ToolSelectChevronTests(unittest.TestCase):
 
 
 class DownloadPageCentringTests(unittest.TestCase):
-    """The sub-link download page has to read as one centred composition."""
 
     def setUp(self):
         self.css = _read("css/download.css")
         self.js = _read("js/community.js")
 
     def test_desktop_does_not_push_the_hero_off_centre(self):
-        # The >=860px block used to flip the hero to text-align:start, so the
-        # app identity sat flush left beside a centred install panel.
         for override in ("text-align: start", "justify-content: flex-start", "margin-inline: 0"):
             self.assertNotRegex(
                 self.css, rf"\.app-hero[^{{]*\{{[^}}]*{re.escape(override)}",
@@ -1194,16 +1152,12 @@ class DownloadPageCentringTests(unittest.TestCase):
         self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);", self.css)
 
     def test_ios_guide_title_keeps_one_line(self):
-        # The badge and chevron left the title a 47px column, so
-        # "iPhone 安装说明" broke across three lines on a two-up card.
         rule = self.css[self.css.index(".plat .ios-fold > summary {"):]
         rule = rule[:rule.index("}")]
         self.assertIn("flex-wrap: wrap", rule)
         self.assertIn(".plat .ios-fold > summary > span:first-child", self.css)
 
     def test_creator_number_is_printed_once(self):
-        # "匿名用户 #3672" plus a trailing #3672 showed the number twice, and
-        # the avatar fallback drew the whole "#3672" inside a 46px circle.
         self.assertNotIn("t('anonymous')", self.js)
         self.assertNotIn("'#' + profile.user_num", self.js)
         self.assertIn("var named = !!c.name;", self.js)
@@ -1211,7 +1165,6 @@ class DownloadPageCentringTests(unittest.TestCase):
 
 
 class HomeHistoryMarketRedesignTests(unittest.TestCase):
-    """Regression guards for the homepage/history/market redesign (#171)."""
 
     REDESIGN_KEYS = (
         "hero.pointFree",
@@ -1254,10 +1207,9 @@ class HomeHistoryMarketRedesignTests(unittest.TestCase):
         self.assertIn(".hero-card", _read("css/create.css"))
 
     def test_hero_is_the_badge_card_design(self):
-        # #345: the November hero — kicker, serif headline and the card with
-        # the badge, intro, source toggle, URL row and stats.
         for marker in ('class="badge"', 'class="hero-card"', 'class="hero-kicker"', 'class="hero-stats"'):
             self.assertIn(marker, self.html)
+        self.assertNotIn('class="creator-art"', self.html)
         self.assertNotIn('class="hero-grid"', self.html)
         self.assertNotIn('class="create-layout"', self.html)
 
@@ -1295,7 +1247,6 @@ class HomeHistoryMarketRedesignTests(unittest.TestCase):
         for marker in ("renderHistoryStats", "historyVisibility", "app-row-desc", "app-row-tags"):
             self.assertIn(marker, self.js + self.css)
         self.assertRegex(self.css, r"#history-section\s*\{[^}]*margin-inline:\s*auto")
-        # The card carries what the market card carries: description, tags, rating.
         self.assertIn("item.description", self.js)
         self.assertIn("market-card-rating", self.js)
         self.assertIn("_decorate_ratings(items)", self.server)
@@ -1343,9 +1294,6 @@ class HomeHistoryMarketRedesignTests(unittest.TestCase):
             self.assertIn(cls, self.css)
 
     def test_market_filter_and_build_languages_are_wired(self):
-        # #345: the configuration panel no longer duplicates the language
-        # picker; the build reports the app language from state and the
-        # market keeps its own filter.
         self.assertIn('id="market-language"', self.html)
         self.assertIn("options['language'] = primaryLanguage;", self.js)
         self.assertIn("options['languages'] = currentLanguages();", self.js)
@@ -1353,8 +1301,6 @@ class HomeHistoryMarketRedesignTests(unittest.TestCase):
         self.assertIn("params.set('language'", self.js)
 
     def test_create_form_owns_visibility_and_tags(self):
-        # #345: link visibility and tags live in the configuration panel and
-        # travel with the build; there is no separate publish dialog.
         create_start = self.html.index('id="config-panel"')
         generate = self.html.index('id="generate-btn"', create_start)
         self.assertLess(self.html.index('id="app-name"', create_start), generate)
@@ -1394,7 +1340,6 @@ class HomeHistoryMarketRedesignTests(unittest.TestCase):
 
 
 class StreamingFirstLoadTests(unittest.TestCase):
-    """Guards for issue #203: prefetch + skeletons + infinite market scroll."""
 
     def setUp(self):
         self.html = _read("index.html")
@@ -1405,8 +1350,6 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("window.__wtaPrefetch", self.html)
         for endpoint in ("/api/stats", "/api/history", "/api/me", "/api/market"):
             self.assertIn(endpoint, self.html)
-        # Must run before the render-blocking stylesheet, or the browser waits
-        # for CSSOM before starting the API calls.
         self.assertLess(self.html.index("window.__wtaPrefetch"), self.html.index("css/style.css"))
         self.assertLess(self.html.index("window.__wtaPrefetch"), self.html.index("js/app.v5.js"))
 
@@ -1490,7 +1433,6 @@ class StreamingFirstLoadTests(unittest.TestCase):
         self.assertIn("window.WtaBoard(pageServices)", self.js)
         self.assertIn("/api/board/topics", _read("js/board.js"))
         self.assertIn(".board-form", _read("css/board.css"))
-        # Every board key exists in all ten languages.
         board_keys = [
             "board.title", "board.tag.suggestion", "board.tag.question", "board.tag.help",
             "board.tagHint.suggestion", "board.tagHint.question", "board.tagHint.help",
@@ -1504,8 +1446,6 @@ class StreamingFirstLoadTests(unittest.TestCase):
                 self.assertIn(f"'{key}'", src, f"{lang}: {key}")
 
     def test_pow_solver_loads_before_app(self):
-        # #244: the invisible PoW solver must be available before app.v5.js
-        # submits builds.
         self.assertIn("js/pow.js?v=", self.html)
         self.assertLess(self.html.index("js/pow.js"), self.html.index("js/app.v5.js"))
         self.assertIn("window.WtaPow", _read("js/pow.js"))
@@ -1524,8 +1464,6 @@ class StreamingFirstLoadTests(unittest.TestCase):
                 self.assertNotIn(f"'{key}'", src, f"{lang}: {key}")
 
     def test_translations_load_per_language_on_demand(self):
-        # issue #228: the 197KB all-languages bundle is gone; en ships sync as
-        # the fallback and every other language loads via js/i18n.<lang>.js.
         self.assertFalse((ROOT / "js/i18n.strings.js").exists())
         self.assertIn("js/i18n.en.js?v=", self.html)
         self.assertNotIn("js/i18n.strings.js", self.html)
@@ -1537,7 +1475,6 @@ class StreamingFirstLoadTests(unittest.TestCase):
 
 
 class ServiceWorkerTests(unittest.TestCase):
-    """Guards for the main-site shell cache (issue #213)."""
 
     def setUp(self):
         self.sw = _read("WebToApp/sw.js")
@@ -1577,13 +1514,6 @@ class ServiceWorkerTests(unittest.TestCase):
 
 
 class TypeAndSpacingScaleTests(unittest.TestCase):
-    """Keeps sizes on the theme.css ladders (issue #291).
-
-    The page looked unpolished because nothing forced values onto the scale:
-    40+ arbitrary font sizes landed on fractional pixels the eye cannot tell
-    apart, and gaps and paddings sat off the 4px grid. These guards stop the
-    scale from eroding again as features are added.
-    """
 
     TYPE_STEPS_REM = ("0.6875", "0.75", "0.8125", "0.875", "1", "1.25", "1.625", "2.25")
 
@@ -1606,8 +1536,7 @@ class TypeAndSpacingScaleTests(unittest.TestCase):
             self.assertRegex(theme, rf"--space-{name}:\s*[^;]+;")
 
     def test_font_sizes_use_the_scale(self):
-        """Absolute sizes must be a token, a fluid clamp() or a relative em."""
-        relative_em = re.compile(r"[\d.]+em")  # not rem: 0.83rem ends in "em" too
+        relative_em = re.compile(r"[\d.]+em")
         offenders = [
             match.group(1).strip()
             for match in re.finditer(r"font-size:\s*([^;{}]+);", self.stripped)
@@ -1617,7 +1546,6 @@ class TypeAndSpacingScaleTests(unittest.TestCase):
         self.assertEqual(offenders, [], "font-size must use --text-*, clamp() or em")
 
     def test_gap_and_padding_use_the_scale(self):
-        """Layout spacing must be a token; only clamp()/calc() may stay fluid."""
         pattern = re.compile(r"(?<![-\w])(?:gap|row-gap|column-gap|padding(?:-[\w-]+)?)\s*:\s*([^;{}]+);")
         allowed = re.compile(r"(?:0|var\(--space-\d+\))(?: (?:0|var\(--space-\d+\)))*")
         offenders = [

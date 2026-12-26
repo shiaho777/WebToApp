@@ -1,162 +1,285 @@
-/* Create page restored to the November design (#345).
-   The December "compact creator" moved the market up and split the form;
-   the screenshots the maintainer wants back show the centred hero with the
-   badge card, the analysis panel on the left and the full configuration
-   panel (description, about, colour, icon, platform settings, link
-   visibility, tags) on the right. These rules are scoped to the create
-   screen so the rest of the site keeps its current look. */
-
 #hero {
   max-width: 1232px;
   margin-inline: auto;
-  padding-block: clamp(36px, 6vh, 72px) clamp(24px, 4vh, 48px);
+  padding-block: var(--space-5) var(--space-2);
+}
+
+.creator-surface {
+  padding: clamp(32px, 3.6vw, 48px) clamp(32px, 4vw, 56px);
+  border-radius: var(--radius-xl);
+  background: var(--hero);
 }
 
 .hero-center {
-  width: min(860px, 100%);
+  max-width: 46rem;
   margin-inline: auto;
   text-align: center;
 }
 
 .hero-kicker {
-  display: flex;
-  justify-content: center;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  color: var(--accent-text);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 550;
+  color: var(--primary);
 }
 
-.hero-kicker::before,
-.hero-kicker::after {
-  content: "";
-  width: var(--space-6);
-  height: 1px;
-  background: currentColor;
-  opacity: 0.4;
+.hero-kicker svg {
+  fill: currentColor;
+  width: 17px;
 }
 
 #hero h1 {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: clamp(2.6rem, 5.6vw, 4.4rem);
+  margin: 14px 0;
+  font-size: clamp(2.35rem, 4.1vw, 3.65rem);
   line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -.045em;
+  text-wrap: balance;
   overflow-wrap: anywhere;
-  letter-spacing: 0;
 }
 
 #hero h1 span:last-child {
-  color: inherit;
+  color: var(--primary);
 }
 
-.hero-card {
-  margin-top: clamp(24px, 3vw, 32px);
-  padding: clamp(16px, 3vw, 32px);
-  text-align: center;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-xl);
-  box-shadow: 0 2px 4px rgba(var(--shadow-rgb), 0.03), 0 16px 40px -24px rgba(var(--shadow-rgb), 0.18);
+#hero h1:lang(zh), #hero h1:lang(ja), #hero h1:lang(ar) {
+  letter-spacing: normal;
 }
 
-/* The URL row and the HTML dropzone keep their content start-aligned even
-   though everything else in the card is centred, and they sit as centred
-   blocks instead of stretching across the whole card (#351). */
-.hero-card .url-input-wrap,
-.hero-card .html-dropzone {
-  text-align: start;
-}
-
-.hero-card .url-input-wrap,
-.hero-card .html-input-wrap {
-  width: 100%;
-  max-width: 40rem;
-  margin-top: 0;
-  margin-inline: auto;
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid rgba(var(--accent-rgb), 0.24);
-  border-radius: 999px;
-  background: rgba(var(--accent-rgb), 0.07);
-  color: var(--accent-text);
-  font-size: var(--text-sm);
-}
+#hero h1:lang(zh) { word-spacing: -.25em; }
+#hero h1:lang(zh) span { word-spacing: normal; }
 
 .hero-intro {
-  max-width: 42rem;
-  margin-top: var(--space-3);
-  margin-inline: auto;
-  color: var(--ink-soft);
+  font-size: var(--text-lg);
   line-height: 1.6;
+  color: var(--ink-soft);
   text-wrap: balance;
 }
 
-/* The base .hero-form is capped at 34rem and left-aligned; inside the card it
-   is the centred column that holds the source toggle, the URL row and the
-   dropzone (#353). */
 .hero-card .hero-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
-  max-width: 40rem;
-  margin-top: var(--space-5);
-  margin-inline: auto;
+  max-width: none;
+  text-align: start;
+  gap: var(--space-3);
+  margin: var(--space-5) 0 0;
 }
 
-.hero-card .source-mode,
-#workspace .visibility-toggle {
+.hero-card .source-mode { justify-self: center; }
+#workspace .visibility-toggle { justify-self: start; }
+
+.hero-card .source-mode, #workspace .visibility-toggle {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  isolation: isolate;
+  --segment-offset: 0px;
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
   max-width: 100%;
-  justify-self: center;
-  margin-bottom: 0;
-  border-radius: var(--radius-lg);
+  margin: 0;
+  padding: var(--space-0);
+  gap: 0;
+  border-radius: var(--radius-full);
+  background: var(--control-fill);
 }
 
-#hero .mode-btn,
-#workspace .visibility-toggle .mode-btn {
+.source-mode::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: var(--space-0);
+  inset-inline-start: var(--space-0);
+  width: calc(50% - var(--space-0));
+  border-radius: inherit;
+  background: var(--segment);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .16), 0 0 0 .5px rgba(0, 0, 0, .04);
+  transition: translate .36s var(--ease-settle), scale .2s var(--ease-standard);
+}
+
+.source-mode:where(:has(:last-child.mode-btn.active))::before { translate: 100% 0; }
+.source-mode:dir(rtl):where(:has(:last-child.mode-btn.active))::before { translate: -100% 0; }
+.source-mode:active::before { scale: 1.025 1.08; }
+.source-mode.is-dragging::before {
+  translate: var(--segment-offset) 0;
+  transition: scale .2s var(--ease-standard);
+}
+
+#hero .mode-btn, #workspace .visibility-toggle .mode-btn {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 36px;
-  border-radius: var(--radius-md);
+  min-height: 32px;
+  padding: var(--space-1) var(--space-4);
+  background: transparent;
+  color: var(--ink);
+  border: none;
+  border-radius: var(--radius-full);
+  font-size: var(--text-md);
+  font-weight: 450;
+  touch-action: pan-y pinch-zoom;
   overflow-wrap: anywhere;
+  white-space: normal;
+  box-shadow: none;
 }
+
+#hero .mode-btn.active, #workspace .visibility-toggle .mode-btn.active { font-weight: 600; }
 
 #hero .mode-btn svg {
   flex: none;
 }
 
-#hero .mode-btn.active,
-#workspace .visibility-toggle .mode-btn.active {
-  background: var(--accent-warm);
-  color: var(--on-accent);
-  box-shadow: none;
-}
-
-#hero .mode-btn.active:hover,
-#workspace .visibility-toggle .mode-btn.active:hover {
-  background: var(--accent-text);
-}
-
-.hero-card .url-input-wrap {
+#hero .url-input-wrap {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  margin: 0;
+  gap: var(--space-3);
   padding: var(--space-2);
-  background: var(--surface-strong);
+  padding-inline-start: var(--space-5);
+  border-radius: var(--radius-full);
+  background: var(--surface-low);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ink-faint);
 }
 
-#url-input {
-  padding: var(--space-3);
+#hero .url-input-wrap:focus-within {
+  box-shadow: 0 0 0 2px var(--tint);
+  color: var(--primary);
 }
 
-#distill-btn {
+#hero .url-input-wrap.is-invalid {
+  box-shadow: 0 0 0 2px var(--danger);
+  color: var(--danger);
+}
+
+#hero #url-input {
+  padding: var(--space-2) 0;
+  height: 48px;
+  border: 0;
+  background: none;
+}
+
+#hero #distill-btn {
+  width: auto;
+  height: auto;
   min-height: 48px;
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-full);
+  font-size: var(--text-md);
+}
+
+#distill-btn svg {
+  order: 1;
+}
+
+#hero .html-input-wrap {
+  margin: 0;
+}
+
+#hero .html-dropzone {
+  background: var(--surface-low);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
+
+#hero .html-dropzone:is(:hover,.is-dragover) {
+  background: var(--primary-container);
+  border-color: var(--primary);
+}
+
+#hero .hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-5);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+#hero .stat {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  color: var(--ink-faint);
+}
+
+#hero .stat svg {
+  margin-inline-end: var(--space-1);
+  width: 17px;
+  height: 17px;
+  color: var(--primary);
+}
+
+#hero .stat strong {
+  font-size: var(--text-lg);
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#hero .stat span {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: inherit;
+}
+
+@media (max-width: 940px) {
+  #hero .hero-stats { gap: var(--space-2) var(--space-3); }
+  #hero #distill-btn { padding-inline: var(--space-4); }
+}
+
+@media (max-width: 760px) {
+  #hero {
+    padding: var(--space-3) var(--space-4) 0;
+  }
+
+  .creator-surface { padding: var(--space-5); }
+  .hero-kicker { font-size: var(--text-xs); }
+  .hero-kicker svg { flex: none; }
+  #hero h1 {
+    margin-block: var(--space-3);
+    font-size: clamp(1.5rem, 7.6vw, 2.5rem);
+    hyphens: auto;
+  }
+
+  .hero-intro { font-size: var(--text-md); }
+  .hero-card .hero-form { margin-top: var(--space-4); }
+  #hero .source-mode { justify-self: stretch; }
+  #hero .mode-btn { min-height: 40px; padding-inline: var(--space-2); }
+  #hero .url-input-wrap { padding: var(--space-1); padding-inline-start: var(--space-4); gap: var(--space-2); }
+  #hero #distill-btn { min-height: 44px; padding-inline: var(--space-3); gap: var(--space-1); white-space: normal; }
+  #hero #distill-btn svg { width: 16px; }
+  #hero .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: var(--space-4);
+    gap: var(--space-1);
+  }
+  #hero .stat { justify-content: center; flex-direction: row; align-items: center; overflow-wrap: anywhere; gap: var(--space-0); }
+  #hero .stat strong { font-size: var(--text-md); }
+  #hero .stat span { width: 100%; text-align: center; font-size: var(--text-xs); }
+}
+
+@media (max-width: 480px) {
+  .creator-surface { padding: var(--space-5) var(--space-4); }
+  #hero .url-input-wrap { grid-template-columns: minmax(0, 1fr) auto; }
+  #hero .url-input-wrap > svg, #hero #distill-btn svg { display: none; }
+  #hero #distill-btn { max-width: 36vw; }
+}
+
+@media (max-width: 375px) {
+  #hero .mode-btn { padding-inline: var(--space-1); }
+  #hero .url-input-wrap { grid-template-columns: minmax(0,1fr); border-radius: var(--radius-lg); padding: var(--space-2); gap: var(--space-1); }
+  #hero #url-input { padding-inline: var(--space-2); }
+  #hero #distill-btn { width: 100%; max-width: none; }
 }
 
 [dir="rtl"] #distill-btn svg {
@@ -200,42 +323,6 @@
   outline: 2px solid var(--accent-warm);
   outline-offset: 2px;
 }
-
-#hero .hero-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  max-width: 40rem;
-  margin: var(--space-5) auto 0;
-  padding-block: var(--space-4) 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 0;
-}
-
-#hero .stat {
-  align-items: center;
-  flex-direction: column;
-  gap: var(--space-1);
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-#hero .stat + .stat {
-  border-inline-start: 1px solid var(--line);
-}
-
-#hero .stat strong {
-  font-size: clamp(1rem, 4.8vw, 1.625rem);
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-#hero .stat span {
-  padding-inline: var(--space-1);
-  hyphens: auto;
-  text-wrap: balance;
-}
-
-/* ——— Workspace: analysis left, configuration right ——— */
 
 #workspace {
   --panel-inset: var(--space-5);
@@ -599,7 +686,7 @@
   padding-inline: var(--space-3);
   border-radius: var(--radius-lg);
   border: 1px solid var(--line);
-  background: var(--paper-strong);
+  background: var(--surface-low);
 }
 
 #page-content svg {
@@ -646,7 +733,7 @@
 
 #config-panel .platform-tab.active {
   color: var(--accent-text);
-  background: var(--paper-strong);
+  background: var(--surface-low);
   box-shadow: 0 1px 3px rgba(var(--shadow-rgb), 0.12);
 }
 
@@ -724,8 +811,8 @@
   margin-inline: calc(-1 * var(--panel-inset));
   padding: var(--space-3) var(--panel-inset);
   padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
-  border-block: 1px solid var(--line);
-  background: var(--paper-strong);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
 }
 
 #visibility-hint {
@@ -756,6 +843,7 @@
   }
 
   #workspace .visibility-toggle .mode-btn {
+    min-height: 40px;
     padding-inline: var(--space-2);
   }
 
@@ -830,33 +918,8 @@
     --panel-inset: var(--space-4);
   }
 
-  #hero {
-    padding-block: var(--space-6) var(--space-4);
-  }
-
-  #hero, #workspace, #market-section {
+  #workspace, #market-section {
     padding-inline: var(--space-4);
-  }
-
-  #hero h1 {
-    font-size: clamp(2rem, 10vw, 2.8rem);
-  }
-
-  .hero-intro {
-    font-size: var(--text-md);
-  }
-
-  #hero .mode-btn {
-    min-height: 40px;
-    padding-inline: var(--space-3);
-  }
-
-  .hero-card .html-dropzone {
-    padding: var(--space-4);
-  }
-
-  #hero .stat span {
-    font-size: var(--text-xs);
   }
 
   #workspace .panel-head,

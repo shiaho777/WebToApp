@@ -1,34 +1,27 @@
-/* ============================================================
-   WebToApp — shared UI feedback helpers (toast + confirm).
-   Self-contained so it works on the main page and on the
-   generated download pages (which do not load css/style.css).
-   Exposes window.WtaUI = { toast, confirm }.
-   ============================================================ */
 (function () {
   'use strict';
   if (window.WtaUI) return;
 
   var STYLE_ID = 'wta-ui-style';
   var CSS = [
-    '.wta-toast-stack{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1000;display:flex;flex-direction:column;align-items:center;gap:8px;width:min(92vw,420px);pointer-events:none}',
-    '.wta-toast{pointer-events:auto;display:flex;align-items:center;gap:10px;width:100%;padding:10px 10px 10px 14px;border-radius:12px;border:1px solid var(--line-strong,rgba(30,25,20,.12));background:var(--paper-strong,#fbf8f3);color:var(--ink,#1e1914);font:400 .92rem/1.45 var(--font-sans,-apple-system,BlinkMacSystemFont,sans-serif);box-shadow:var(--shadow-pop,0 8px 28px -12px rgba(30,25,20,.18))}',
-    '.wta-toast::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent,#c97953)}',
-    '.wta-toast[data-type=success]::before{background:var(--success,#4f715a)}',
-    '.wta-toast[data-type=error]{border-color:rgba(var(--danger-rgb,160,83,61),.35)}',
-    '.wta-toast[data-type=error]::before{background:var(--danger,#a0533d)}',
+    '.wta-toast-stack{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1000;display:flex;flex-direction:column;align-items:center;gap:8px;width:min(92vw,420px);pointer-events:none}',
+    '.wta-toast{pointer-events:auto;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 8px 6px 16px;border-radius:24px;background:var(--paper-strong,#fff);color:var(--ink,#000);font:400 .92rem/1.45 var(--font-sans,-apple-system,BlinkMacSystemFont,sans-serif);box-shadow:var(--shadow-pop,0 8px 28px -12px rgba(30,25,20,.18))}',
+    '.wta-toast::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--tint,#0088ff)}',
+    '.wta-toast[data-type=success]::before{background:var(--success,#34c759)}',
+    '.wta-toast[data-type=error]::before{background:var(--danger,#ff383c)}',
     '.wta-toast-msg{flex:1;min-width:0;overflow-wrap:anywhere}',
-    '.wta-toast-close{flex:none;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--ink-faint,rgba(30,25,20,.5));font-size:1.1rem;line-height:1;cursor:pointer;transition:background .16s ease,color .16s ease}',
-    '.wta-toast-close:hover{background:var(--paper-deep,rgba(30,25,20,.06));color:var(--ink,#1e1914)}',
+    '.wta-toast-close{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font-size:1.1rem;line-height:1;cursor:pointer;transition:background .16s ease,color .16s ease}',
+    '.wta-toast-close:hover{background:var(--paper-deep,rgba(30,25,20,.06));color:var(--ink,#000)}',
     '.wta-confirm{position:fixed;inset:0;z-index:1001;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim,rgba(30,25,20,.32))}',
-    '.wta-confirm-card{width:min(400px,100%);padding:24px;border-radius:16px;border:1px solid var(--line,rgba(30,25,20,.1));background:var(--paper-strong,#fbf8f3);color:var(--ink,#1e1914);box-shadow:var(--shadow-pop,0 8px 28px -12px rgba(30,25,20,.18));font:400 .95rem/1.55 var(--font-sans,-apple-system,BlinkMacSystemFont,sans-serif)}',
-    '.wta-confirm-msg{margin:0 0 20px;overflow-wrap:anywhere}',
-    '.wta-confirm-actions{display:flex;justify-content:flex-end;gap:8px}',
-    '.wta-confirm-actions button{min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong,rgba(30,25,20,.16));background:transparent;color:var(--ink,#1e1914);font:500 .9rem var(--font-sans,-apple-system,BlinkMacSystemFont,sans-serif);cursor:pointer;transition:background .16s ease,border-color .16s ease}',
+    '.wta-confirm-card{width:min(340px,100%);padding:22px 16px 16px;text-align:center;border-radius:28px;max-height:90dvh;overflow:auto;background:var(--paper-strong,#fff);color:var(--ink,#000);box-shadow:var(--shadow-pop,0 8px 28px -12px rgba(30,25,20,.18));font:400 .95rem/1.55 var(--font-sans,-apple-system,BlinkMacSystemFont,sans-serif)}',
+    '.wta-confirm-msg{margin:0 0 20px;white-space:pre-line;overflow-wrap:anywhere}',
+    '.wta-confirm-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}',
+    '.wta-confirm-actions button{flex:1 1 auto;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--control-fill,#eee);color:var(--ink,#000);font:500 .9rem var(--font-sans,-apple-system,BlinkMacSystemFont,sans-serif);cursor:pointer;transition:background .16s ease,border-color .16s ease}',
     '.wta-confirm-actions button:hover{background:var(--paper-deep,rgba(30,25,20,.06))}',
-    '.wta-confirm-actions .wta-confirm-ok{border-color:var(--ink,#1e1914);background:var(--ink,#1e1914);color:var(--on-ink,#fbf8f3)}',
-    '.wta-confirm-actions .wta-confirm-ok:hover{border-color:var(--ink-hover,#2e2620);background:var(--ink-hover,#2e2620)}',
-    '.wta-confirm-actions .wta-confirm-ok.is-danger,.wta-confirm-actions .wta-confirm-ok.is-danger:hover{border-color:var(--danger,#a0533d);background:var(--danger,#a0533d)}',
-    '.wta-confirm-actions button:focus-visible,.wta-toast-close:focus-visible{outline:2px solid var(--accent,#c97953);outline-offset:2px}'
+    '.wta-confirm-actions .wta-confirm-ok{background:var(--primary-action,#000);color:var(--on-accent,#fff)}',
+    '.wta-confirm-actions .wta-confirm-ok:hover{background:var(--primary-hover,#333)}',
+    '.wta-confirm-actions .wta-confirm-ok.is-danger,.wta-confirm-actions .wta-confirm-ok.is-danger:hover{background:var(--error-container,#fee);color:var(--danger-text,#bd1726)}',
+    '.wta-confirm-actions button:focus-visible,.wta-toast-close:focus-visible{outline:2px solid var(--tint,#0088ff);outline-offset:2px}'
   ].join('\n');
 
   function ensureStyle() {
@@ -116,7 +109,7 @@
       msg.className = 'wta-confirm-msg';
       msg.id = 'wta-confirm-msg-' + Date.now();
       msg.textContent = String(message == null ? '' : message);
-      card.setAttribute('aria-describedby', msg.id);
+      card.setAttribute('aria-labelledby', msg.id);
       var actions = document.createElement('div');
       actions.className = 'wta-confirm-actions';
       var cancel = document.createElement('button');
@@ -135,11 +128,10 @@
       document.body.appendChild(overlay);
 
       function finish(result) {
+        if (overlay.inert || !overlay.isConnected) return;
         document.removeEventListener('keydown', onKey, true);
         dismissElement(overlay);
-        if (previous && typeof previous.focus === 'function') {
-          try { previous.focus(); } catch (_e) { /* element gone */ }
-        }
+        if (previous?.isConnected && previous.focus) previous.focus({ preventScroll: true });
         resolve(result);
       }
       function onKey(event) {

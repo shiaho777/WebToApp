@@ -385,9 +385,9 @@ def update_page(app_id: str, release: int):
     href = f"/a/{app_id}/builds/{row['version']}/{platform}"
     return HTMLResponse(
         f'''<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>{name}</title><script src="/js/theme.js?v=20261130-motion1"></script>
-    <link rel="stylesheet" href="/css/theme.css?v=20261130-motion1"><link rel="stylesheet" href="/css/style.css?v=20261201-workspace">
-    <link rel="stylesheet" href="/css/cloud.css?v=20261201-console"></head><body><main class="cloud-runtime"><section class="cloud-card">
+    <title>{name}</title><script src="/js/theme.js?v=20261226-ios2"></script>
+    <link rel="stylesheet" href="/css/style.css?v=20261201-workspace"><link rel="stylesheet" href="/css/cloud.css?v=20261201-console">
+    <link rel="stylesheet" href="/css/theme.css?v=20261226-ios2"></head><body><main class="cloud-runtime"><section class="cloud-card">
     <h1>{name}</h1><strong>{escape(platform)} · v{row["version"]}</strong><p>{escape(row["notes"])}</p>
     <a class="btn-primary" href="{href}">Download · 下载</a><a class="btn-secondary" href="/a/{app_id}">All platforms · 所有平台</a>
     </section></main></body></html>''',

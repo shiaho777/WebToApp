@@ -1,8 +1,3 @@
-"""
-Distillation Engine — Generates platform-specific app packages with icons.
-Each platform gets a real, installable, few-KB launcher with proper app icon.
-"""
-
 import hashlib
 import html
 import json
@@ -39,18 +34,9 @@ from server.logging_util import log_event
 from server.net import fetch_public_url_bytes
 
 
-# Compiled WKWebView helper shipped inside every macos.zip (see
-# macos_template/ for source + build.sh). The Linux build server cannot
-# cross-compile macOS binaries, so the ad-hoc-signed universal binary is
-# committed next to its source and packed verbatim.
 _MACOS_TEMPLATE_DIR = Path(__file__).parent / "macos_template"
 _MACOS_HELPER_NAME = "wta_webview"
 
-# Standalone-window runtime for the macOS .app launcher: a tiny JXA script that
-# opens the target URL in a real WKWebView window using only system frameworks —
-# no bundled binaries, nothing to codesign. Kept as a static string so the
-# shipped file is byte-identical to what is tested locally. The launcher feeds
-# it WTA_URL / WTA_NAME / WTA_ICON through the environment.
 _MACOS_WEBVIEW_APP_JS = """\
 ObjC.import('Cocoa');
 ObjC.import('WebKit');
@@ -62,8 +48,6 @@ ObjC.import('WebKit');
   var name = envStr('WTA_NAME') || 'App';
   var iconPath = envStr('WTA_ICON');
   if (!/^https:\\/\\//i.test(url)) {
-    // App Transport Security blocks plain-http loads inside WKWebView; exit
-    // non-zero so the shell launcher falls back to browser app mode.
     throw new Error('WTA: embedded WebView requires an https target');
   }
   var app = $.NSApplication.sharedApplication;
@@ -87,8 +71,6 @@ ObjC.import('WebKit');
   var wv = $.WKWebView.alloc.initWithFrameConfiguration(frame, config);
   wv.allowsBackForwardNavigationGestures = true;
   win.contentView = wv;
-  // Quit the whole app when the window closes. NSWindow does not retain its
-  // delegate, so the instance must stay alive in this scope while run() spins.
   ObjC.registerSubclass({
     name: 'WTALauncherDelegate',
     methods: {
@@ -110,12 +92,10 @@ ObjC.import('WebKit');
 
 
 def _esc(value) -> str:
-    """HTML-escape a user-controlled value for text/attribute contexts."""
     return html.escape(str(value or ""), quote=True)
 
 
 def _safe_url(value) -> str:
-    """Absolute http(s) URL only — anything else degrades to '#'."""
     try:
         parsed = urlparse(str(value or "").strip())
     except Exception:
@@ -131,16 +111,10 @@ def _safe_color(value, default="#7c3aed") -> str:
 
 
 def _js_literal(value) -> str:
-    """JSON-encoded JS string literal; '<' is escaped so the value can never
-    close the surrounding <script> tag."""
     return json.dumps(str(value or ""), ensure_ascii=False).replace("<", "\\u003c")
 
 
 def _csp_meta(script_body: str, extra: str = "", self_scripts: bool = False, self_styles: bool = False) -> str:
-    """Hash-pinned CSP meta tag: only the exact inline script body we emit may
-    execute — injected scripts, javascript: URLs and inline handlers die here.
-    ``self_scripts`` additionally allows same-origin <script src> files
-    (the download page loads /js/mdmini.js + /js/community.js)."""
     digest = base64.b64encode(hashlib.sha256(script_body.encode("utf-8")).digest()).decode("ascii")
     script_src = f"script-src 'sha256-{digest}'" + (" 'self'" if self_scripts else "")
     style_src = "style-src 'unsafe-inline' https://fonts.googleapis.com" + (" 'self'" if self_styles else "")
@@ -156,12 +130,7 @@ def _csp_meta(script_body: str, extra: str = "", self_scripts: bool = False, sel
     return f'<meta http-equiv="Content-Security-Policy" content="{policy}">'
 
 
-# --- build-artifact contexts (name/url flow into zip entries, batch files,
-# plist XML, shell scripts — each needs its own escaping) ---
-
 def _safe_fs_name(value, default="app") -> str:
-    """Name for archive entries and generated files: strips separators,
-    traversal, drive letters and shell/cmd metacharacters."""
     v = re.sub(r'[\\/:*?"<>|$`\'\[\]\x00-\x1f]', "_", str(value or "")).strip(" .")
     if not v or v in (".", ".."):
         v = default
@@ -169,30 +138,23 @@ def _safe_fs_name(value, default="app") -> str:
 
 
 def _xml_esc(value) -> str:
-    """Text-node escaping for plist/mobileconfig XML."""
     return html.escape(str(value or ""), quote=False)
 
 
 def _bat_line(value) -> str:
-    """Unquoted batch text (e.g. title): cmd metacharacters neutralized."""
     return re.sub(r'[\x00-\x1f&|<>%^"\']', "_", str(value or ""))[:120]
 
 
 def _bat_set(value) -> str:
-    """Value inside set "X=...": % doubles (batch expansion), " and ! die,
-    newlines flatten — & | < > ^ are already inert inside the quotes."""
     v = str(value or "").replace("\r", " ").replace("\n", " ").replace('"', "").replace("!", "")
     return v.replace("%", "%%")
 
 
 def _sh_dq(value) -> str:
-    """Value inside shell double quotes (possibly nested in a single-quoted
-    arg): $ ` " \\ ! ' and newlines die."""
     return re.sub(r"[\x00-\x1f\"'$`\\!]", "", str(value or ""))
 
 
 def _desk_line(value) -> str:
-    """Single-line value for .desktop entries — control characters removed."""
     return re.sub(r"[\x00-\x1f]", "", str(value or ""))
 
 
@@ -238,7 +200,7 @@ def _homepage_ui_assets() -> tuple[str, ...]:
 
 
 class Distiller:
-    DOWNLOAD_PAGE_VERSION = "v23-download"
+    DOWNLOAD_PAGE_VERSION = "v24-android-brand"
 
     @classmethod
     def download_page_marker(cls, assets: Optional[tuple[str, ...]] = None) -> str:
@@ -280,9 +242,6 @@ class Distiller:
         return recipe
 
     def _edit_token(self, app_id):
-        """Secret token gating URL hot-swaps for this app. Stable per app_id:
-        we reuse the existing token on rebuild so the original creator keeps
-        control, and only mint a fresh one for a brand-new app."""
         recipe_path = self._generated_root() / app_id / "recipe.json"
         try:
             existing = json.loads(recipe_path.read_text()).get("edit_token")
@@ -351,34 +310,23 @@ class Distiller:
     ABOUT_RAW_IMAGES = 6
     ABOUT_IMAGE_LIMIT = 800 * 1024
     ABOUT_RAW_LIMIT = 10 * 1024 * 1024
-    ABOUT_MAX_PIXELS = 40_000_000  # decompression-bomb guard
+    ABOUT_MAX_PIXELS = 40_000_000
 
     def _about_text(self, options):
-        """None when the key is absent (rebuild keeps the stored text)."""
         if "about-text" not in options and "about_text" not in options:
             return None
         raw = options.get("about-text") or options.get("about_text") or ""
         return str(raw).replace("\r\n", "\n").replace("\r", "\n").strip()[: self.ABOUT_MAX_TEXT]
 
     def _about_images(self, options):
-        """None when absent (rebuild keeps stored images); [] clears."""
         if "about-images" not in options and "about_images" not in options:
             return None
         raw = options.get("about-images") or options.get("about_images") or []
         if not isinstance(raw, (list, tuple)):
             return []
-        # Bound the raw list so a huge array can't burn decode time; the
-        # real 3-image cap applies to *valid* images inside _resolve_about.
         return [str(item) for item in raw][: self.ABOUT_RAW_IMAGES]
 
     def _about_image_to_webp(self, data_url):
-        """Decode one data-URL image and re-encode as WebP capped at 800KB.
-
-        Pillow re-encodes raw pixels, so EXIF blobs, polyglot payloads and
-        scriptable wrappers die at the decode step. Oversized images are
-        downscaled/quality-stepped until they fit — near-lossless WebP q90
-        first, shrinking dimensions only while the output stays over the cap.
-        """
         try:
             header, _, b64 = str(data_url or "").partition(",")
             if not header.lower().startswith("data:image/") or not b64:
@@ -409,9 +357,6 @@ class Distiller:
                     Image.Resampling.LANCZOS,
                 )
             out = io.BytesIO()
-            # method=4: ~3-5x faster than the slowest setting (method=6) for a
-            # negligible size delta at q90; the retry loop can run up to 5
-            # passes per image, so the encoder speed compounds.
             work.save(out, format="WEBP", quality=quality, method=4)
             blob = out.getvalue()
             if len(blob) <= self.ABOUT_IMAGE_LIMIT:
@@ -424,10 +369,6 @@ class Distiller:
                 return None
 
     def _resolve_about(self, app_dir, text_opt, images_opt):
-        """Merge this build's about options with whatever the stored recipe
-        already had. ``None`` = key absent → keep prior value; explicit
-        value (including empty) replaces it. Image files live next to
-        recipe.json under fixed server-generated names."""
         prev = {}
         rp = Path(app_dir) / "recipe.json"
         if rp.exists():
@@ -503,10 +444,6 @@ class Distiller:
                 raw.get("feature-desktop-mode") or raw.get("feature_desktop_mode")
             ),
         }
-        # Desktop browser-app shells (Windows .bat, Linux .desktop) honor
-        # Chromium's --window-size / --start-maximized flags. Each OS gets its
-        # own namespaced keys so a kiosk-style Linux box and a Windows laptop
-        # can be sized independently.
         for prefix in ("windows", "linux"):
             width = self._window_dimension(raw, prefix, "width")
             height = self._window_dimension(raw, prefix, "height")
@@ -521,12 +458,6 @@ class Distiller:
     _WINDOW_MAX_PX = 7680
 
     def _window_dimension(self, raw_options, prefix, key):
-        """Parse a namespaced window dimension (px) or return None when unset.
-
-        Accepts both dash and underscore spellings. Out-of-range values are
-        clamped; garbage yields None (= today's behavior, no flag emitted),
-        so old/empty option payloads produce byte-identical launchers.
-        """
         raw = raw_options if isinstance(raw_options, dict) else {}
         for variant in (f"{prefix}-window-{key}", f"{prefix}_window_{key}"):
             value = raw.get(variant)
@@ -540,14 +471,6 @@ class Distiller:
         return None
 
     def _desktop_window_flags(self, opts, prefix):
-        """Chromium app-mode flags for a desktop shell, or "" when default.
-
-        Maximized wins over an explicit size (the two contradict each other).
-        Dimensions are re-parsed (not just read) so direct builder calls with
-        raw user payloads behave exactly like the normalized recipe path.
-        The size is only a suggestion: Chromium may restore the last session's
-        window instead — the UI copy says so.
-        """
         raw = opts if isinstance(opts, dict) else {}
         if raw.get(f"{prefix}-window-maximized") or raw.get(f"{prefix}_window_maximized"):
             return " --start-maximized"
@@ -590,7 +513,7 @@ class Distiller:
         about_images_opt = stored_recipe.pop("_about_images", None)
         stored_recipe["about"] = self._resolve_about(
             app_dir, about_text_opt, about_images_opt)
-        recipe["about"] = stored_recipe["about"]  # the render below reads the caller's dict
+        recipe["about"] = stored_recipe["about"]
 
         report("fetching_icon")
         icon_path = app_dir / "icon.png"
@@ -715,19 +638,14 @@ class Distiller:
         }
 
     def _upload_downloads_to_cdn(self, app_id: str, downloads_dir: Path) -> dict:
-        """Push every file in ``downloads/`` to R2. Failures are non-fatal:
-        we keep the local files so the endpoint can still serve via
-        FileResponse. Per-file failures inside upload_app_downloads no longer
-        discard the URLs that DID upload — partial results are kept."""
         if not r2_storage.configured:
             return {}
         try:
             return r2_storage.upload_app_downloads(app_id, downloads_dir)
-        except Exception as exc:  # noqa: BLE001 - network/storage errors are non-fatal
+        except Exception as exc:  # noqa: BLE001
             log_event("cdn_upload_failed", app_id=app_id, error=str(exc))
             return {}
 
-    # ===== Icon Fetching =====
     USER_AGENT = (
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
         "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
@@ -746,7 +664,6 @@ class Distiller:
         if cached:
             return cached
         if icon_miss_cache.get(cache_key) is not None:
-            # Recent sweep found nothing usable — skip re-fetching for ~60s.
             return None
         candidates = self._collect_icon_candidates(url)
         best = self._choose_best_icon(candidates)
@@ -757,7 +674,6 @@ class Distiller:
         return None
 
     def _local_site_icon(self, recipe, site_dir=None):
-        """Favicon extracted from the staged HTML bundle (PNG or ICO -> PNG)."""
         site_dir = site_dir if site_dir is not None else self._generated_root() / recipe["id"] / "site"
         if not site_dir.is_dir():
             return None
@@ -783,12 +699,6 @@ class Distiller:
         try:
             with Image.open(io.BytesIO(raw_bytes)) as image:
                 frame = ImageOps.exif_transpose(image).convert("RGBA")
-                # Cover the square rather than fit inside it. thumbnail() only
-                # ever shrinks, so a 32px upload stayed 32px and was pasted into
-                # the middle of a clear 512px canvas — 0.4% of the tile, which
-                # every platform then masks down to a dot in an empty square
-                # (issue #313). Centre-cropping a wide picture is the same
-                # trade-off every app-icon pipeline makes.
                 scale = max(512 / frame.width, 512 / frame.height)
                 covered = frame.resize(
                     (max(1, round(frame.width * scale)), max(1, round(frame.height * scale))),
@@ -889,10 +799,6 @@ class Distiller:
                 (200, "/favicon.ico"),
             ]:
                 scored.append((prio, base + path))
-        # Third-party icon services as last-resort fallbacks. DuckDuckGo and
-        # Google s2 are both unreachable from CN networks, so two CN-reachable
-        # mirrors sit ahead of them — without these, foreign sites whose pages
-        # the CN server cannot fetch end up with no icon at all (#71).
         scored.append((175, f"https://favicon.im/{parsed.netloc}"))
         scored.append((165, f"https://favicon.yandex.net/favicon/{parsed.netloc}"))
         scored.append((150, f"https://icons.duckduckgo.com/ip3/{parsed.netloc}.ico"))
@@ -913,9 +819,6 @@ class Distiller:
         return max((int(n) for n in nums), default=0)
 
     def _icons_from_manifest(self, manifest_url, *, timeout=6):
-        """Parse a Web App Manifest and yield (size, absolute_url) for each icon."""
-        # The same URL is fetched on every build of this site (the analysis
-        # step may have grabbed it too), so go through the HTML cache.
         data = self._fetch_url_bytes(manifest_url, timeout=timeout, use_cache=True)
         if not data:
             return
@@ -932,9 +835,6 @@ class Distiller:
             size = max((int(n) for n in nums), default=0)
             yield size, urljoin(manifest_url, src)
 
-    # _normalize_to_png caps every candidate at a 512px canvas, so a usable
-    # 512px icon is the maximum achievable quality — nothing left in flight
-    # can beat it.
     ICON_PERFECT_DIM = 512
 
     def _choose_best_icon(self, candidate_urls, *, deadline=None):
@@ -958,9 +858,6 @@ class Distiller:
                 return None
             return png, self._png_dimension(png), url
 
-        # Candidate priority encodes which source is likely best. Once a
-        # 512px icon is in hand nothing can beat it, so stop waiting on the
-        # slow tail instead of paying the slowest timeout.
         workers = max(1, min(6, len(urls)))
         pool = ThreadPoolExecutor(max_workers=workers)
         pending = [pool.submit(fetch_one, url) for url in urls]
@@ -994,15 +891,10 @@ class Distiller:
         return int.from_bytes(png_data[16:20], "big")
 
     def _normalize_to_png(self, data):
-        """Accept any raster image Pillow can decode — PNG, JPEG, WebP, GIF,
-        BMP and ICO (including legacy BMP-encoded entries, which used to be
-        dropped and are the most common favicon.ico format). Returns PNG
-        bytes, or None for undecodable input such as SVG."""
         try:
             with Image.open(io.BytesIO(data)) as image:
                 ico = getattr(image, "ico", None)
                 if ico is not None:
-                    # An ICO bundles several frames; decode the largest one.
                     for size in sorted(ico.sizes(), key=lambda s: -(s[0] * s[1])):
                         try:
                             image.size = size
@@ -1018,13 +910,6 @@ class Distiller:
             return None
 
     def _make_placeholder_png(self, hex_color: str, size: int = 128) -> bytes:
-        """Solid-color PNG kept only so an APK rebuild still has a valid file.
-
-        It is one flat color, so it must not be saved as the app's public
-        icon.png. The market and new builds leave the icon off instead.
-        aapt2 has a bug parsing some malformed/tiny PNGs, so the bytes
-        themselves stay a well-formed image.
-        """
         h = hex_color.lstrip('#')
         if len(h) == 3:
             h = ''.join(c * 2 for c in h)
@@ -1032,35 +917,29 @@ class Distiller:
             r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
         except ValueError:
             r, g, b = 0x7c, 0x3a, 0xed
-        # IHDR
         ihdr_data = struct.pack('>IIBBBBB', size, size, 8, 6, 0, 0, 0)
         ihdr = b'IHDR' + ihdr_data
         ihdr_chunk = struct.pack('>I', len(ihdr_data)) + ihdr + struct.pack('>I', zlib.crc32(ihdr))
-        # IDAT
         raw = b''.join(b'\x00' + bytes([r, g, b, 0xFF]) * size for _ in range(size))
         idat_data = zlib.compress(raw, 9)
         idat = b'IDAT' + idat_data
         idat_chunk = struct.pack('>I', len(idat_data)) + idat + struct.pack('>I', zlib.crc32(idat))
-        # IEND
         iend_chunk = struct.pack('>I', 0) + b'IEND' + struct.pack('>I', zlib.crc32(b'IEND'))
         return b'\x89PNG\r\n\x1a\n' + ihdr_chunk + idat_chunk + iend_chunk
 
-    # ===== Icon Format Converters =====
     def _png_to_ico(self, png_data):
-        """Convert PNG to ICO (embedded PNG, Windows Vista+)."""
         w = int.from_bytes(png_data[16:20], 'big')
         h = int.from_bytes(png_data[20:24], 'big')
         return (
-            struct.pack('<HHH', 0, 1, 1) +  # ICONDIR: reserved, type=ICO, count=1
+            struct.pack('<HHH', 0, 1, 1) +
             struct.pack('<BBBBHHII',
                 0 if w >= 256 else w, 0 if h >= 256 else h,
-                0, 0, 1, 32, len(png_data), 22) +  # ICONDIRENTRY
+                0, 0, 1, 32, len(png_data), 22) +
             png_data
         )
 
     def _png_to_icns(self, png_data):
-        """Convert PNG to minimal ICNS (macOS icon)."""
-        icon_type = b'ic08'  # 256x256
+        icon_type = b'ic08'
         entry_size = 8 + len(png_data)
         total_size = 8 + entry_size
         return (
@@ -1069,11 +948,7 @@ class Distiller:
             png_data
         )
 
-    # ===== Download Landing Page =====
     def _write_download_page(self, app_dir: Path, r: dict):
-        # Atomic replace: concurrent readers (FileResponse) must never see a
-        # half-written page. The tmp name is unique so parallel renders of
-        # the same app cannot clobber each other mid-write.
         target = app_dir / "page.html"
         tmp = app_dir / f"page.html.tmp-{uuid.uuid4().hex[:8]}"
         try:
@@ -1084,8 +959,6 @@ class Distiller:
                 tmp.unlink(missing_ok=True)
 
     def render_download_page(self, app_dir: Path, r: dict) -> str:
-        # Everything derived from the recipe is user-controlled and lands in
-        # HTML/JS contexts — encode it before interpolation.
         base = f"/a/{_esc(r['id'])}"
         name_esc = _esc(r.get("name"))
         color_safe = _safe_color(r.get("color"))
@@ -1189,7 +1062,6 @@ class Distiller:
                 f'{action}{guide}</article>'
             )
         platform_links = "\n".join(platform_cards)
-        # ---- i18n: in-page translations (visitor can switch; default English) ----
         dl_i18n = download_page_translations()
         dl_i18n_json = json.dumps(dl_i18n, ensure_ascii=False).replace("<", "\\u003c")
         app_name_js = _js_literal(r.get("name"))
@@ -1205,9 +1077,6 @@ class Distiller:
         _app_desc = str(r.get("description") or "").strip()
         if _app_desc:
             desc_html = f'<p class="app-desc">{_esc(_app_desc)}</p>'
-        # Creator-authored about block replaces the boilerplate inside the
-        # fold whenever the recipe carries one — the position stays the
-        # same, the content becomes theirs.
         about = r.get("about") if isinstance(r.get("about"), dict) else {}
         about_text = str(about.get("text") or "").strip()
         about_imgs = [str(n) for n in (about.get("images") or [])
@@ -1325,7 +1194,7 @@ class Distiller:
 <meta name="theme-color" content="{color_safe}">
 <script src="{theme_script}"></script>
 <link rel="stylesheet" href="{theme_stylesheet}">
-<link rel="icon" href="/assets/site-logo-96.jpg?v=20261104-brand2">
+<link rel="icon" href="/assets/site-logo-96.png?v=20261226-android">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:wght@400;500&display=swap" rel="stylesheet">
@@ -1336,7 +1205,7 @@ class Distiller:
 <div class="page">
   <div class="nav">
     <a class="brand" href="/WebToApp/">
-      <img src="/assets/site-logo-96.jpg?v=20261104-brand2" alt="WebToApp" width="28" height="28">
+      <img src="/assets/site-logo-96.png?v=20261226-android" alt="WebToApp" width="28" height="28">
       <span>WebToApp</span>
     </a>
     <div class="nav-right">
@@ -1416,7 +1285,6 @@ class Distiller:
         return html
 
     def _write_pwa_files(self, app_dir: Path, r: dict, launch_url: str):
-        # Prefer the locally-cached high-res icon for the manifest & meta tags.
         icon_path = app_dir / "icon.png"
         icon_url = app_icon_url(r['id'], r.get("url"), app_dir.parent, size=512)
         if icon_path.exists():
@@ -1589,7 +1457,6 @@ iframe{{position:absolute;inset:0;width:100%;height:100%;border:none;overflow:hi
 </body></html>"""
         (app_dir / "pwa.html").write_text(pwa_html)
 
-    # ===== Windows — .bat + .ico =====
     def _build_windows(self, dl: Path, r: dict, icon_png, launch_url):
         win_flags = self._desktop_window_flags(r.get("options") or {}, "windows")
         name_fs = _safe_fs_name(r.get("name"))
@@ -1601,7 +1468,6 @@ set "URL={_bat_set(launch_url)}"
 (where chrome >nul 2>&1) && (start "" chrome --app="%URL%" --new-window{win_flags} & exit /b)
 start "" "%URL%"
 """
-        # VBS shortcut creator — auto-creates a desktop shortcut with the app icon
         vbs = f"""Set ws = CreateObject("WScript.Shell")
 Set sc = ws.CreateShortcut(ws.SpecialFolders("Desktop") & "\\{name_fs}.lnk")
 sc.TargetPath = ws.CurrentDirectory & "\\{name_fs}.bat"
@@ -1618,22 +1484,9 @@ WScript.Echo "桌面快捷方式已创建！"
                 z.writestr(f"{name_fs}/icon.ico", self._png_to_ico(icon_png))
                 z.writestr(f"{name_fs}/icon.png", icon_png)
 
-    # ===== macOS — .app bundle + .icns =====
     def _build_macos(self, dl: Path, r: dict, icon_png, launch_url):
         n = r['name']
         n_fs = _safe_fs_name(n)
-        # Launch chain, best experience first:
-        #   1. The compiled WKWebView helper (Contents/MacOS/wta_webview) — a
-        #      native window running inside our bundle identity, so the menu
-        #      bar shows the app name and the bundle's ATS exceptions apply.
-        #      A non-zero exit (bad target, missing frameworks on old macOS)
-        #      falls through to the paths below.
-        #   2. A WKWebView window driven by the system osascript (JXA) — works
-        #      with zero dependencies but runs under osascript's identity.
-        #      app.js refuses plain-http targets (ATS blocks them inside
-        #      WKWebView) and exits non-zero so the shell falls through.
-        #   3. A Chromium-family browser's "app mode" (--app=URL).
-        #   4. The default browser as a last resort.
         launcher = f"""#!/bin/bash
 DIR="$(cd "$(dirname "$0")" && pwd)"
 RES="$DIR/../Resources"
@@ -1692,12 +1545,10 @@ open "$WTA_URL"
             if icon_png:
                 z.writestr(f"{n_fs}.app/Contents/Resources/AppIcon.icns", self._png_to_icns(icon_png))
 
-    # ===== Linux — .desktop + icon.png =====
     def _build_linux(self, dl: Path, r: dict, icon_png, launch_url):
         n = r['name']
         n_fs = _safe_fs_name(n)
         linux_flags = self._desktop_window_flags(r.get("options") or {}, "linux")
-        # Icon path: relative to install location
         icon_line = f"Icon=$HOME/.local/share/icons/{n_fs}.png" if icon_png else "Icon=web-browser"
         exec_url = _sh_dq(launch_url)
         desktop = f"""[Desktop Entry]
@@ -1709,7 +1560,6 @@ Exec=bash -c 'URL="{exec_url}"; for b in google-chrome chromium-browser microsof
 Terminal=false
 Categories=Network;WebBrowser;
 """
-        # Install script — copies icon to standard location
         install_sh = f"""#!/bin/bash
 DIR="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$HOME/.local/share/icons"
@@ -1728,37 +1578,14 @@ echo "✓ {n_fs} 已安装到应用菜单"
                 info.mode = 0o644
                 t.addfile(info, io.BytesIO(icon_png))
 
-    # ===== iOS — .mobileconfig (optionally CMS-signed "苹果免签") =====
     def _build_ios(self, dl: Path, r: dict, icon_png, base_url: Optional[str] = None):
-        """Emit a Web Clip profile.
-
-        The Web Clip points directly at the recipe's URL. Routing it through
-        `{base_url}/a/{id}/launch` would 302 cross-origin at open time, and iOS
-        pushes out-of-scope navigation into Safari — the clip would never run
-        standalone, showing Safari's bottom bar and theme-tinted top instead.
-        `base_url` is accepted for signature compatibility but ignored; the
-        /launch route and PATCH hot-swap still serve profiles installed before
-        this change.
-
-        If a signing cert is configured, the final file is a DER-encoded CMS
-        signature — iOS will show the signer's domain in place of the red
-        "未签名" warning. Otherwise a plain XML profile is written (still installs
-        fine on every iOS version; just shows "未签名").
-        """
         uid1 = str(uuid.uuid5(uuid.NAMESPACE_URL, r['url'] + '.clip'))
         uid2 = str(uuid.uuid5(uuid.NAMESPACE_URL, r['url'] + '.profile'))
 
-        # Point the clip at the target itself so FullScreen opens standalone.
         web_clip_url = r['url']
         name_xml = _xml_esc(r['name'])
         clip_url_xml = _xml_esc(_safe_url(web_clip_url))
         id_part = _bundle_id_part(r['id'])
-        # A home-screen Web Clip must be FullScreen to launch as a standalone
-        # app (no Safari chrome / address bar). Without it, iOS treats the clip
-        # as a plain Safari bookmark and taps open the browser — exactly the
-        # "opens in the browser instead of a standalone window" bug users hit.
-        # Standalone is the baseline "app" behavior, so it is always on here and
-        # is NOT tied to the Android-only "immersive" toggle.
         full_screen_tag = "<true/>"
 
         icon_tag = ""
@@ -1798,7 +1625,6 @@ echo "✓ {n_fs} 已安装到应用菜单"
             "web_clip_url": web_clip_url,
         }
 
-    # ===== Android — APK or PWA package =====
     def _build_android(self, dl: Path, r: dict, icon_png, shell_url: str):
         builder = ApkBuilder()
         prefix = r.get("android_package_prefix") or config.android_package_prefix()
@@ -1835,7 +1661,6 @@ echo "✓ {n_fs} 已安装到应用菜单"
             return raw
         return "fullscreen"
 
-    # ===== Helpers =====
     def _tar_add(self, t, name, content, mode=0o644):
         data = content.encode()
         info = tarfile.TarInfo(name=name)
