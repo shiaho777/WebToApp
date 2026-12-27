@@ -18,6 +18,84 @@
 
   var NOTICES = [
     {
+      "id": "2026-12-27-local-icons-and-downloads",
+      "publishedAt": "2026-12-27T02:07:01Z",
+      "title": {
+        "en": "Automatic app icons and cleaner download pages",
+        "zh": "应用图标自动生成，下载页统计脚本警告已修复",
+        "ja": "アプリアイコンの自動生成とダウンロードページの改善",
+        "ko": "앱 아이콘 자동 생성 및 다운로드 페이지 개선",
+        "ar": "إنشاء أيقونات التطبيقات تلقائيًا وتحسين صفحات التنزيل",
+        "ru": "Автоматические значки приложений и обновлённые страницы скачивания",
+        "es": "Iconos automáticos y mejoras en las páginas de descarga",
+        "pt": "Ícones automáticos e melhorias nas páginas de download",
+        "fr": "Création automatique d’icônes et amélioration des pages de téléchargement",
+        "de": "Automatische App-Symbole und verbesserte Downloadseiten"
+      },
+      "paragraphs": {
+        "en": [
+          "If you haven’t uploaded an icon and none is available from your site or uploaded files, WebToApp creates a 512 × 512 icon using your app’s name and theme color. If the first character can’t be displayed, a geometric design takes its place.",
+          "We filled in missing icons for 297 apps and fixed outdated icon links for 18 more. Existing icons were preserved. The app market, “My apps” and profiles now load app icons directly from WebToApp.",
+          "Download pages and installable web apps (PWAs) now use the same icons. We also fixed a browser warning caused by an extra analytics script. Visit and download counts still work as before.",
+          "These changes are live on the website. New Android, iOS, Windows, macOS and Linux builds include the icon. To change the icon on a device, open “My apps” → “…” → “Update this app”, rebuild and install the new version."
+        ],
+        "zh": [
+          "如果你没有上传图标，WebToApp 也没能从网站或上传的文件中提取图标，就会用应用名的首字和主题色生成一枚 512 × 512 图标。首字无法显示时，会改用几何图案。",
+          "我们已为 297 个应用补齐图标，并修复了另外 18 个应用的旧图标链接。原有图标保持不变。应用市场、「我的应用」和个人主页现在都直接从本站加载应用图标。",
+          "下载页和可安装的网页应用（PWA）也使用同一套图标。我们还解决了额外统计脚本触发浏览器警告的问题，原有的访问和下载统计不受影响。",
+          "网页上的更新已生效。新生成的 Android、iOS、Windows、macOS 和 Linux 安装包都会带上应用图标。如需更换设备上已安装应用的图标，请在「我的应用」中点「…」→「更新此应用」，重新生成并安装新版。"
+        ],
+        "ja": [
+          "アイコンを指定せず、サイトやアップロードしたファイルにも使えるアイコンがない場合、WebToApp がアプリ名とテーマカラーから 512 × 512 のアイコンを作成します。先頭の文字を表示できない場合は幾何学模様を使います。",
+          "アイコンがなかった 297 件のアプリにアイコンを追加し、別の 18 件で古い参照先を修正しました。既存のアイコンはそのままです。アプリマーケット、マイアプリ、プロフィールでは、当サイトから直接アイコンを読み込みます。",
+          "ダウンロードページとインストール可能なウェブアプリ（PWA）でも同じアイコンを使用します。追加の解析スクリプトが原因でブラウザに警告が出る問題も修正しました。アクセス数とダウンロード数の集計に影響はありません。",
+          "ウェブ上にはすでに反映されています。新しく生成する Android、iOS、Windows、macOS、Linux 版にはアプリアイコンが含まれます。インストール済みのアプリのアイコンを変えるには、「マイアプリ」→「…」→「このアプリを更新」から再生成し、新しいバージョンをインストールしてください。"
+        ],
+        "ko": [
+          "직접 아이콘을 지정하지 않았고 웹사이트나 업로드한 파일에서도 아이콘을 찾을 수 없으면 WebToApp이 앱 이름과 테마 색상으로 512 × 512 아이콘을 만듭니다. 첫 글자를 표시할 수 없을 때는 기하학적 무늬를 사용합니다.",
+          "아이콘이 없던 앱 297개에 아이콘을 추가하고 다른 앱 18개의 오래된 아이콘 링크를 수정했습니다. 기존 아이콘은 그대로 유지됩니다. 앱 마켓, ‘내 앱’, 프로필에서 앱 아이콘을 WebToApp에서 직접 불러옵니다.",
+          "다운로드 페이지와 설치형 웹 앱(PWA)에서도 같은 아이콘을 사용합니다. 추가 통계 스크립트 때문에 브라우저에 경고가 표시되던 문제도 해결했습니다. 방문 및 다운로드 집계는 그대로 유지됩니다.",
+          "웹사이트에는 이미 적용되었습니다. 새로 생성하는 Android, iOS, Windows, macOS, Linux 버전에 앱 아이콘이 포함됩니다. 기기에 설치된 앱의 아이콘을 바꾸려면 ‘내 앱’ → ‘…’ → ‘이 앱 업데이트’에서 앱을 다시 생성한 뒤 새 버전을 설치하세요."
+        ],
+        "ar": [
+          "إذا لم ترفع أيقونة ولم يجد WebToApp أيقونة مناسبة في موقعك أو ملفاتك المرفوعة، فسينشئ أيقونة بمقاس 512 × 512 بكسل باستخدام اسم التطبيق ولون السمة. وإذا تعذّر عرض الحرف الأول، فسيستخدم شكلًا هندسيًا.",
+          "أضفنا أيقونات إلى 297 تطبيقًا كانت تفتقر إليها وأصلحنا روابط الأيقونات القديمة في 18 تطبيقًا آخر. احتفظنا بالأيقونات الموجودة. يُحمّل سوق التطبيقات وقسم «تطبيقاتي» والملف الشخصي الأيقونات مباشرة من WebToApp.",
+          "تستخدم صفحات التنزيل وتطبيقات الويب القابلة للتثبيت (PWA) الأيقونات نفسها. عالجنا أيضًا تحذيرًا في المتصفح كان يسبّبه برنامج نصي إضافي للإحصاءات. يستمر احتساب الزيارات والتنزيلات كالمعتاد.",
+          "تظهر التغييرات على الموقع الآن. تشمل الإصدارات الجديدة لأنظمة Android وiOS وWindows وmacOS وLinux أيقونة التطبيق. لتغيير أيقونة تطبيق مثبّت على جهازك، افتح «تطبيقاتي» ثم «…» ثم «تحديث هذا التطبيق»، وأعد إنشاء التطبيق وثبّت الإصدار الجديد."
+        ],
+        "ru": [
+          "Если вы не загрузили значок и на сайте или в загруженных файлах нет подходящего изображения, WebToApp создаст значок 512 × 512 пикселей по названию приложения и цвету темы. Если первый символ нельзя отобразить, появится геометрический узор.",
+          "Мы добавили недостающие значки для 297 приложений и исправили устаревшие ссылки ещё для 18. Существующие значки сохранены. В маркете, разделе «Мои приложения» и профилях значки загружаются напрямую с WebToApp.",
+          "На страницах скачивания и в устанавливаемых веб-приложениях (PWA) используются те же значки. Мы также устранили предупреждение браузера, которое вызывал дополнительный скрипт аналитики. Посещения и скачивания учитываются как прежде.",
+          "На сайте изменения уже видны. Новые сборки для Android, iOS, Windows, macOS и Linux включают значок приложения. Чтобы сменить значок на устройстве, откройте «Мои приложения» → «…» → «Обновить приложение», соберите приложение заново и установите новую версию."
+        ],
+        "es": [
+          "Si no subes un icono y tampoco hay uno disponible en tu sitio o en los archivos que subiste, WebToApp crea un icono de 512 × 512 píxeles con el nombre de la app y el color del tema. Si no puede mostrar la inicial, usa un diseño geométrico.",
+          "Añadimos los iconos que faltaban en 297 apps y corregimos enlaces antiguos en otras 18. Conservamos los iconos existentes. El mercado, «Mis apps» y los perfiles ahora cargan los iconos directamente desde WebToApp.",
+          "Las páginas de descarga y las apps web instalables (PWA) usan los mismos iconos. También corregimos una advertencia del navegador causada por un script adicional de estadísticas. Las visitas y descargas se siguen contando como antes.",
+          "Los cambios ya están disponibles en la web. Las nuevas versiones para Android, iOS, Windows, macOS y Linux incluyen el icono de la app. Para cambiarlo en tu dispositivo, abre «Mis apps» → «…» → «Actualizar esta aplicación», vuelve a generar la app e instala la nueva versión."
+        ],
+        "pt": [
+          "Se você não enviar um ícone e não houver um disponível no site ou nos arquivos enviados, o WebToApp cria um ícone de 512 × 512 pixels com o nome do app e a cor do tema. Se a inicial não puder ser exibida, o ícone terá um desenho geométrico.",
+          "Adicionamos os ícones que faltavam em 297 apps e corrigimos links antigos em outros 18. Mantivemos os ícones existentes. O mercado, a seção “Meus apps” e os perfis agora carregam os ícones diretamente do WebToApp.",
+          "As páginas de download e os apps da web instaláveis (PWA) usam os mesmos ícones. Também corrigimos um aviso do navegador causado por um script adicional de estatísticas. A contagem de visitas e downloads continua funcionando como antes.",
+          "As mudanças já estão no site. As novas versões para Android, iOS, Windows, macOS e Linux incluem o ícone do app. Para alterar o ícone no dispositivo, acesse “Meus apps” → “…” → “Atualizar este aplicativo”, gere o app novamente e instale a nova versão."
+        ],
+        "fr": [
+          "Si vous ne fournissez pas d’icône et qu’aucune n’est disponible sur votre site ou dans vos fichiers, WebToApp crée une icône de 512 × 512 pixels à partir du nom de l’app et de la couleur du thème. Si l’initiale ne peut pas s’afficher, un motif géométrique la remplace.",
+          "Nous avons ajouté les icônes manquantes de 297 apps et corrigé les anciens liens de 18 autres. Les icônes existantes sont conservées. Le marché, « Mes apps » et les profils chargent maintenant les icônes directement depuis WebToApp.",
+          "Les pages de téléchargement et les applications web installables (PWA) utilisent les mêmes icônes. Nous avons aussi corrigé un avertissement du navigateur dû à un script de statistiques supplémentaire. Le comptage des visites et des téléchargements reste inchangé.",
+          "Les changements sont déjà visibles sur le site. Les nouvelles versions pour Android, iOS, Windows, macOS et Linux incluent l’icône de l’app. Pour la modifier sur votre appareil, ouvrez « Mes apps » → « … » → « Mettre à jour cette application », générez à nouveau l’app et installez la nouvelle version."
+        ],
+        "de": [
+          "Wenn Sie kein Symbol hochladen und weder Ihre Website noch die hochgeladenen Dateien ein passendes Bild enthalten, erstellt WebToApp aus dem App-Namen und der Designfarbe ein Symbol mit 512 × 512 Pixeln. Lässt sich das erste Zeichen nicht darstellen, erscheint ein geometrisches Muster.",
+          "Wir haben fehlende Symbole für 297 Apps ergänzt und veraltete Symbolverweise für 18 weitere korrigiert. Vorhandene Symbole bleiben erhalten. Der App-Markt, „Meine Apps“ und die Profile laden die Symbole jetzt direkt von WebToApp.",
+          "Die Downloadseiten und installierbaren Web-Apps (PWA) verwenden dieselben Symbole. Wir haben auch die Browserwarnung behoben, die ein zusätzliches Analyseskript auf diesen Seiten ausgelöst hat. Besuche und Downloads werden wie bisher gezählt.",
+          "Die Änderungen sind auf der Website bereits sichtbar. Neue Versionen für Android, iOS, Windows, macOS und Linux enthalten das App-Symbol. Um es auf Ihrem Gerät zu ändern, öffnen Sie „Meine Apps“ → „…“ → „Diese App aktualisieren“, erstellen Sie die App erneut und installieren Sie die neue Version."
+        ]
+      }
+    },
+    {
       "id": "2026-12-26-android-appearance-and-layout",
       "publishedAt": "2026-12-26T15:40:35Z",
       "title": {
