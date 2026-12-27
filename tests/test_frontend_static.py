@@ -208,10 +208,45 @@ class AnnouncementTests(unittest.TestCase):
 
     def test_notice_script_is_cache_busted(self):
         html = _read("index.html")
-        self.assertIn("js/announcements.js?v=20261227-icons", html)
+        self.assertIn("js/announcements.js?v=20261227-builds-fullscreen", html)
+
+    def test_build_recovery_and_fullscreen_notice(self):
+        src = _read("js/announcements.js").split("var NOTICES = [", 1)[1].lstrip()
+        notice, end = json.JSONDecoder().raw_decode(src)
+        previous, _ = json.JSONDecoder().raw_decode(src[end:].lstrip(", \r\n"))
+        self.assertEqual(notice["id"], "2026-12-27-build-recovery-and-fullscreen")
+        self.assertEqual(src.count(notice["id"]), 1)
+        self.assertEqual(previous["id"], "2026-12-27-local-icons-and-downloads")
+        self.assertGreater(notice["publishedAt"], previous["publishedAt"])
+        self.assertTrue(notice["publishedAt"].endswith("Z"))
+        self.assertEqual(set(notice["title"]), set(LANGS))
+        self.assertEqual(set(notice["paragraphs"]), set(LANGS))
+        labels = (
+            ("build.step.queued",),
+            ("HTML", "ZIP", "build.resumeUpload", "build.verifyAgain"),
+            ("6", "build.checkSubmission"),
+            ("Android", "config.immersiveTitle"),
+            ("APK", "history.title", "update.action"),
+        )
+        for lang in LANGS:
+            with self.subTest(lang=lang):
+                self.assertIn("Android", notice["title"][lang])
+                paragraphs = notice["paragraphs"][lang]
+                self.assertEqual(len(paragraphs), len(labels))
+                strings = _read(f"js/i18n.{lang}.js")
+                for paragraph, keys in zip(paragraphs, labels):
+                    for key in keys:
+                        if "." not in key:
+                            self.assertIn(key, paragraph)
+                            continue
+                        match = re.search(rf"""'{re.escape(key)}':\s*(['"])(.*?)\1""", strings)
+                        self.assertIsNotNone(match, key)
+                        self.assertIn(match.group(2), paragraph)
 
     def test_local_icons_and_downloads_notice(self):
-        src = _read("js/announcements.js").split("var NOTICES = [", 1)[1].lstrip()
+        src = _read("js/announcements.js")
+        start = src.index('"id": "2026-12-27-local-icons-and-downloads"')
+        src = src[src.rindex("{", 0, start):]
         notice, end = json.JSONDecoder().raw_decode(src)
         previous, _ = json.JSONDecoder().raw_decode(src[end:].lstrip(", \r\n"))
         self.assertEqual(notice["id"], "2026-12-27-local-icons-and-downloads")

@@ -18,6 +18,94 @@
 
   var NOTICES = [
     {
+      "id": "2026-12-27-build-recovery-and-fullscreen",
+      "publishedAt": "2026-12-27T09:38:39Z",
+      "title": {
+        "en": "Resume interrupted uploads and use the full screen on Android",
+        "zh": "上传中断可续传，修复 Android 横屏灰边",
+        "ja": "中断した送信の再開と Android の全画面表示の改善",
+        "ko": "전송 중단 시 이어서 진행하고 Android 가로 화면을 빈틈없이 사용하세요",
+        "ar": "استئناف الإرسال بعد انقطاعه وتحسين ملء الشاشة على Android",
+        "ru": "Возобновление отправки и полноэкранный режим на Android",
+        "es": "Recupera los envíos interrumpidos y aprovecha toda la pantalla en Android",
+        "pt": "Retome envios interrompidos e aproveite a tela inteira no Android",
+        "fr": "Reprise des envois interrompus et plein écran sur Android",
+        "de": "Unterbrochene Übertragungen fortsetzen und den Vollbildmodus auf Android nutzen"
+      },
+      "paragraphs": {
+        "en": [
+          "Whether you start with a URL or a file, you can now see when files are being prepared or uploaded, verification is running, and the request is being sent. “Queued” appears only after the server accepts the job.",
+          "Choose “Resume upload” if an HTML file, ZIP archive, custom icon or app description image stops uploading. Expired uploads restart with the files you selected. If verification times out, choose “Verify again” without redoing your settings.",
+          "No confirmation? Choose “Check status”. If you reload the same tab within 6 hours, WebToApp also checks for the original job. Automatic retries won’t create a second job or use another build credit.",
+          "On Android, “Immersive fullscreen” now lets the page fill the area around the camera cutout, removing the gray strip in landscape. Bottom input fields still move above the keyboard. Normal mode keeps its margins.",
+          "For an existing app, open “My apps” → “…” → “Update this app”, rebuild and install the new APK. The website improvements are already live."
+        ],
+        "zh": [
+          "用网址或文件生成应用时，可以看到文件准备、上传、安全验证和提交各个阶段的进度。服务器确认接收任务后，才会显示「排队中」。",
+          "上传 HTML、ZIP、自定义图标或应用介绍图片时断网，可点「继续上传」。上传过期后会重新上传已选文件。验证超时可点「重新验证」，当前页面的配置会保留。",
+          "提交后没收到确认，先点「查询提交状态」。6 小时内在原标签页刷新，系统也会尝试找回已接收的任务。自动重试不会重复排队或多扣生成额度。",
+          "Android 应用开启「沉浸全屏」后，横屏时网页可铺满摄像头周围的区域，消除挖孔侧的灰边。底部输入框仍会随软键盘弹出而上移，普通模式继续保留安全边距。",
+          "已安装的应用如需修复灰边，请在「我的应用」中点「…」→「更新此应用」，重新生成并安装新版 APK。网页端的改进已直接生效。"
+        ],
+        "ja": [
+          "URL からでもファイルからでも、準備、アップロード、認証、送信の進み具合がわかります。サーバーが作成依頼を受け付けてから「待機中」と表示されます。",
+          "HTML、ZIP、カスタムアイコン、アプリ紹介画像のアップロードが中断したら「送信を再開」を選んでください。期限切れの場合は選択済みのファイルを再送します。認証がタイムアウトした場合は、設定を保ったまま「再確認」できます。",
+          "受け付けの確認が届かない場合は「送信状況を確認」を選んでください。6 時間以内に同じタブを再読み込みしても、受け付け済みの依頼を自動で探します。自動再試行で依頼が重複したり、作成回数が余分に消費されたりすることはありません。",
+          "Android の「没入フルスクリーン」で横向きにしたとき、カメラの周囲までページが広がり、灰色の帯が残らなくなりました。画面下の入力欄は引き続きキーボードの上に移動します。通常モードの余白は変わりません。",
+          "インストール済みのアプリに反映するには、「マイアプリ」→「…」→「このアプリを更新」から再作成し、新しい APK をインストールしてください。サイトの改善はすでに反映されています。"
+        ],
+        "ko": [
+          "URL이나 파일로 앱을 만들 때 파일 준비, 업로드, 인증, 요청 전송 단계를 확인할 수 있습니다. 서버가 요청을 접수한 뒤에만 ‘대기 중’으로 표시됩니다.",
+          "HTML, ZIP, 맞춤 아이콘 또는 앱 소개 이미지 업로드가 끊기면 ‘업로드 계속’을 누르세요. 업로드 기한이 지나면 선택한 파일을 다시 전송합니다. 인증 시간이 초과되면 설정을 유지한 채 ‘다시 인증’을 누르세요.",
+          "접수 확인을 받지 못했다면 ‘전송 상태 확인’을 누르세요. 6시간 안에 같은 탭을 새로고침해도 접수된 작업을 다시 찾습니다. 자동 재시도 시 작업이 중복 등록되거나 생성 횟수가 추가로 차감되지 않습니다.",
+          "Android에서 ‘몰입형 전체 화면’을 켜면 가로 모드에서 카메라 주변까지 페이지가 채워져 회색 띠가 사라집니다. 하단 입력란은 키보드 위로 올라오며 일반 모드의 여백은 그대로 유지됩니다.",
+          "설치한 앱에 반영하려면 ‘내 앱’ → ‘…’ → ‘이 앱 업데이트’에서 앱을 다시 만들고 새 APK를 설치하세요. 웹사이트 개선 사항은 이미 적용되었습니다."
+        ],
+        "ar": [
+          "عند إنشاء تطبيق من رابط أو ملف، تظهر مراحل تجهيز الملفات ورفعها والتحقق وإرسال الطلب. لا تظهر حالة «في الانتظار» إلا بعد أن يقبل الخادم الطلب.",
+          "إذا انقطع رفع ملف HTML أو ZIP أو أيقونة مخصصة أو صور وصف التطبيق، اختر «متابعة الرفع». عند انتهاء المهلة تُرفع الملفات المحددة من جديد. وإذا انتهت مهلة التحقق، اختر «إعادة التحقق» مع الاحتفاظ بإعداداتك.",
+          "إذا لم يصلك تأكيد، اختر «التحقق من الحالة». عند تحديث علامة التبويب نفسها خلال 6 ساعات، يحاول الموقع أيضًا استعادة الطلب المقبول. لن تؤدي المحاولات التلقائية إلى تكرار الطلب أو خصم عملية إنشاء إضافية.",
+          "عند تفعيل «ملء الشاشة الغامر» على Android، تمتد الصفحة حول فتحة الكاميرا ويختفي الشريط الرمادي في الوضع الأفقي. تظل حقول الإدخال السفلية فوق لوحة المفاتيح عند ظهورها، وتبقى هوامش الوضع العادي كما هي.",
+          "لتطبيق الإصلاح على تطبيق مثبّت، افتح «تطبيقاتي»، ثم «…»، ثم «تحديث هذا التطبيق». أنشئ التطبيق من جديد وثبّت ملف APK الجديد. تحسينات الموقع متاحة الآن."
+        ],
+        "ru": [
+          "При создании приложения по ссылке или из файла теперь видны этапы подготовки, загрузки, проверки и отправки запроса. Статус «В очереди» появляется только после того, как сервер примет запрос.",
+          "Если загрузка HTML, ZIP, значка или изображений для описания прервалась, нажмите «Продолжить загрузку». Если срок загрузки истёк, выбранные файлы отправятся заново. При тайм-ауте проверки нажмите «Повторить проверку». Настройки сохранятся.",
+          "Не получили подтверждение? Нажмите «Проверить статус». Если обновить ту же вкладку в течение 6 часов, сайт также попытается найти принятый запрос. Автоматические повторы не создают дубликатов и не расходуют лимит сборок повторно.",
+          "На Android с настройкой «Полноэкранный режим» страница в альбомной ориентации теперь заполняет область вокруг выреза камеры. Серая полоса исчезла. Нижние поля ввода по-прежнему поднимаются над клавиатурой, а в обычном режиме сохранены отступы.",
+          "Для установленного приложения выберите «Мои приложения» → «…» → «Обновить приложение», соберите его заново и установите новый APK. Изменения на сайте уже действуют."
+        ],
+        "es": [
+          "Al crear una app desde una URL o un archivo, verás las etapas de preparación, subida, verificación y envío. «En cola» solo aparece cuando el servidor acepta la solicitud.",
+          "Si se interrumpe la subida de un HTML, un ZIP, un icono personalizado o imágenes de la descripción, pulsa «Reanudar subida». Si caduca la sesión, se vuelven a subir los archivos elegidos. Si se agota el tiempo de verificación, pulsa «Volver a verificar» sin perder la configuración.",
+          "Si no recibes confirmación, pulsa «Consultar estado». Si recargas la misma pestaña en las siguientes 6 horas, el sitio también intentará recuperar la solicitud aceptada. Los reintentos automáticos no duplican la solicitud ni consumen otra generación de tu cuota.",
+          "En Android, con «Pantalla completa inmersiva», la página se extiende alrededor de la cámara y desaparece la franja gris en horizontal. Los campos inferiores siguen subiendo por encima del teclado. El modo normal conserva sus márgenes.",
+          "Para corregir una app instalada, ve a «Mis apps» → «…» → «Actualizar esta aplicación», vuelve a generarla e instala el nuevo APK. Las mejoras del sitio ya están disponibles."
+        ],
+        "pt": [
+          "Ao criar um app a partir de uma URL ou de um arquivo, você acompanha a preparação, o envio dos arquivos, a verificação e o envio do pedido. O status “Na fila” só aparece quando o servidor aceita o pedido.",
+          "Se o envio de um HTML, ZIP, ícone personalizado ou imagem da descrição for interrompido, toque em “Continuar envio”. Se a sessão expirar, os arquivos selecionados serão reenviados. Se a verificação expirar, toque em “Verificar de novo” sem perder as configurações.",
+          "Se não receber confirmação, toque em “Consultar status”. Ao recarregar a mesma aba em até 6 horas, o site também tentará recuperar o pedido aceito. As tentativas automáticas não duplicam o pedido nem descontam outra geração da sua cota.",
+          "No Android, com “Tela cheia imersiva”, a página ocupa o espaço ao redor da câmera e a faixa cinza desaparece no modo paisagem. Os campos inferiores continuam subindo acima do teclado. As margens do modo normal foram mantidas.",
+          "Para corrigir um app instalado, acesse “Meus apps” → “…” → “Atualizar este aplicativo”, gere o app novamente e instale o novo APK. As melhorias do site já estão disponíveis."
+        ],
+        "fr": [
+          "Que vous partiez d’une URL ou d’un fichier, vous pouvez suivre la préparation, le transfert des fichiers, la vérification et l’envoi de la demande. Le statut « En attente » apparaît uniquement après acceptation par le serveur.",
+          "Si le transfert d’un fichier HTML ou ZIP, d’une icône personnalisée ou d’images de présentation s’interrompt, choisissez « Reprendre l’envoi ». Si la session a expiré, les fichiers sélectionnés sont renvoyés. Si la vérification expire, choisissez « Vérifier à nouveau » sans perdre vos réglages.",
+          "Pas de confirmation ? Choisissez « Vérifier l’état ». Si vous actualisez le même onglet dans les 6 heures, le site essaie aussi de retrouver la demande acceptée. Les tentatives automatiques ne créent pas de doublon et ne décomptent pas de génération supplémentaire.",
+          "Sur Android, avec « Plein écran immersif », la page s’étend autour de la caméra et la bande grise disparaît en mode paysage. Les champs du bas remontent toujours au-dessus du clavier. Le mode normal conserve ses marges.",
+          "Pour corriger une application installée, ouvrez « Mes apps » → « … » → « Mettre à jour cette application », générez-la à nouveau et installez le nouvel APK. Les améliorations du site sont déjà en ligne."
+        ],
+        "de": [
+          "Beim Erstellen einer App aus einer URL oder einer Datei sehen Sie jetzt die einzelnen Schritte von der Vorbereitung über den Upload und die Prüfung bis zum Absenden. „In Warteschlange“ erscheint erst, wenn der Server den Auftrag angenommen hat.",
+          "Wenn der Upload von HTML- oder ZIP-Dateien, eigenen Symbolen oder Bildern für die App-Beschreibung abbricht, wählen Sie „Upload fortsetzen“. Ist die Sitzung abgelaufen, werden die ausgewählten Dateien erneut hochgeladen. Läuft die Prüfung ab, bleiben Ihre Einstellungen bei „Erneut prüfen“ erhalten.",
+          "Keine Bestätigung erhalten? Wählen Sie „Status prüfen“. Wenn Sie denselben Tab innerhalb von 6 Stunden neu laden, sucht die Website ebenfalls nach dem angenommenen Auftrag. Automatische Wiederholungen erzeugen keinen zweiten Auftrag und belasten Ihr Kontingent nur einmal.",
+          "Mit der Einstellung „Immersiver Vollbildmodus“ auf Android füllt die Seite im Querformat auch den Bereich um die Kamera aus. Der graue Streifen entfällt. Die unteren Eingabefelder rücken weiterhin über die Tastatur. Im normalen Modus bleiben die Abstände erhalten.",
+          "Für eine bereits installierte App wählen Sie „Meine Apps“ → „…“ → „Diese App aktualisieren“. Erstellen Sie die App erneut und installieren Sie die neue APK. Die Verbesserungen der Website sind bereits verfügbar."
+        ]
+      }
+    },
+    {
       "id": "2026-12-27-local-icons-and-downloads",
       "publishedAt": "2026-12-27T02:07:01Z",
       "title": {
