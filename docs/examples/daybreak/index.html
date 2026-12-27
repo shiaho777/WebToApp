@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ff733e">
+  <title>Daybreak</title>
+  <link rel="icon" href="icon.png">
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      background: #102950;
+      color: #172947;
+      font-family: system-ui, sans-serif;
+    }
+    main {
+      display: grid;
+      place-content: center;
+      min-height: 100svh;
+      padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+      text-align: center;
+      background: linear-gradient(#ff9567, #ffe3ae 58%, #ffd38f 75%);
+      isolation: isolate;
+      position: relative;
+    }
+    svg {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+    h1 {
+      font-size: clamp(15px, 3vmin, 24px);
+      text-transform: uppercase;
+      letter-spacing: .24em;
+      margin: 0;
+    }
+    time {
+      display: block;
+      font-size: min(32vmin, 29vw);
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -.065em;
+      line-height: 1.15;
+      margin: .04em 0 .2em;
+    }
+    button {
+      font: 600 clamp(16px, 3vmin, 23px) system-ui, sans-serif;
+      padding: .8em 1.4em;
+      border: 0;
+      border-radius: 3em;
+      background: #172947;
+      color: white;
+      cursor: pointer;
+    }
+    #reset { background: #fff7e6; color: #172947; margin-left: .4em }
+    button:focus-visible { outline: 4px solid #2761dc; outline-offset: 3px }
+  </style>
+</head>
+<body>
+  <main>
+    <svg viewBox="0 0 1200 675" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <circle cx="600" cy="432" r="296" fill="#fff2c1"/>
+      <path fill="#ff9661" d="M0 227L169 334 211 317 402 473 537 554 746 467 798 470 983 328 1022 338 1200 199V675H0Z"/>
+      <path fill="#db5860" d="M0 292L80 355 138 348 262 450 327 446 487 530 547 557 702 507 858 478 958 393 1020 405 1140 295 1200 277V675H0Z"/>
+      <path fill="#774775" d="M0 353L86 432 169 444 313 525 499 563 694 533 804 528 925 468 1001 474 1120 389 1200 365V675H0Z"/>
+      <path fill="#373d70" d="M0 423L104 477 196 497 323 549 455 564 718 592 875 555 964 510 1051 496 1200 410V675H0Z"/>
+      <path fill="#142b50" d="M0 497L130 540 286 590 484 616 619 630 767 602 924 572 1110 515 1200 505V675H0Z"/>
+      <path d="M858 163q17 -4 28 7q6 -16 23 -20M926 114q11 -1 18 7q5 -12 15 -12M276 198q13 -2 21 8q8 -12 20 -11" fill="none" stroke="#723f49" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+    <h1>Daybreak</h1>
+    <time role="timer" aria-label="Time remaining">25:00</time>
+    <div>
+      <button id="toggle">Start focus</button>
+      <button id="reset">Reset</button>
+    </div>
+  </main>
+  <script>
+    const timer = document.querySelector('time')
+    const toggle = document.querySelector('#toggle')
+    const duration = 25 * 60 * 1000
+    let remaining = duration
+    let deadline = 0
+    let interval
+
+    function render() {
+      if (deadline) remaining = Math.max(0, deadline - Date.now())
+      if (!remaining) stop()
+      const seconds = Math.ceil(remaining / 1000)
+      timer.textContent = [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':')
+      toggle.textContent = deadline ? 'Pause' : remaining === duration ? 'Start focus' : remaining ? 'Resume' : 'Start again'
+    }
+
+    function stop() {
+      clearInterval(interval)
+      deadline = 0
+    }
+
+    toggle.addEventListener('click', () => {
+      if (deadline) {
+        render()
+        stop()
+      } else {
+        deadline = Date.now() + (remaining || duration)
+        interval = setInterval(render, 250)
+      }
+      render()
+    })
+
+    document.querySelector('#reset').addEventListener('click', () => {
+      stop()
+      remaining = duration
+      render()
+    })
+  </script>
+</body>
+</html>

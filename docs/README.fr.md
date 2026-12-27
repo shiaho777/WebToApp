@@ -9,7 +9,7 @@
 Un lien entre, des produits finis sortent pour **iPhone / iPad · Android · Windows · macOS · Linux** — plus un marché public d'apps, des profils de créateur, des commentaires et des notes, le tout sans inscription.
 
 [![Démo en direct](https://img.shields.io/badge/Démo_en_direct-shiaho.sbs-c97953?style=for-the-badge)](https://shiaho.sbs/WebToApp/)
-[![CI](https://img.shields.io/badge/CI-pytest%20336-059669?style=for-the-badge)](https://github.com/shiaho777/WebToApp/actions)
+[![CI](https://img.shields.io/github/actions/workflow/status/shiaho777/WebToApp/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/shiaho777/WebToApp/actions)
 [![Licence : MIT](https://img.shields.io/badge/License-MIT-1e1914?style=for-the-badge)](../LICENSE)
 [![Plateformes](https://img.shields.io/badge/Plateformes-5-736357?style=for-the-badge)](#ce-que-vous-obtenez)
 
@@ -33,29 +33,61 @@ Open source · Gratuit · Sans inscription. Essayez en direct sur **[shiaho.sbs]
 
 ## Captures d'écran
 
-<p align="center"><img src="assets/shots/landing.png" alt="Page d'accueil : collez un lien et démarrez — compteurs en direct des apps générées, téléchargements et visites" width="820"></p>
-<p align="center"><em>Collez un lien (ou déposez un fichier HTML) — les compteurs sont en direct.</em></p>
+[Daybreak](examples/daybreak) est un minuteur de 25 minutes. Téléchargez [daybreak.zip](examples/daybreak.zip) pour suivre les étapes ou créez votre propre archive ZIP avec `index.html` et `icon.png` à la racine. Les liens et les statistiques des captures proviennent d’un site de test local.
 
-<p align="center"><img src="assets/shots/config-about.png" alt="Configuration de l'app : nom, description, texte de la section À propos et jusqu'à 3 images auto-compressées" width="820"></p>
-<p align="center"><em>Nom, description en une ligne et la section À propos rédigée par le créateur avec jusqu'à 3 images — tout ce qui dépasse 800 Ko est compressé quasiment sans perte.</em></p>
+### 1. Partir d’un lien ou d’un fichier
 
-<p align="center"><img src="assets/shots/config-platforms.png" alt="Couleur de thème, icône récupérée et réglages par plateforme comme le mode immersif Android" width="820"></p>
-<p align="center"><em>Couleur de thème et icône récupérées depuis le site ; réglages par plateforme comme le plein écran immersif d'Android.</em></p>
+Collez un lien dans **URL du site** et cliquez sur **Commencer**. Pour Daybreak, choisissez **Fichier HTML** et envoyez le ZIP. Vous pouvez aussi envoyer un seul fichier HTML.
 
-<p align="center"><img src="assets/shots/config-publish.png" alt="Visibilité du lien et tags obligatoires avant la génération" width="820"></p>
-<p align="center"><em>Privé par défaut ou public sur le marché — les tags sont obligatoires pour que les apps restent découvrables.</em></p>
+<p align="center"><img src="assets/shots/landing.png" alt="Onglets URL et HTML sur la page d’accueil" width="820"></p>
 
-<p align="center"><img src="assets/shots/download-page.png" alt="Page de téléchargement générée : note, carte de créateur, commentaires et liste d'installation par plateforme" width="820"></p>
-<p align="center"><em>La page de l'app générée : liste d'installation à droite, note / créateur / commentaires à gauche.</em></p>
+### 2. Vérifier les réglages
 
-<p align="center"><img src="assets/shots/about-fold.png" alt="La section À propos dépliée, montrant le texte du créateur et une image téléversée" width="820"></p>
-<p align="center"><em>La section « À propos de cette page » porte le texte et les images du créateur — pas de remplissage générique.</em></p>
+Vérifiez le nom, la couleur et l’icône, puis choisissez 1 à 5 étiquettes. Chaque onglet affiche les réglages d’une plateforme. Sur Android, vous pouvez activer **Plein écran immersif** et conserver **Suivre le système** pour l’apparence. Si l’option **Activer la gestion cloud** est disponible, cochez-la avant la génération pour gérer l’application dès sa première version.
 
-<p align="center"><img src="assets/shots/market.png" alt="Marché public d'apps avec attribution du créateur, tags, temps relatif et notes sur chaque carte" width="820"></p>
-<p align="center"><em>Le marché public : cartes de créateur, filtres par tag, recherche et tri par plus récentes / mieux notées / plus téléchargées / plus visitées.</em></p>
+<p align="center"><img src="assets/shots/config-platforms.png" alt="Icône de Daybreak, étiquettes, gestion cloud et réglages Android" width="820"></p>
 
-<p align="center"><img src="assets/shots/history.png" alt="Historique de builds par appareil avec statistiques de visites, export et import" width="820"></p>
-<p align="center"><em>Votre historique reste lié à l'empreinte de l'appareil — avec statistiques de visites, régénération et export/import entre appareils.</em></p>
+### 3. Ajouter une description et des images
+
+Ouvrez **Description et images (facultatif)** pour rédiger un résumé destiné au marché et une présentation pour la page de téléchargement. Ajoutez jusqu’à 3 images. La version Android et le préfixe du paquet se règlent dans **Paramètres avancés**. [Image d’exemple](examples/daybreak-preview.png)
+
+<p align="center"><img src="assets/shots/config-about.png" alt="Description, aperçu de l’image et version Android" width="820"></p>
+
+### 4. Choisir la visibilité
+
+Le choix par défaut, **Public**, rend l’application visible sur le marché. Avec **Privé**, elle en est absente, mais toute personne disposant du lien peut ouvrir sa page. Vérifiez votre choix puis cliquez sur **Générer l’application**.
+
+<p align="center"><img src="assets/shots/config-publish.png" alt="Accès public sélectionné près du bouton de génération" width="820"></p>
+
+### 5. Partager la page de téléchargement
+
+Vérifiez l’état de chaque plateforme. Ici, les cinq sont prêtes. Cliquez sur **Ouvrir la page de téléchargement** pour voir le résultat ou sur **Copier le lien** pour partager un lien commun.
+
+<p align="center"><img src="assets/shots/generated.png" alt="Cinq plateformes prêtes et lien commun" width="820"></p>
+
+### 6. Choisir un appareil
+
+La page propose en premier le téléchargement pour l’appareil utilisé. Dépliez **Autres appareils** pour voir les autres. Sur iPhone ou iPad, ouvrez la page dans Safari et suivez les instructions d’installation du profil.
+
+<p align="center"><img src="assets/shots/download-page.png" alt="Téléchargement macOS et liste des quatre autres plateformes" width="820"></p>
+
+### 7. Relire la présentation
+
+Dépliez **À propos de cette page** pour retrouver votre texte et vos images. Plus bas, les visiteurs peuvent consulter le profil du créateur et laisser un commentaire, avec une note en étoiles s’ils le souhaitent.
+
+<p align="center"><img src="assets/shots/about-fold.png" alt="Aperçu du minuteur, profil du créateur et exemple de commentaire" width="820"></p>
+
+### 8. Trouver une application publique
+
+Sur la page de création, faites défiler jusqu’à **Marché des apps**. Recherchez un nom, filtrez par étiquette ou par langue et triez par note, téléchargements ou visites.
+
+<p align="center"><img src="assets/shots/market.png" alt="Daybreak dans le marché et filtres par étiquette et langue" width="820"></p>
+
+### 9. Mettre à jour une application
+
+Dans **Mes apps**, sélectionnez une application pour afficher ses statistiques. Dans le menu **…** de sa ligne, choisissez **Mettre à jour cette application** pour modifier ses réglages. Le menu **…** à côté du tri propose **Exporter l’historique** et **Importer l’historique**.
+
+<p align="center"><img src="assets/shots/history.png" alt="Statistiques et menu de mise à jour de Daybreak" width="820"></p>
 
 ---
 
@@ -81,8 +113,8 @@ Open source · Gratuit · Sans inscription. Essayez en direct sur **[shiaho.sbs]
 - **Communauté sans comptes** : l'empreinte de l'appareil devient une identité publique persistante (`?u=N`) — nom modifiable, bio Markdown et avatar. Les créateurs sont crédités sur leurs apps et disposent d'une page de profil publique.
 - **Commentaires et notes** : chaque page d'app a un fil de commentaires avec note optionnelle de 1–5 étoiles ; les moyennes remontent sur les cartes du marché.
 - **Marché public d'apps** : filtres par tag, recherche et tri par plus récentes, mieux notées (moyenne → nombre), plus téléchargées ou plus visitées — avec horodatages relatifs.
-- **Échange dynamique d'URL sur iOS** : le Web Clip pointe vers `/a/<id>/launch`, donc l'URL cible peut changer côté serveur sans réinstallation.
-- **Historique par appareil** : les builds sont enregistrées contre l'empreinte de l'appareil avec stats de visites/téléchargements, régénération et export/import entre appareils. Supprimer une entrée retire complètement l'app.
+- **iPhone et iPad**. Le Web Clip ouvre directement l’URL de destination. Si vous changez cette adresse, installez le profil mis à jour.
+- **Historique**. Retirer une entrée de ce navigateur laisse le lien de partage actif. La suppression définitive de l’application désactive ses liens et supprime les fichiers hébergés ainsi que la clé de signature.
 - **Nettoyage automatique** : les apps sans visite pendant 30 jours sont récupérées automatiquement.
 - **Offload Cloudflare R2 optionnel** : les téléchargements redirigent vers le CDN, épargnant la bande passante de l'origine.
 - **UI multilingue** : 10 langues — English, 简体中文, 日本語, العربية (RTL), Русский, Español, Português, Français, Deutsch, 한국어 — avec les pages de téléchargement générées elles aussi localisées.
@@ -95,24 +127,24 @@ Pas d'inscription : à la première apparition d'un appareil, son empreinte reç
 
 ## Taille de l'app
 
-Chaque paquet est une fine porte d'entrée vers votre site — il n'embarque aucun contenu du site, donc les artefacts se mesurent en **kilooctets, pas en mégaoctets**.
+Ces tailles ont été mesurées sur les fichiers de Daybreak générés en local le 27 décembre 2026 sans gestion cloud. Elles varient selon l’icône, la signature et les réglages.
 
-<p align="center"><img src="assets/fig-sizes.svg" alt="Tailles mesurées : macOS 135 Ko, Android 21 Ko, iOS 4 Ko, Windows 1,2 Ko, Linux 0,7 Ko" width="760"></p>
+<p align="center"><img src="assets/fig-sizes.svg" alt="Taille des téléchargements de Daybreak" width="760"></p>
 
-| Plateforme | Paquet | Taille typique | Contenu |
+| Plateforme | Paquet | Daybreak (KiB) | Contenu |
 | --- | --- | --- | --- |
-| Android | `android.apk` | **~21 Ko** | Un vrai WebView APK installable (signé v1+v2+v3) |
-| iOS / iPadOS | `ios.mobileconfig` | **~4 Ko** | Un profil de configuration Web Clip |
-| macOS | `macos.zip` | **~135 Ko** | Un bundle `.app` (fenêtre WKWebView native + icône) |
-| Windows | `windows.zip` | **~1,2 Ko** | Un lanceur `.bat` + assistant de raccourci + icône |
-| Linux | `linux.tar.gz` | **~0,7 Ko** | Une entrée `.desktop` + script d'installation + icône |
+| Android | `Daybreak-android.apk` | **89.5** | Un vrai WebView APK installable (signé v1+v2+v3) |
+| iOS / iPadOS | `Daybreak-ios.mobileconfig` | **15.4** | Un profil de configuration Web Clip |
+| macOS | `Daybreak-macos.zip` | **161.6** | Un bundle `.app` (fenêtre WKWebView native + icône) |
+| Windows | `Daybreak-windows.zip` | **20.6** | Un lanceur `.bat` + assistant de raccourci + icône |
+| Linux | `Daybreak-linux.tar.gz` | **10.5** | Une entrée `.desktop` + script d'installation + icône |
 
 ## Stack technique
 
 - Backend : Python + FastAPI + Uvicorn · stores SQLite (historique, tâches, communauté)
 - Frontend : HTML / CSS / JS pur — pas d'étape de build, servi directement par le backend
-- Empaquetage : Android SDK (aapt2 / d8 / apktool / apksigner / zipalign), Pillow, openssl
-- CI : `pytest tests/` sur Python 3.10 / 3.11 / 3.12 — **336 tests**
+- Empaquetage : Android SDK (aapt2 / d8 / apksigner / zipalign), JDK, Pillow, OpenSSL
+- CI : `pytest tests/` sur Python 3.10 / 3.11 / 3.12
 
 ## Structure du projet
 
@@ -121,7 +153,7 @@ Chaque paquet est une fine porte d'entrée vers votre site — il n'embarque auc
 ├── index.html                 Page d'accueil + formulaire de build
 ├── css/ js/ assets/           Assets statiques du frontend
 │   ├── js/i18n.js             Runtime i18n léger (10 langues)
-│   ├── js/i18n.strings.js     Toutes les traductions
+│   ├── js/i18n.<lang>.js      Toutes les traductions
 │   ├── js/community.js        Commentaires / notes / bloc créateur sur les pages d'app
 │   └── js/mdmini.js           Mini moteur de rendu Markdown pour les bios
 ├── server/
@@ -144,7 +176,7 @@ Chaque paquet est une fine porte d'entrée vers votre site — il n'embarque auc
 
 ## Démarrage rapide
 
-Nécessite Python 3.10+. Construire l'APK Android demande l'Android SDK et `apktool` (repli sur un paquet PWA hors-ligne s'ils manquent).
+Python 3.10 ou une version ultérieure est nécessaire. Pour générer des APK signés en local, installez le SDK Android, un JDK et OpenSSL. Consultez le [guide de déploiement](DEPLOY.fr.md).
 
 ```bash
 # 1. Créez un environnement virtuel et installez les dépendances

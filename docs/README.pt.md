@@ -9,7 +9,7 @@
 Um link entra, saem produtos prontos para **iPhone / iPad · Android · Windows · macOS · Linux** — além de um mercado público de apps, perfis de criador, comentários e avaliações, tudo sem cadastro.
 
 [![Demo ao vivo](https://img.shields.io/badge/Demo_ao_vivo-shiaho.sbs-c97953?style=for-the-badge)](https://shiaho.sbs/WebToApp/)
-[![CI](https://img.shields.io/badge/CI-pytest%20336-059669?style=for-the-badge)](https://github.com/shiaho777/WebToApp/actions)
+[![CI](https://img.shields.io/github/actions/workflow/status/shiaho777/WebToApp/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/shiaho777/WebToApp/actions)
 [![Licença: MIT](https://img.shields.io/badge/License-MIT-1e1914?style=for-the-badge)](../LICENSE)
 [![Plataformas](https://img.shields.io/badge/Plataformas-5-736357?style=for-the-badge)](#o-que-você-recebe)
 
@@ -33,29 +33,61 @@ Open source · Grátis · Sem cadastro. Experimente ao vivo em **[shiaho.sbs](ht
 
 ## Capturas de tela
 
-<p align="center"><img src="assets/shots/landing.png" alt="Página inicial: cole um link e comece — contadores ao vivo de apps geradas, downloads e visitas" width="820"></p>
-<p align="center"><em>Cole um link (ou solte um arquivo HTML) — os contadores são ao vivo.</em></p>
+[Daybreak](examples/daybreak) é um temporizador de 25 minutos. Baixe [daybreak.zip](examples/daybreak.zip) para seguir o exemplo ou crie seu próprio ZIP com `index.html` e `icon.png` na raiz. Os links e as estatísticas das capturas são de um site de teste local.
 
-<p align="center"><img src="assets/shots/config-about.png" alt="Configuração do app: nome, descrição, texto da seção Sobre e até 3 imagens auto-comprimidas" width="820"></p>
-<p align="center"><em>Nome, descrição de uma linha e a seção Sobre escrita pelo criador com até 3 imagens — o que passar de 800KB é comprimido quase sem perda.</em></p>
+### 1. Comece com um link ou arquivo
 
-<p align="center"><img src="assets/shots/config-platforms.png" alt="Cor de tema, ícone recuperado e ajustes por plataforma como o modo imersivo do Android" width="820"></p>
-<p align="center"><em>Cor de tema e ícone recuperados do site; ajustes por plataforma como o modo imersivo do Android.</em></p>
+Cole o link em **URL do site** e clique em **Começar**. Para testar o Daybreak, escolha **Arquivo HTML** e envie o ZIP. Também é possível enviar um único arquivo HTML.
 
-<p align="center"><img src="assets/shots/config-publish.png" alt="Visibilidade do link e tags obrigatórias antes de gerar" width="820"></p>
-<p align="center"><em>Privado por padrão ou público no mercado — as tags são obrigatórias para manter os apps descobríveis.</em></p>
+<p align="center"><img src="assets/shots/landing.png" alt="Abas de URL e HTML na página inicial" width="820"></p>
 
-<p align="center"><img src="assets/shots/download-page.png" alt="Página de download gerada: avaliação, cartão de criador, comentários e lista de instalação por plataforma" width="820"></p>
-<p align="center"><em>A página do app gerado: lista de instalação à direita, avaliação / criador / comentários à esquerda.</em></p>
+### 2. Confira as configurações
 
-<p align="center"><img src="assets/shots/about-fold.png" alt="A seção Sobre expandida, mostrando texto do criador e uma imagem enviada" width="820"></p>
-<p align="center"><em>A seção «Sobre esta página» carrega o texto e as imagens do criador — sem texto de enchimento.</em></p>
+Confira o nome, a cor e o ícone. Escolha de 1 a 5 tags. Cada aba mostra as opções de uma plataforma. No Android, você pode ativar **Tela cheia imersiva** e manter a aparência em **Seguir o sistema**. Se a opção **Ativar gestão na nuvem** estiver disponível, marque-a antes de gerar o app para gerenciá-lo desde a primeira versão.
 
-<p align="center"><img src="assets/shots/market.png" alt="Mercado público de apps com atribuição de criador, tags, tempo relativo e avaliações em cada cartão" width="820"></p>
-<p align="center"><em>O mercado público: cartões de criador, filtros por tag, busca e ordenação por mais recentes / melhor avaliados / mais baixados / mais visitados.</em></p>
+<p align="center"><img src="assets/shots/config-platforms.png" alt="Ícone do Daybreak, tags, gestão na nuvem e ajustes do Android" width="820"></p>
 
-<p align="center"><img src="assets/shots/history.png" alt="Histórico de builds por dispositivo com estatísticas de visitas, exportação e importação" width="820"></p>
-<p align="center"><em>O seu histórico fica ligado à impressão digital do dispositivo — com estatísticas de visitas, regenerar e exportar/importar entre dispositivos.</em></p>
+### 3. Adicione uma descrição e imagens
+
+Abra **Descrição e imagens (opcional)** e escreva um resumo para o mercado e uma apresentação para a página de download. Adicione até 3 imagens. Em **Configurações avançadas**, você pode definir a versão e o prefixo do pacote Android. [Imagem de exemplo](examples/daybreak-preview.png)
+
+<p align="center"><img src="assets/shots/config-about.png" alt="Descrição, prévia da imagem e versão do Android" width="820"></p>
+
+### 4. Escolha a visibilidade
+
+A opção padrão, **Público**, lista o app no mercado. Com **Privado**, o app fica fora do mercado, mas qualquer pessoa com o link pode abrir a página. Confira a seleção e clique em **Gerar app**.
+
+<p align="center"><img src="assets/shots/config-publish.png" alt="Opção de acesso público ao lado do botão de geração" width="820"></p>
+
+### 5. Compartilhe a página de download
+
+Confira o status de cada plataforma. No exemplo, as cinco estão prontas. Clique em **Abrir página de download** para conferir o resultado ou em **Copiar link** para compartilhar um só link.
+
+<p align="center"><img src="assets/shots/generated.png" alt="Cinco plataformas prontas e link compartilhado" width="820"></p>
+
+### 6. Escolha o dispositivo
+
+A primeira opção de download é para o dispositivo atual. Abra **Outros dispositivos** para ver as demais. No iPhone ou iPad, abra a página no Safari e siga as instruções de instalação do perfil.
+
+<p align="center"><img src="assets/shots/download-page.png" alt="Download para macOS e lista dos outros quatro dispositivos" width="820"></p>
+
+### 7. Confira a apresentação
+
+Abra **Sobre esta página** para ver o texto e as imagens que você adicionou. Abaixo, os visitantes podem consultar o perfil do criador, deixar um comentário e, se quiserem, dar uma nota em estrelas.
+
+<p align="center"><img src="assets/shots/about-fold.png" alt="Prévia do temporizador, perfil do criador e comentário de exemplo" width="820"></p>
+
+### 8. Encontre um app público
+
+Na página de criação, role até **Mercado de apps**. Busque por nome, filtre por tag ou idioma e ordene por avaliações, downloads ou visitas.
+
+<p align="center"><img src="assets/shots/market.png" alt="Daybreak no mercado com filtros de tag e idioma" width="820"></p>
+
+### 9. Atualize um app
+
+Em **Meus apps**, selecione um app para consultar as estatísticas. Abra o menu **…** na linha do app e escolha **Atualizar este aplicativo** para editar as configurações. O menu **…** ao lado da ordenação contém **Exportar histórico** e **Importar histórico**.
+
+<p align="center"><img src="assets/shots/history.png" alt="Estatísticas e menu de atualização do Daybreak" width="820"></p>
 
 ---
 
@@ -81,8 +113,8 @@ Open source · Grátis · Sem cadastro. Experimente ao vivo em **[shiaho.sbs](ht
 - **Comunidade sem contas**: a impressão digital do dispositivo vira uma identidade pública persistente (`?u=N`) — nome editável, bio em Markdown e avatar. Criadores são creditados nos seus apps e têm uma página de perfil pública.
 - **Comentários e avaliações**: cada página de app tem um fio de comentários com avaliação opcional de 1–5 estrelas; as médias aparecem nos cartões do mercado.
 - **Mercado público de apps**: filtros por tag, busca e ordenação por mais recentes, melhor avaliados (média → contagem), mais baixados ou mais visitados — com tempos relativos.
-- **Troca dinâmica de URL no iOS**: o Web Clip aponta para `/a/<id>/launch`, então a URL de destino pode mudar no servidor sem reinstalação.
-- **Histórico por dispositivo**: builds são guardadas contra a impressão digital do dispositivo com estatísticas de visitas/downloads, regenerar e exportar/importar entre dispositivos. Apagar uma entrada remove o app por completo.
+- **iPhone e iPad**. O Web Clip abre a URL de destino diretamente. Se mudar a URL, instale o perfil atualizado.
+- **Histórico**. Remover o registro deste navegador mantém o link compartilhado ativo. Excluir o app permanentemente desativa os links e apaga os arquivos hospedados e a chave de assinatura.
 - **Limpeza automática**: apps sem visitas por 30 dias são recolhidas automaticamente.
 - **Offload opcional para Cloudflare R2**: downloads redirecionam para o CDN, poupando a banda da origem.
 - **UI multilíngue**: 10 idiomas — English, 简体中文, 日本語, العربية (RTL), Русский, Español, Português, Français, Deutsch, 한국어 — com as páginas de download geradas também localizadas.
@@ -95,24 +127,24 @@ Não há registo: na primeira vez que um dispositivo aparece, a sua impressão d
 
 ## Tamanho do app
 
-Cada pacote é uma fina porta de entrada para o seu site — não inclui o conteúdo do site, por isso os artefatos medem-se em **kilobytes, não megabytes**.
+Estes são os tamanhos dos arquivos do Daybreak gerados localmente em 27 de dezembro de 2026 com a gestão na nuvem desativada. Os valores variam conforme o ícone, a assinatura e as configurações.
 
-<p align="center"><img src="assets/fig-sizes.svg" alt="Tamanhos medidos: macOS 135KB, Android 21KB, iOS 4KB, Windows 1.2KB, Linux 0.7KB" width="760"></p>
+<p align="center"><img src="assets/fig-sizes.svg" alt="Tamanhos dos downloads do Daybreak" width="760"></p>
 
-| Plataforma | Pacote | Tamanho típico | Conteúdo |
+| Plataforma | Pacote | Daybreak (KiB) | Conteúdo |
 | --- | --- | --- | --- |
-| Android | `android.apk` | **~21 KB** | Um WebView APK real e instalável (assinado v1+v2+v3) |
-| iOS / iPadOS | `ios.mobileconfig` | **~4 KB** | Um perfil de configuração Web Clip |
-| macOS | `macos.zip` | **~135 KB** | Um bundle `.app` (janela WKWebView nativa + ícone) |
-| Windows | `windows.zip` | **~1.2 KB** | Um launcher `.bat` + auxiliar de atalho + ícone |
-| Linux | `linux.tar.gz` | **~0.7 KB** | Uma entrada `.desktop` + script de instalação + ícone |
+| Android | `Daybreak-android.apk` | **89.5** | Um WebView APK real e instalável (assinado v1+v2+v3) |
+| iOS / iPadOS | `Daybreak-ios.mobileconfig` | **15.4** | Um perfil de configuração Web Clip |
+| macOS | `Daybreak-macos.zip` | **161.6** | Um bundle `.app` (janela WKWebView nativa + ícone) |
+| Windows | `Daybreak-windows.zip` | **20.6** | Um launcher `.bat` + auxiliar de atalho + ícone |
+| Linux | `Daybreak-linux.tar.gz` | **10.5** | Uma entrada `.desktop` + script de instalação + ícone |
 
 ## Stack técnica
 
 - Backend: Python + FastAPI + Uvicorn · stores SQLite (histórico, tarefas, comunidade)
 - Frontend: HTML / CSS / JS puro — sem passo de build, servido diretamente pelo backend
-- Empacotamento: Android SDK (aapt2 / d8 / apktool / apksigner / zipalign), Pillow, openssl
-- CI: `pytest tests/` em Python 3.10 / 3.11 / 3.12 — **336 testes**
+- Empacotamento: Android SDK (aapt2 / d8 / apksigner / zipalign), JDK, Pillow, OpenSSL
+- CI: `pytest tests/` em Python 3.10 / 3.11 / 3.12
 
 ## Estrutura do projeto
 
@@ -121,7 +153,7 @@ Cada pacote é uma fina porta de entrada para o seu site — não inclui o conte
 ├── index.html                 Página inicial + formulário de build
 ├── css/ js/ assets/           Assets estáticos do frontend
 │   ├── js/i18n.js             Runtime i18n leve (10 idiomas)
-│   ├── js/i18n.strings.js     Todas as traduções
+│   ├── js/i18n.<lang>.js      Todas as traduções
 │   ├── js/community.js        Comentários / avaliações / bloco de criador nas páginas de app
 │   └── js/mdmini.js           Mini renderizador Markdown para bios
 ├── server/
@@ -144,7 +176,7 @@ Cada pacote é uma fina porta de entrada para o seu site — não inclui o conte
 
 ## Início rápido
 
-Requer Python 3.10+. Construir o APK Android precisa do Android SDK e do `apktool` (degrada para um pacote PWA offline quando faltam).
+É necessário ter Python 3.10 ou superior. Para gerar APKs assinados localmente, instale o Android SDK, um JDK e o OpenSSL. Consulte o [guia de implantação](DEPLOY.pt.md).
 
 ```bash
 # 1. Crie um ambiente virtual e instale as dependências

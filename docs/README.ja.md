@@ -9,7 +9,7 @@
 リンクを一つ入れるだけで、**iPhone / iPad · Android · Windows · macOS · Linux** 向けの完成品が出てきます——さらに公開アプリマーケット、クリエイタープロフィール、コメントと評価付き。登録は不要です。
 
 [![ライブデモ](https://img.shields.io/badge/ライブデモ-shiaho.sbs-c97953?style=for-the-badge)](https://shiaho.sbs/WebToApp/)
-[![CI](https://img.shields.io/badge/CI-pytest%20336-059669?style=for-the-badge)](https://github.com/shiaho777/WebToApp/actions)
+[![CI](https://img.shields.io/github/actions/workflow/status/shiaho777/WebToApp/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/shiaho777/WebToApp/actions)
 [![ライセンス: MIT](https://img.shields.io/badge/License-MIT-1e1914?style=for-the-badge)](../LICENSE)
 [![プラットフォーム](https://img.shields.io/badge/プラットフォーム-5-736357?style=for-the-badge)](#生成されるもの)
 
@@ -33,29 +33,61 @@ URL を入力——または自分の `.html` / `.zip` をアップロード—�
 
 ## スクリーンショット
 
-<p align="center"><img src="assets/shots/landing.png" alt="ランディングページ：リンクを貼るだけ。生成数・ダウンロード数・閲覧数はライブカウンター" width="820"></p>
-<p align="center"><em>リンクを貼る（または HTML ファイルをドロップ）——カウンターはすべてリアルタイム。</em></p>
+[Daybreak](examples/daybreak) は 25 分の集中タイマーです。[daybreak.zip](examples/daybreak.zip) をダウンロードして試せます。自分で作る場合は `index.html` と `icon.png` を ZIP の直下に入れます。画像のリンクや統計はローカルのテスト環境のものです。
 
-<p align="center"><img src="assets/shots/config-about.png" alt="アプリ設定：名前、説明、About セクションのテキストと最大 3 枚の自動圧縮画像" width="820"></p>
-<p align="center"><em>名前、一行説明、クリエイターが書く About セクション（最大 3 枚の画像付き）——800KB 超はほぼ無劣化で自動圧縮。</em></p>
+### 1. URL またはファイルから始める
 
-<p align="center"><img src="assets/shots/config-platforms.png" alt="テーマカラー、復元されたアイコン、Android 没入モードなどのプラットフォーム別設定" width="820"></p>
-<p align="center"><em>テーマカラーとアイコンはサイトから自動復元。Android の没入フルスクリーンなど、プラットフォーム別の切替も可能。</em></p>
+「ウェブサイトURL」にリンクを貼り付け、「作成を開始」を押します。Daybreak を試す場合は「HTML ファイル」を選び、ZIP をアップロードします。単一の HTML ファイルも使えます。
 
-<p align="center"><img src="assets/shots/config-publish.png" alt="生成前のリンク公開範囲と必須タグ" width="820"></p>
-<p align="center"><em>非公開リンクかマーケット公開か——タグは必須で、アプリの発見性を担保します。</em></p>
+<p align="center"><img src="assets/shots/landing.png" alt="トップページの URL と HTML ファイルの切り替え" width="820"></p>
 
-<p align="center"><img src="assets/shots/download-page.png" alt="生成されたダウンロードページ：評価、クリエイターカード、コメント、プラットフォーム別インストールリスト" width="820"></p>
-<p align="center"><em>生成されたアプリページ：右にインストールリスト、左に評価・クリエイター・コメント。</em></p>
+### 2. アプリの設定を確認する
 
-<p align="center"><img src="assets/shots/about-fold.png" alt="展開された「このページについて」——クリエイターのテキストとアップロード画像" width="820"></p>
-<p align="center"><em>「このページについて」にはクリエイター自身の文章と画像が入ります——定型文の埋め草はありません。</em></p>
+名前、テーマカラー、アイコンを確認し、タグを 1～5 個選びます。各タブでプラットフォーム別の設定を確認できます。Android では「没入フルスクリーン」を選べます。外観の初期設定は「システムに合わせる」です。対応サイトで初回からクラウド管理を使うには、生成前に「クラウド管理を有効化」をオンにします。
 
-<p align="center"><img src="assets/shots/market.png" alt="公開アプリマーケット：すべてのカードに作成者、タグ、相対時刻、評価" width="820"></p>
-<p align="center"><em>公開マーケット：クリエイターカード、タグ絞り込み、検索、最新 / 高評価順 / ダウンロード順 / 閲覧順の並び替え。</em></p>
+<p align="center"><img src="assets/shots/config-platforms.png" alt="Daybreak のアイコン、タグ、クラウド管理と Android の設定" width="820"></p>
 
-<p align="center"><img src="assets/shots/history.png" alt="デバイスごとのビルド履歴：訪問統計、エクスポートとインポート" width="820"></p>
-<p align="center"><em>履歴はデバイスフィンガープリントに紐付き——訪問統計、再生成、デバイス間のエクスポート/インポートに対応。</em></p>
+### 3. 説明と画像を追加する
+
+「説明と画像（任意）」を開き、マーケット用の短い説明とダウンロードページ用の紹介文を入力します。画像は 3 枚まで追加できます。Android のバージョンやパッケージ名は「詳細設定」で設定します。 [画像のサンプル](examples/daybreak-preview.png)
+
+<p align="center"><img src="assets/shots/config-about.png" alt="紹介文、画像プレビューと Android のバージョン設定" width="820"></p>
+
+### 4. 公開範囲を選ぶ
+
+初期設定の「公開」ではマーケットに掲載されます。「非公開」にすると掲載されませんが、リンクを知っている人は誰でもアクセスできます。設定を確認して「アプリを生成」を押します。
+
+<p align="center"><img src="assets/shots/config-publish.png" alt="生成ボタンの横で公開を選択した状態" width="820"></p>
+
+### 5. 作成結果を共有する
+
+各プラットフォームの進捗を確認します。画像では 5 種類すべてが完成しています。「ダウンロードページを開く」で確認し、「リンクをコピー」で全端末共通のリンクを共有できます。
+
+<p align="center"><img src="assets/shots/generated.png" alt="5 種類の生成完了と共通リンク" width="820"></p>
+
+### 6. 端末に合わせてインストールする
+
+現在の端末向けの項目が最初に表示されます。別の端末向けのファイルは「その他の端末」を開いて選びます。iPhone や iPad では Safari でページを開き、案内に従ってプロファイルをインストールします。
+
+<p align="center"><img src="assets/shots/download-page.png" alt="macOS 用のボタンと展開した他の端末の一覧" width="820"></p>
+
+### 7. 紹介文を確認する
+
+「このページについて」を開くと、入力した紹介文と画像が表示されます。その下には作成者の情報とコメント欄があり、コメントに星評価を添えることもできます。
+
+<p align="center"><img src="assets/shots/about-fold.png" alt="タイマーの画像、作成者情報とコメント例" width="820"></p>
+
+### 8. 公開アプリを探す
+
+作成ページを下にスクロールすると「アプリマーケット」があります。名前で検索し、タグや言語で絞り込み、評価、ダウンロード数、閲覧数で並べ替えられます。
+
+<p align="center"><img src="assets/shots/market.png" alt="マーケットの Daybreak とタグ・言語フィルター" width="820"></p>
+
+### 9. アプリを更新する
+
+「マイアプリ」でアプリを選ぶと統計を確認できます。その行の **…** から「このアプリを更新」を選んで設定を変更します。並べ替えの横の **…** には「履歴をエクスポート」と「履歴をインポート」があります。
+
+<p align="center"><img src="assets/shots/history.png" alt="Daybreak の統計と更新メニュー" width="820"></p>
 
 ---
 
@@ -81,8 +113,8 @@ URL を入力——または自分の `.html` / `.zip` をアップロード—�
 - **アカウント不要のコミュニティ**：デバイスフィンガープリントが永続的な公開 ID（`?u=N`）に。名前・Markdown プロフィール・アバターは編集可能。発行したアプリにはクリエイターカードが付き、公開プロフィールページも持てます。
 - **コメントと評価**：各アプリページにコメント欄があり、任意で 1〜5 星の評価を付けられます。平均点はマーケットカードに反映。
 - **公開アプリマーケット**：タグ絞り込み、検索、最新 / 高評価（平均→件数）/ ダウンロード数 / 閲覧数の並び替え——相対時刻表示。
-- **iOS の動的 URL 切替**：Web Clip は `/a/<id>/launch` を指すため、再インストールなしでサーバー側から遷移先を変更可能。
-- **デバイスごとの履歴**：ビルドはデバイスフィンガープリントに保存され、訪問/ダウンロード統計、再生成、エクスポート/インポートに対応。削除すればアプリ本体も完全に消えます。
+- **iPhone / iPad** の Web クリップは対象 URL を直接開きます。URL を変更したら、新しいプロファイルをインストールしてください。
+- **履歴**からこのブラウザの記録を削除しても共有リンクは使えます。アプリを完全に削除するとリンクが無効になり、ホストされたファイルと署名鍵も削除されます。
 - **自動クリーンアップ**：30 日間アクセスのないアプリは自動で回収。
 - **任意の Cloudflare R2 オフロード**：ダウンロードを CDN にリダイレクトし、オリジンの帯域を節約。
 - **多言語 UI**：10 言語——English、简体中文、日本語、العربية（RTL）、Русский、Español、Português、Français、Deutsch, 한국어——生成されるダウンロードページもローカライズ済み。
@@ -95,24 +127,24 @@ URL を入力——または自分の `.html` / `.zip` をアップロード—�
 
 ## アプリサイズ
 
-各パッケージはサイトへの薄い入り口——サイトの中身を同梱しないため、サイズは **MB ではなく KB** 単位です。
+2026 年 12 月 27 日にローカルでクラウド管理をオフにして作成した Daybreak のダウンロードサイズです。アイコン、署名、ビルド設定により変わります。
 
-<p align="center"><img src="assets/fig-sizes.svg" alt="実測パッケージサイズ：macOS 135KB、Android 21KB、iOS 4KB、Windows 1.2KB、Linux 0.7KB" width="760"></p>
+<p align="center"><img src="assets/fig-sizes.svg" alt="Daybreak のダウンロードサイズ" width="760"></p>
 
-| プラットフォーム | パッケージ | 標準サイズ | 中身 |
+| プラットフォーム | パッケージ | Daybreak (KiB) | 中身 |
 | --- | --- | --- | --- |
-| Android | `android.apk` | **~21 KB** | 実際にインストール可能な WebView APK（v1+v2+v3 署名） |
-| iOS / iPadOS | `ios.mobileconfig` | **~4 KB** | Web Clip 構成プロファイル |
-| macOS | `macos.zip` | **~135 KB** | `.app` バンドル（ネイティブ WKWebView ウィンドウ + アイコン） |
-| Windows | `windows.zip` | **~1.2 KB** | `.bat` ランチャー + ショートカット補助 + アイコン |
-| Linux | `linux.tar.gz` | **~0.7 KB** | `.desktop` エントリ + インストールスクリプト + アイコン |
+| Android | `Daybreak-android.apk` | **89.5** | 実際にインストール可能な WebView APK（v1+v2+v3 署名） |
+| iOS / iPadOS | `Daybreak-ios.mobileconfig` | **15.4** | Web Clip 構成プロファイル |
+| macOS | `Daybreak-macos.zip` | **161.6** | `.app` バンドル（ネイティブ WKWebView ウィンドウ + アイコン） |
+| Windows | `Daybreak-windows.zip` | **20.6** | `.bat` ランチャー + ショートカット補助 + アイコン |
+| Linux | `Daybreak-linux.tar.gz` | **10.5** | `.desktop` エントリ + インストールスクリプト + アイコン |
 
 ## 技術スタック
 
 - バックエンド：Python + FastAPI + Uvicorn · SQLite ストア（履歴・タスク・コミュニティ）
 - フロントエンド：素の HTML / CSS / JS——ビルドステップなし、バックエンドから直接配信
-- パッケージング：Android SDK（aapt2 / d8 / apktool / apksigner / zipalign）、Pillow、openssl
-- CI：`pytest tests/` を Python 3.10 / 3.11 / 3.12 で実行——**336 テスト**
+- パッケージング：Android SDK（aapt2 / d8 / apksigner / zipalign）、JDK、Pillow、OpenSSL
+- CI：`pytest tests/` を Python 3.10 / 3.11 / 3.12 で実行
 
 ## プロジェクト構成
 
@@ -121,7 +153,7 @@ URL を入力——または自分の `.html` / `.zip` をアップロード—�
 ├── index.html                 ランディングページ + ビルドフォーム
 ├── css/ js/ assets/           フロントエンド静的アセット
 │   ├── js/i18n.js             軽量 i18n ランタイム（10 言語）
-│   ├── js/i18n.strings.js     全翻訳
+│   ├── js/i18n.<lang>.js      全翻訳
 │   ├── js/community.js        アプリページのコメント/評価/クリエイターブロック
 │   └── js/mdmini.js           自己紹介用の極小 Markdown レンダラー
 ├── server/
@@ -144,7 +176,7 @@ URL を入力——または自分の `.html` / `.zip` をアップロード—�
 
 ## クイックスタート
 
-Python 3.10+ が必要です。Android APK のビルドには Android SDK と `apktool` が必要です（無い場合は PWA オフラインパッケージにフォールバック）。
+Python 3.10 以降が必要です。署名付き APK の生成には Android SDK、JDK、OpenSSL も必要です。[デプロイガイド](DEPLOY.ja.md)をご覧ください。
 
 ```bash
 # 1. 仮想環境を作成して依存関係をインストール

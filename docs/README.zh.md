@@ -9,7 +9,7 @@
 输入一个链接，输出覆盖 **iPhone / iPad · Android · Windows · macOS · Linux** 的成品——还自带公开应用市场、创建者主页、评论和评分，全程无需注册。
 
 [![在线演示](https://img.shields.io/badge/在线演示-shiaho.sbs-c97953?style=for-the-badge)](https://shiaho.sbs/WebToApp/)
-[![CI](https://img.shields.io/badge/CI-pytest%20336-059669?style=for-the-badge)](https://github.com/shiaho777/WebToApp/actions)
+[![CI](https://img.shields.io/github/actions/workflow/status/shiaho777/WebToApp/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/shiaho777/WebToApp/actions)
 [![许可证: MIT](https://img.shields.io/badge/License-MIT-1e1914?style=for-the-badge)](../LICENSE)
 [![平台](https://img.shields.io/badge/平台-5-736357?style=for-the-badge)](#你能得到什么)
 
@@ -36,29 +36,61 @@ QQ 群 **947508787**
 
 ## 截图
 
-<p align="center"><img src="assets/shots/landing.png" alt="落地页：粘贴链接即可开始——生成应用数、下载量、访问量实时计数" width="820"></p>
-<p align="center"><em>粘贴链接（或拖入 HTML 文件）——计数器是实时数据。</em></p>
+[Daybreak](examples/daybreak) 是一个 25 分钟专注计时器。下载 [daybreak.zip](examples/daybreak.zip) 就能跟着下图操作。也可以自己打包，把 `index.html` 和 `icon.png` 放在 ZIP 根目录。截图中的链接、评论和统计数据均来自本地测试站点。
 
-<p align="center"><img src="assets/shots/config-about.png" alt="应用配置：名称、描述、「关于本页」文本与最多 3 张自动压缩的图片" width="820"></p>
-<p align="center"><em>名称、一句话描述，以及创作者自己写的「关于本页」内容，最多 3 张图——超过 800KB 自动近无损压缩。</em></p>
+### 1. 从网址或文件开始
 
-<p align="center"><img src="assets/shots/config-platforms.png" alt="主题色、恢复的图标与按平台的设置（如 Android 沉浸模式）" width="820"></p>
-<p align="center"><em>主题色和图标自动从站点恢复；可按平台调设置，比如 Android 沉浸式全屏。</em></p>
+已有网址时，选择「网站链接」，粘贴网址后点「开始创建」。要复现 Daybreak，请切换到「HTML 文件」并上传 ZIP。只有一个 HTML 文件时也可以直接上传。
 
-<p align="center"><img src="assets/shots/config-publish.png" alt="生成前的链接可见性与必选标签" width="820"></p>
-<p align="center"><em>默认私链或发布到市场——标签必选，保证应用可被发现。</em></p>
+<p align="center"><img src="assets/shots/landing.png" alt="首页提供网站链接和 HTML 文件两个入口" width="820"></p>
 
-<p align="center"><img src="assets/shots/download-page.png" alt="生成的下载页：评分、创作者卡片、评论区与分平台安装列表" width="820"></p>
-<p align="center"><em>生成的应用页：右侧安装列表，左侧评分 / 创作者 / 评论。</em></p>
+### 2. 核对应用配置
 
-<p align="center"><img src="assets/shots/about-fold.png" alt="展开的「关于本页」折叠区，显示创作者文本与上传图片" width="820"></p>
-<p align="center"><em>「关于本页」折叠区承载创作者自己的图文——不再是口水话占位。</em></p>
+检查自动识别的名称、主题色和图标，选择 1–5 个标签。切换平台标签可查看各平台的设置。Android 可开启「沉浸全屏」，外观默认「跟随系统」。如果希望首版就能接收云端更新，请在生成前打开「启用云管理」（站点需支持）。
 
-<p align="center"><img src="assets/shots/market.png" alt="公链市场：每张卡片带创作者、标签、相对时间与评分" width="820"></p>
-<p align="center"><em>公链市场：创作者卡片、标签筛选、搜索，以及最新 / 评分最高 / 下载最多 / 访问最多排序。</em></p>
+<p align="center"><img src="assets/shots/config-platforms.png" alt="Daybreak 图标、两个标签、云管理开关和 Android 设置" width="820"></p>
 
-<p align="center"><img src="assets/shots/history.png" alt="按设备的构建历史：访问统计、导出与导入" width="820"></p>
-<p align="center"><em>历史记录保存在你的设备指纹下——带访问统计、重新生成、跨设备导出/导入。</em></p>
+### 3. 填写介绍，添加图片
+
+展开「描述与介绍图片（可选）」，填写显示在市场卡片上的简短描述，再为下载页写一段介绍，最多可配 3 张图。需要指定 Android 版本或包名前缀时，展开「高级设置」。 [示例介绍图](examples/daybreak-preview.png)
+
+<p align="center"><img src="assets/shots/config-about.png" alt="应用描述、上传的图片预览和 Android 版本设置" width="820"></p>
+
+### 4. 确认链接的可见范围
+
+默认选中「公链」，生成后应用会出现在市场。如果只想通过链接分享，请改选「私链」。任何拿到私链的人都可以打开应用页。确认后再点「生成应用」。
+
+<p align="center"><img src="assets/shots/config-publish.png" alt="生成按钮旁选中了公链" width="820"></p>
+
+### 5. 查看生成结果并分享
+
+查看每个平台的生成状态。图中的 5 个平台都已就绪。点「打开下载页」检查成品，或点「复制链接」，用同一个链接分享所有平台的安装包。
+
+<p align="center"><img src="assets/shots/generated.png" alt="五个平台均已就绪，页面提供统一下载链接" width="820"></p>
+
+### 6. 选择设备下载安装
+
+下载页优先显示当前设备的安装入口。展开「其他设备」可查看其余平台。使用 iPhone 或 iPad 时，在 Safari 打开下载页，按页面指引安装描述文件。
+
+<p align="center"><img src="assets/shots/download-page.png" alt="当前设备为 macOS，其他设备列表已展开" width="820"></p>
+
+### 7. 检查下载页上的图文
+
+展开「关于本页」查看刚才填写的介绍和上传的图片。下方会显示创作者信息，访客可以留言，也可以在留言时评分。
+
+<p align="center"><img src="assets/shots/about-fold.png" alt="计时器预览、创作者名片和示例评论" width="820"></p>
+
+### 8. 在市场中查找应用
+
+在创建页向下滚动到「应用市场」。可以搜索名称，按标签或语言筛选，也可以按评分、下载量或访问量排序。
+
+<p align="center"><img src="assets/shots/market.png" alt="市场中的 Daybreak 卡片及标签和语言筛选项" width="820"></p>
+
+### 9. 更新已有应用
+
+进入「我的应用」，点开应用条目查看访问和下载数据。点应用行右侧的 **…**，选择「更新此应用」即可修改配置。排序选项旁的另一个 **…** 菜单里有「导出历史」和「导入历史」。
+
+<p align="center"><img src="assets/shots/history.png" alt="Daybreak 的访问统计和更新菜单" width="820"></p>
 
 ---
 
@@ -84,8 +116,8 @@ QQ 群 **947508787**
 - **无账号社区**：设备指纹即持久身份（`?u=N`）——可改名、Markdown 简介、头像。你的应用带创作者卡片，并拥有公开主页。
 - **评论与评分**：每个应用页有评论区，可附 1–5 星评分；平均分汇总到市场卡片。
 - **公链市场**：标签筛选、搜索，支持最新、评分最高（先均分后数量）、下载最多、访问最多排序——相对时间显示。
-- **iOS 动态换链**：Web Clip 指向 `/a/<id>/launch`，后台改 URL 无需重装。
-- **按设备历史**：构建记录绑定设备指纹，带访问/下载统计、重新生成、跨设备导出/导入。删除条目会彻底移除应用。
+- **iPhone 和 iPad** 的 Web Clip 直接打开目标网址。更换目标网址后，需要重新安装更新后的描述文件。
+- **移除记录**只影响当前浏览器，原有分享链接仍然有效。永久删除应用会让分享链接失效，并删除托管文件和签名密钥。
 - **自动清理**：连续 30 天无访问的应用自动回收。
 - **可选 Cloudflare R2 卸载**：下载 302 到 CDN，节省源站带宽。
 - **多语言界面**：10 种语言——English、简体中文、日本語、العربية（RTL）、Русский、Español、Português、Français、Deutsch, 한국어——生成的下载页同样本地化。
@@ -98,24 +130,24 @@ QQ 群 **947508787**
 
 ## 应用体积
 
-每个安装包都只是指向你站点的轻量入口——不打包站点内容，所以体积按 **KB 而不是 MB** 计算。
+下表是 2026 年 12 月 27 日在本地生成 Daybreak 后实际下载的五个文件。示例未开启云管理，图标、签名和构建选项都会影响文件大小。
 
-<p align="center"><img src="assets/fig-sizes.svg" alt="实测包体：macOS 135KB、Android 21KB、iOS 4KB、Windows 1.2KB、Linux 0.7KB" width="760"></p>
+<p align="center"><img src="assets/fig-sizes.svg" alt="Daybreak 各平台下载文件大小" width="760"></p>
 
-| 平台 | 包 | 典型体积 | 内容 |
+| 平台 | 包 | Daybreak (KiB) | 内容 |
 | --- | --- | --- | --- |
-| Android | `android.apk` | **~21 KB** | 真实可安装的 WebView APK（v1+v2+v3 签名） |
-| iOS / iPadOS | `ios.mobileconfig` | **~4 KB** | Web Clip 描述文件 |
-| macOS | `macos.zip` | **~135 KB** | `.app` 包（原生 WKWebView 窗口 + 图标） |
-| Windows | `windows.zip` | **~1.2 KB** | `.bat` 启动器 + 桌面快捷方式助手 + 图标 |
-| Linux | `linux.tar.gz` | **~0.7 KB** | `.desktop` 项 + 安装脚本 + 图标 |
+| Android | `Daybreak-android.apk` | **89.5** | 真实可安装的 WebView APK（v1+v2+v3 签名） |
+| iOS / iPadOS | `Daybreak-ios.mobileconfig` | **15.4** | Web Clip 描述文件 |
+| macOS | `Daybreak-macos.zip` | **161.6** | `.app` 包（原生 WKWebView 窗口 + 图标） |
+| Windows | `Daybreak-windows.zip` | **20.6** | `.bat` 启动器 + 桌面快捷方式助手 + 图标 |
+| Linux | `Daybreak-linux.tar.gz` | **10.5** | `.desktop` 项 + 安装脚本 + 图标 |
 
 ## 技术栈
 
 - 后端：Python + FastAPI + Uvicorn · SQLite 存储（历史、任务、社区）
 - 前端：纯 HTML / CSS / JS——无构建步骤，由后端直接提供
-- 打包：Android SDK（aapt2 / d8 / apktool / apksigner / zipalign）、Pillow、openssl
-- CI：`pytest tests/`，覆盖 Python 3.10 / 3.11 / 3.12——**336 项测试**
+- 打包：Android SDK（aapt2 / d8 / apksigner / zipalign）、JDK、Pillow、OpenSSL
+- CI：`pytest tests/`，覆盖 Python 3.10 / 3.11 / 3.12
 
 ## 项目结构
 
@@ -123,8 +155,8 @@ QQ 群 **947508787**
 .
 ├── index.html                 落地页 + 构建表单
 ├── css/ js/ assets/           前端静态资源
-│   ├── js/i18n.js             轻量 i18n 运行时（9 语言）
-│   ├── js/i18n.strings.js     全部翻译
+│   ├── js/i18n.js             轻量 i18n 运行时（10 种语言）
+│   ├── js/i18n.<lang>.js      全部翻译
 │   ├── js/community.js        应用页评论 / 评分 / 创作者区块
 │   └── js/mdmini.js           简介用迷你 Markdown 渲染器
 ├── server/
@@ -147,7 +179,7 @@ QQ 群 **947508787**
 
 ## 快速开始
 
-需要 Python 3.10+。构建 Android APK 需要 Android SDK 和 `apktool`（缺失时降级为 PWA 离线包）。
+需要 Python 3.10 或更高版本。本地生成签名 APK 还需安装 Android SDK、JDK 和 OpenSSL，详见[部署指南](DEPLOY.zh.md)。
 
 ```bash
 # 1. 创建虚拟环境并安装依赖

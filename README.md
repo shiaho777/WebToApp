@@ -9,7 +9,7 @@
 One link in, finished products out for **iPhone / iPad · Android · Windows · macOS · Linux** — plus a public app market, creator profiles, comments and ratings, all without sign-up.
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-shiaho.sbs-c97953?style=for-the-badge)](https://shiaho.sbs/WebToApp/)
-[![CI](https://img.shields.io/badge/CI-pytest%20336-059669?style=for-the-badge)](https://github.com/shiaho777/WebToApp/actions)
+[![CI](https://img.shields.io/github/actions/workflow/status/shiaho777/WebToApp/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/shiaho777/WebToApp/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1e1914?style=for-the-badge)](LICENSE)
 [![Platforms](https://img.shields.io/badge/Platforms-5-736357?style=for-the-badge)](#what-you-get)
 
@@ -36,29 +36,61 @@ Open source · Free · No sign-up. Try it live at **[shiaho.sbs](https://shiaho.
 
 ## Screenshots
 
-<p align="center"><img src="docs/assets/shots/landing.png" alt="Landing page: paste a link, get started — live counters for generated apps, downloads and views" width="820"></p>
-<p align="center"><em>Paste a link (or drop an HTML file) — the counters are live.</em></p>
+[Daybreak](docs/examples/daybreak) is a 25-minute focus timer. Download [daybreak.zip](docs/examples/daybreak.zip) to follow along, or create your own ZIP with `index.html` and `icon.png` at the top level. The screenshots show a local test site with sample links and statistics.
 
-<p align="center"><img src="docs/assets/shots/config-about.png" alt="App configuration: name, description, about-section text and up to 3 auto-compressed images" width="820"></p>
-<p align="center"><em>Name, one-line description, and the creator-written About section with up to 3 images — anything over 800KB is compressed near-losslessly.</em></p>
+### 1. Start with a link or a file
 
-<p align="center"><img src="docs/assets/shots/config-platforms.png" alt="Theme color, recovered icon, and per-platform settings with Android immersive mode" width="820"></p>
-<p align="center"><em>Theme color and icon recovered from the site; per-platform toggles like Android immersive fullscreen.</em></p>
+Paste a link under **Website URL** and select **Get started**. For Daybreak, select **HTML file** and choose the ZIP. You can also upload a single HTML file.
 
-<p align="center"><img src="docs/assets/shots/config-publish.png" alt="Link visibility and required tags before generating" width="820"></p>
-<p align="center"><em>Private by default or public on the market — tags are required so apps stay discoverable.</em></p>
+<p align="center"><img src="docs/assets/shots/landing.png" alt="Website URL and HTML file tabs on the start page" width="820"></p>
 
-<p align="center"><img src="docs/assets/shots/download-page.png" alt="Generated download page: rating, creator card, comments, and per-platform install list" width="820"></p>
-<p align="center"><em>The generated app page: install list on the right, rating / creator / comments on the left.</em></p>
+### 2. Check the app settings
 
-<p align="center"><img src="docs/assets/shots/about-fold.png" alt="The About fold expanded, showing creator text and an uploaded image" width="820"></p>
-<p align="center"><em>The "About this page" fold carries the creator's own text and images — no boilerplate filler.</em></p>
+Check the name, color and icon, then choose 1–5 tags. The platform tabs show settings for each build. On Android, you can switch on **Immersive fullscreen** and leave Appearance on **Follow system**. Select **Enable cloud management** before the first build if you want to manage updates from the first release and your site supports it.
 
-<p align="center"><img src="docs/assets/shots/market.png" alt="Public app market with creator attribution, tags, relative time and ratings on every card" width="820"></p>
-<p align="center"><em>The public market: creator cards, tag filters, search, and newest / top-rated / most-downloaded / most-visited sorting.</em></p>
+<p align="center"><img src="docs/assets/shots/config-platforms.png" alt="Daybreak icon, two tags, cloud switch and Android settings" width="820"></p>
 
-<p align="center"><img src="docs/assets/shots/history.png" alt="Per-device build history with visit stats, export and import" width="820"></p>
-<p align="center"><em>Your history stays on your device fingerprint — with visit stats, regenerate, and export/import across devices.</em></p>
+### 3. Add a description and images
+
+Expand **Description and images (optional)** to write a short summary for the market and a longer introduction for the download page. Add up to three images. Android version and package settings are under **Advanced settings**. [Sample image](docs/examples/daybreak-preview.png)
+
+<p align="center"><img src="docs/assets/shots/config-about.png" alt="Description, image preview and Android version fields" width="820"></p>
+
+### 4. Choose who can find the app
+
+**Public** is selected by default and lists the app in the market. Choose **Private** to keep it out of the market. Anyone with the link can still open it. Check the selection before clicking **Generate app**.
+
+<p align="center"><img src="docs/assets/shots/config-publish.png" alt="Public selected beside Generate app" width="820"></p>
+
+### 5. Share the download page
+
+Wait for each platform’s status. In this example, all five are ready. Select **Open download page** to check the result or **Copy link** to share one link for all platforms.
+
+<p align="center"><img src="docs/assets/shots/generated.png" alt="All five platforms ready with a shared download link" width="820"></p>
+
+### 6. Choose a device
+
+The page shows a download for the current device first. Expand **Other devices** to find the others. On iPhone or iPad, open the page in Safari and follow the profile installation guide.
+
+<p align="center"><img src="docs/assets/shots/download-page.png" alt="macOS download and four more devices in the expanded list" width="820"></p>
+
+### 7. Check the introduction
+
+Expand **About this page** to view the text and images you added. Below it, visitors can see the creator, leave a comment and optionally give a star rating.
+
+<p align="center"><img src="docs/assets/shots/about-fold.png" alt="Daybreak timer preview, creator card and sample review" width="820"></p>
+
+### 8. Find a public app
+
+Scroll down on the Create page to **App market**. Search by name, filter by tag or language, or sort by ratings, downloads or visits.
+
+<p align="center"><img src="docs/assets/shots/market.png" alt="Daybreak in the public grid with tag and language filters" width="820"></p>
+
+### 9. Update an existing app
+
+In **My apps**, select an app to see its statistics. Open the **…** menu on its row and choose **Update this app** to change its settings. The separate **…** menu next to the sort control contains **Export history** and **Import history**.
+
+<p align="center"><img src="docs/assets/shots/history.png" alt="Expanded statistics and the menu for updating Daybreak" width="820"></p>
 
 ---
 
@@ -84,8 +116,8 @@ Open source · Free · No sign-up. Try it live at **[shiaho.sbs](https://shiaho.
 - **Community without accounts**: a device fingerprint becomes a persistent public identity (`?u=N`) — editable name, Markdown bio and avatar. Creators are credited on their apps and get a public profile page.
 - **Comments & ratings**: every app page has a comment thread with optional 1–5 star ratings; averages roll up onto market cards.
 - **Public app market**: tag filters, search, and sorting by newest, top-rated (avg → count), most downloaded or most visited — with relative timestamps.
-- **iOS dynamic URL swap**: the Web Clip points at `/a/<id>/launch`, so the target URL can change server-side without reinstalling.
-- **Per-device history**: builds are saved against the device fingerprint with visit/download stats, regenerate, and export / import across devices. Deleting an entry fully removes the app.
+- **iPhone and iPad**. The Web Clip opens the target URL directly. If you change the target URL, install the updated profile.
+- **App history**. Removing a record from this browser leaves the shared link active. Permanently deleting the app disables its links and deletes the hosted files and signing key.
 - **Auto cleanup**: apps with no visits for 30 days are reclaimed automatically.
 - **Optional Cloudflare R2 offload**: downloads redirect to the CDN, saving origin bandwidth.
 - **Multilingual UI**: 10 languages — English, 简体中文, 日本語, العربية (RTL), Русский, Español, Português, Français, Deutsch, 한국어 — with the generated download pages localized too.
@@ -98,24 +130,24 @@ There is no registration: the first time a device shows up, its fingerprint is a
 
 ## App size
 
-Each package is a thin entry point to your site — it bundles no site content, so the artifacts are measured in **kilobytes, not megabytes**.
+These are the five files downloaded from the local Daybreak build on 27 December 2026 with cloud management off. The icon, signing and build settings affect file size.
 
-<p align="center"><img src="docs/assets/fig-sizes.svg" alt="Measured package sizes: macOS 135KB, Android 21KB, iOS 4KB, Windows 1.2KB, Linux 0.7KB" width="760"></p>
+<p align="center"><img src="docs/assets/fig-sizes.svg" alt="Daybreak download sizes" width="760"></p>
 
-| Platform | Package | Typical size | What's inside |
+| Platform | Package | Daybreak (KiB) | What's inside |
 | --- | --- | --- | --- |
-| Android | `android.apk` | **~21 KB** | A real, installable WebView APK (v1+v2+v3 signed) |
-| iOS / iPadOS | `ios.mobileconfig` | **~4 KB** | A Web Clip configuration profile |
-| macOS | `macos.zip` | **~135 KB** | A `.app` bundle (native WKWebView window + icon) |
-| Windows | `windows.zip` | **~1.2 KB** | A `.bat` launcher + desktop-shortcut helper + icon |
-| Linux | `linux.tar.gz` | **~0.7 KB** | A `.desktop` entry + install script + icon |
+| Android | `Daybreak-android.apk` | **89.5** | A real, installable WebView APK (v1+v2+v3 signed) |
+| iOS / iPadOS | `Daybreak-ios.mobileconfig` | **15.4** | A Web Clip configuration profile |
+| macOS | `Daybreak-macos.zip` | **161.6** | A `.app` bundle (native WKWebView window + icon) |
+| Windows | `Daybreak-windows.zip` | **20.6** | A `.bat` launcher + desktop-shortcut helper + icon |
+| Linux | `Daybreak-linux.tar.gz` | **10.5** | A `.desktop` entry + install script + icon |
 
 ## Tech stack
 
 - Backend: Python + FastAPI + Uvicorn · SQLite stores (history, tasks, community)
 - Frontend: plain HTML / CSS / JS — no build step, served directly by the backend
-- Packaging: Android SDK (aapt2 / d8 / apktool / apksigner / zipalign), Pillow, openssl
-- CI: `pytest tests/` on Python 3.10 / 3.11 / 3.12 — **336 tests**
+- Packaging: Android SDK (aapt2 / d8 / apksigner / zipalign), JDK, Pillow, OpenSSL
+- CI: `pytest tests/` on Python 3.10 / 3.11 / 3.12
 
 ## Project structure
 
@@ -147,7 +179,7 @@ Each package is a thin entry point to your site — it bundles no site content, 
 
 ## Quick start
 
-Requires Python 3.10+. Building an Android APK needs the Android SDK and `apktool` (it falls back to a PWA offline package when they are missing).
+Python 3.10+ is required. To generate signed APKs locally, install the Android SDK, a JDK and OpenSSL. See the [deployment guide](docs/DEPLOY.md).
 
 ```bash
 # 1. Create a virtual environment and install dependencies
