@@ -14,7 +14,7 @@
   };
 
   var TRANSLATIONS = {};
-  var LANG_VERSION = '20261226-android-appearance';
+  var LANG_VERSION = '20261227-build-recovery';
   var loadedLangs = { en: true };
   var pendingLangs = {};
 

@@ -90,6 +90,7 @@ class DistillTaskQueue:
 
     async def submit(self, payload: dict, guard=None) -> dict:
         now = _utc_now_iso()
+        receipt = payload.pop("_receipt", None)
         task_id = uuid.uuid4().hex
         app_id = distill_app_id(payload)
         task = {
@@ -107,8 +108,6 @@ class DistillTaskQueue:
         }
         async with self._lock:
             self._prune_locked()
-            # Runs under the queue lock so a check-then-enqueue quota (#337)
-            # cannot interleave with another submission from the same device.
             if guard is not None:
                 guard(payload)
             pending = [t for t in self._tasks.values() if t.get("status") == "pending"]
@@ -122,10 +121,15 @@ class DistillTaskQueue:
                 )
                 if device_pending >= self.max_pending_per_device:
                     raise QueueFullError("device")
+            response = {"task_id": task_id, "app_id": app_id, "status": "pending"}
+            if receipt and self._store:
+                await asyncio.to_thread(self._store.admit, task, receipt, response)
+            else:
+                await self._persist(task)
+            task["queued_at"] = time.monotonic()
             self._tasks[task_id] = task
-            await self._persist(task)
-        await self._queue.put(task_id)
-        return {"task_id": task_id, "app_id": app_id, "status": "pending"}
+            self._queue.put_nowait(task_id)
+        return response
 
     def active_payloads(self) -> List[dict]:
         """Payloads of tasks still queued or running.
@@ -177,6 +181,10 @@ class DistillTaskQueue:
                     task = self._tasks.get(task_id)
                     if not task:
                         continue
+                    started = time.monotonic()
+                    queued_at = task.pop("queued_at", None)
+                    log_event("distill_started", task_id=task_id, resumed=queued_at is None,
+                              queue_ms=int((started - queued_at) * 1000) if queued_at is not None else None)
                     task["status"] = "running"
                     task["stage"] = "starting"
                     task["updated_at"] = _utc_now_iso()
@@ -188,7 +196,8 @@ class DistillTaskQueue:
                 try:
                     result = await asyncio.to_thread(self.run_job, payload, self, loop)
                 except Exception as exc:
-                    log_event("distill_failed", task_id=task_id, error=str(exc))
+                    log_event("distill_failed", task_id=task_id, error=str(exc),
+                              duration_ms=int((time.monotonic() - started) * 1000))
                     async with self._lock:
                         task = self._tasks.get(task_id)
                         if task:

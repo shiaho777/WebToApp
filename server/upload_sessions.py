@@ -1,17 +1,3 @@
-"""Server-side staging for chunked HTML uploads (#341).
-
-Slow links (mainland China to a Cloudflare edge measured at 8-40 KB/s) blow
-through the proxy's 100-second request timeout when a 50 MB file goes up in
-one POST, and the same file used to be sent twice (analyze, then build).
-Smaller chunks reduce the time spent on each request, and one session feeds both
-steps.
-
-Layout: ``<root>/<session_id>/meta.json`` plus ``data.bin`` written sequentially
-or at fixed offsets for negotiated parallel uploads. Sessions are bound to a device identity and expire after an hour;
-``purge_stale`` runs on every create so crashed clients leave nothing for
-long.
-"""
-
 import hashlib
 import json
 import os
@@ -90,7 +76,7 @@ def purge_stale(root: Path, now: Optional[float] = None) -> int:
 
 
 def create(root: Path, filename: str, size: int, device: str, max_bytes: int, *,
-           part_bytes: int = 0, write_token: str = "") -> str:
+           part_bytes: int = 0, write_token: str = "", request_key: str = "") -> str:
     """Open a session for ``size`` bytes (declared up front by the client)."""
     if not device:
         raise UploadSessionError("upload.deviceRequired", "A device identity is required", 403)
@@ -111,6 +97,10 @@ def create(root: Path, filename: str, size: int, device: str, max_bytes: int, *,
             continue
         others += 1
         if meta.get("device") == device:
+            if request_key and meta.get("request_key") == request_key:
+                if (filename, size, part_bytes) != (meta["filename"], meta["size"], meta["part_bytes"]):
+                    raise UploadSessionError("upload.conflict", "Upload parameters changed")
+                return entry.name
             mine += 1
     if others >= MAX_ACTIVE_SESSIONS:
         raise UploadSessionError("upload.busy", "Too many uploads in progress", 429)
@@ -123,6 +113,7 @@ def create(root: Path, filename: str, size: int, device: str, max_bytes: int, *,
         (target / "data.bin").write_bytes(b"")
         _write_meta(target / "meta.json", {
             "created_at": time.time(),
+            "request_key": request_key,
             "filename": str(filename or ""),
             "size": int(size),
             "device": str(device),
@@ -138,6 +129,14 @@ def create(root: Path, filename: str, size: int, device: str, max_bytes: int, *,
     return session_id
 
 
+def start(root, filename, size, device, max_bytes, part_bytes, request_key):
+    with _meta_lock:
+        session_id = create(root, filename, size, device, max_bytes, part_bytes=part_bytes,
+                            write_token=secrets.token_hex(24) if part_bytes else "", request_key=request_key)
+        meta = _read_meta(_session_dir(root, session_id) / "meta.json")
+        return session_id, meta["write_token"], meta["received"], meta["next_index"]
+
+
 def _load(root: Path, session_id: str, device: str, *, write_token: str = "") -> Tuple[Path, dict]:
     target = _session_dir(root, session_id)
     meta_path = target / "meta.json"
@@ -151,7 +150,6 @@ def _load(root: Path, session_id: str, device: str, *, write_token: str = "") ->
         if not secrets.compare_digest(write_token.encode(), meta.get("write_token", "").encode()):
             raise UploadSessionError("upload.expired", "Upload session has expired", 409)
     elif str(meta.get("device") or "") != str(device or ""):
-        # Never confirm another device's session exists.
         raise UploadSessionError("upload.expired", "Upload session has expired", 409)
     return target, meta
 

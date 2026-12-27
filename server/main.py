@@ -29,6 +29,7 @@ import httpx
 from PIL import Image, ImageOps
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.staticfiles import StaticFiles
+from starlette.requests import ClientDisconnect
 from fastapi.responses import HTMLResponse, FileResponse, JSONResponse, RedirectResponse, PlainTextResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Dict, List, Optional
@@ -723,6 +724,7 @@ def _run_distill_job(payload: dict, queue: Optional["DistillTaskQueue"] = None, 
 
 
 distill_queue = DistillTaskQueue(_run_distill_job, worker_count=DISTILL_WORKER_COUNT, store=task_store)
+metrics_limiter = IPRateLimiter(max_requests=30, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
 distill_rate_limiter = IPRateLimiter(max_requests=10, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
 import_rate_limiter = IPRateLimiter(max_requests=10, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
 analyze_rate_limiter = IPRateLimiter(max_requests=20, window_seconds=60, idle_ttl=RATE_LIMIT_BUCKET_TTL)
@@ -1084,7 +1086,8 @@ async def pow_challenge():
     Difficulty rises with queue depth and recent submission rate."""
     pending = sum(1 for t in distill_queue._tasks.values() if t.get("status") == "pending")
     recent = len(global_build_budget._buckets.get(_GLOBAL_BUDGET_KEY, []))
-    return pow_gate.issue(pending=pending, recent_submissions=recent)
+    return JSONResponse({**pow_gate.issue(pending=pending, recent_submissions=recent),
+                         "enabled": config.pow_enabled()}, headers={"Cache-Control": "no-store"})
 
 
 def _require_pow(challenge: str, solution: str) -> None:
@@ -1102,7 +1105,75 @@ async def distill_app(req: DistillRequest, request: Request):
     if not await distill_rate_limiter.allow(_client_ip(request)):
         raise HTTPException(status_code=429, detail="提交太频繁，请稍后再试。")
     identity = _quota_identity(request, _device_fingerprint(request))
-    return await transfers.submit_url(req, request, identity, _submit_url_build)
+
+    async def accept():
+        asset_id = await _resolve_assets(req.options, identity)
+        source = transfers.resolve_icon(req.options)
+        response = await _submit_url_build(req, request)
+        response.headers["X-WTA-Icon"] = source
+        if asset_id:
+            await asyncio.to_thread(upload_sessions.consume, _upload_sessions_root(), asset_id)
+        return response
+
+    return await transfers.submit_once(task_store, request, identity, req.model_dump(), accept)
+
+
+@app.get("/api/build-receipt")
+async def build_receipt(request: Request):
+    if not await upload_chunk_rate_limiter.allow(_client_ip(request)):
+        raise HTTPException(429)
+    scope = transfers.submission_scope(request, _quota_identity(request, _device_fingerprint(request)))
+    receipt = await asyncio.to_thread(task_store.lookup, scope) if scope else None
+    return JSONResponse(receipt or {"status": "unknown"}, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/build-metrics")
+async def build_metrics(request: Request, metrics: dict):
+    if not await metrics_limiter.allow(_client_ip(request)):
+        raise HTTPException(429)
+    stage = metrics.get("stage")
+    if stage not in ("preparing", "verifying", "uploading", "submitting", "accepted"):
+        raise HTTPException(422)
+    elapsed = {}
+    for key in ("preparing", "verifying", "uploading", "submitting", "staged"):
+        value = metrics.get(key, 0)
+        if type(value) is not int or not 0 <= value <= 86400000:
+            raise HTTPException(422)
+        elapsed[key + "_ms"] = value
+    scope = transfers.submission_scope(request, _quota_identity(request, _device_fingerprint(request)))
+    receipt = await asyncio.to_thread(task_store.lookup, scope) if scope else None
+    log_event("build_client_timing", task_id=(receipt or {}).get("task_id"),
+              stage=stage, html=metrics.get("html") is True, **elapsed)
+    return Response(status_code=204)
+
+
+async def _resolve_assets(options, identity):
+    asset_id = options.pop("asset-upload-id", None)
+    if asset_id is None:
+        return None
+    if not isinstance(asset_id, str) or not asset_id:
+        raise HTTPException(422, detail={"code": "upload.invalid"})
+    try:
+        data, filename = await asyncio.to_thread(
+            upload_sessions.read_bytes, _upload_sessions_root(), asset_id, identity,
+            min(config.html_upload_max_bytes(), 16 * 1024 * 1024),
+        )
+        assets = json.loads(data.decode("utf-8"))
+    except upload_sessions.UploadSessionError as exc:
+        raise HTTPException(exc.status, detail={"code": exc.code, "asset": True}) from exc
+    except (ValueError, RecursionError) as exc:
+        raise HTTPException(422, detail={"code": "upload.invalid"}) from exc
+    if (filename != "build-assets.json" or not isinstance(assets, dict) or not assets
+            or set(assets) - {"custom-icon-data-url", "about-images"} or set(assets).intersection(options)):
+        raise HTTPException(422, detail={"code": "upload.invalid"})
+    images = assets.get("about-images", [])
+    icon = assets.get("custom-icon-data-url", "")
+    if (not isinstance(icon, str) or not isinstance(images, list) or len(images) > 3
+            or any(not isinstance(image, str) or not image.startswith("data:image/") for image in images)
+            or (icon and not icon.startswith("data:image/"))):
+        raise HTTPException(422, detail={"code": "upload.invalid"})
+    options.update(assets)
+    return asset_id
 
 
 async def _submit_url_build(req: DistillRequest, request: Request):
@@ -1116,8 +1187,8 @@ async def _submit_url_build(req: DistillRequest, request: Request):
     parsed_target = urlparse(url)
     if parsed_target.scheme.lower() not in ("http", "https") or not parsed_target.netloc:
         raise HTTPException(status_code=422, detail="URL must be an absolute http(s) URL")
-    await _enforce_build_budgets(request, url)
     _require_pow(req.pow_challenge, req.pow_solution)
+    await _enforce_build_budgets(request, url)
     payload = {
         **creation,
         "url": url if req.url or not previous else "",
@@ -1131,6 +1202,8 @@ async def _submit_url_build(req: DistillRequest, request: Request):
     }
     if previous:
         payload.update(app_id=req.app_id, update_proof=proof)
+    if getattr(request.state, "receipt", None):
+        payload["_receipt"] = request.state.receipt
     try:
         task = await distill_queue.submit(payload)
     except QueueFullError:
@@ -1252,24 +1325,24 @@ async def start_html_upload(request: Request, body: HtmlUploadStartRequest):
             headers={"Retry-After": "600"},
         )
     identity = _quota_identity(request, _device_fingerprint(request))
-    write_token = secrets.token_hex(24) if body.part_bytes else ""
     try:
-        upload_id = await asyncio.to_thread(
-            upload_sessions.create,
+        upload_id, write_token, received, next_index = await asyncio.to_thread(
+            upload_sessions.start,
             _upload_sessions_root(),
             body.filename,
             int(body.size or 0),
             identity,
             config.html_upload_max_bytes(),
             part_bytes=body.part_bytes,
-            write_token=write_token,
+            request_key=transfers.submission_scope(request, identity) or "",
         )
     except upload_sessions.UploadSessionError as exc:
         detail = {"code": exc.code, "message": exc.message}
         if exc.code == "htmlUpload.tooLarge":
             detail["limit"] = config.html_upload_max_bytes()
         raise HTTPException(status_code=exc.status, detail=detail) from exc
-    result = {"upload_id": upload_id, "chunk_max_bytes": upload_sessions.CHUNK_MAX_BYTES, "gzip_chunks": True}
+    result = {"upload_id": upload_id, "received": received, "next_index": next_index,
+              "chunk_max_bytes": upload_sessions.CHUNK_MAX_BYTES, "gzip_chunks": True}
     if body.part_bytes:
         result.update(part_bytes=body.part_bytes, write_token=write_token)
         origin = config.html_upload_origin()
@@ -1309,14 +1382,18 @@ async def upload_html_chunk(upload_id: str, index: int, request: Request):
     identity = _quota_identity(request, _device_fingerprint(request))
     pieces: List[bytes] = []
     size = 0
-    async for piece in request.stream():
-        size += len(piece)
-        if size > upload_sessions.CHUNK_MAX_BYTES:
-            raise HTTPException(
-                status_code=413,
-                detail={"code": "upload.chunkTooLarge", "message": "Chunk is too large"},
-            )
-        pieces.append(piece)
+    try:
+        async for piece in request.stream():
+            size += len(piece)
+            if size > upload_sessions.CHUNK_MAX_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail={"code": "upload.chunkTooLarge", "message": "Chunk is too large"},
+                )
+            pieces.append(piece)
+    except ClientDisconnect:
+        log_event("upload_interrupted", received_bytes=size, part_index=index)
+        return Response(status_code=499)
     try:
         return await asyncio.to_thread(
             upload_sessions.append_chunk, _upload_sessions_root(), upload_id, identity, index, b"".join(pieces),
@@ -1387,15 +1464,30 @@ async def distill_html_app(
     edit_token: str = Form(""),
     upload_id: str = Form(""),
 ):
-    """Build an app from uploaded HTML content (single .html or .zip bundle).
-
-    Mirrors /api/distill: same rate limits and per-device daily quota, same
-    202 + task polling contract. The content is staged under
-    ``generated/<app_id>/site/`` before the task is enqueued."""
     if not await distill_rate_limiter.allow(_client_ip(request)):
         raise HTTPException(status_code=429, detail="提交太频繁，请稍后再试。")
-    device_fingerprint = _device_fingerprint(request)
-    identity = _quota_identity(request, device_fingerprint)
+    identity = _quota_identity(request, _device_fingerprint(request))
+    try:
+        parsed_options = json.loads(options) if options.strip() else {}
+        if not isinstance(parsed_options, dict):
+            raise ValueError
+    except (ValueError, RecursionError) as exc:
+        raise HTTPException(422, "options must be a JSON object") from exc
+    fields = dict(name=name, color=color, display=display, orientation=orientation, options=parsed_options,
+                  enable_cloud=enable_cloud, app_id=app_id, edit_token=edit_token, upload_id=upload_id)
+    if file is not None and transfers.submission_scope(request, identity):
+        fields["file"] = [file.filename, hashlib.sha256(await _read_upload_capped(file)).hexdigest()]
+        await file.seek(0)
+
+    async def accept():
+        return await _submit_html_build(request, identity, file, name, color, display, orientation, parsed_options,
+                                        enable_cloud, pow_challenge, pow_solution, app_id, edit_token, upload_id)
+
+    return await transfers.submit_once(task_store, request, identity, fields, accept)
+
+
+async def _submit_html_build(request, identity, file, name, color, display, orientation, parsed_options,
+                             enable_cloud, pow_challenge, pow_solution, app_id, edit_token, upload_id):
     _enforce_daily_quota(identity)
     creation = cloud.prepare_creation(request, "html", app_id) if enable_cloud else {}
     proof = _update_proof(edit_token)
@@ -1406,7 +1498,6 @@ async def distill_html_app(
     if not has_upload and not (APPS_DIR / app_id / "site").is_dir():
         raise HTTPException(409, detail={"code": "update.htmlMissing", "message": "Choose a replacement HTML file"})
     target = app_id or name or (file.filename if file else upload_id)
-    await _enforce_build_budgets(request, f"html:{target}")
     _require_pow(pow_challenge, pow_solution)
     if await _upload_disk_full():
         raise HTTPException(
@@ -1414,12 +1505,14 @@ async def distill_html_app(
             detail="存储空间紧张，HTML 上传暂停，请稍后再试。",
             headers={"Retry-After": "600"},
         )
-    try:
-        parsed_options = json.loads(options) if str(options).strip() else {}
-        if not isinstance(parsed_options, dict):
-            raise ValueError("options must be a JSON object")
-    except ValueError as exc:
-        raise HTTPException(422, "options must be a JSON object") from exc
+    asset_id = await _resolve_assets(parsed_options, identity)
+    if has_upload:
+        if file is not None:
+            data = await _read_upload_capped(file)
+            filename = str(file.filename or "")
+        else:
+            data, filename = await asyncio.to_thread(_staged_upload_bytes, upload_id, identity)
+    await _enforce_build_budgets(request, f"html:{target}")
     payload = {
         **creation,
         "source_type": "html",
@@ -1434,11 +1527,6 @@ async def distill_html_app(
     if previous:
         payload.update(app_id=app_id, update_proof=proof)
     if has_upload:
-        if file is not None:
-            data = await _read_upload_capped(file)
-            filename = str(file.filename or "")
-        else:
-            data, filename = await asyncio.to_thread(_staged_upload_bytes, upload_id, identity)
         try:
             async with _upload_slots:
                 if previous or creation:
@@ -1477,21 +1565,22 @@ async def distill_html_app(
             exclude=str(submitted.get("app_id") or ""),
         )
 
+    if getattr(request.state, "receipt", None):
+        payload["_receipt"] = request.state.receipt
     try:
         task = await distill_queue.submit(payload, guard=_quota_guard)
     except QueueFullError:
         raise HTTPException(status_code=429, detail="生成队列繁忙，请稍后再试。")
-    except Exception:
-        if payload.get("fresh_stage"):
+    finally:
+        if task is None and payload.get("fresh_stage"):
             app_dir = APPS_DIR / str(payload.get("app_id") or "")
             if app_dir.is_dir() and not (app_dir / "recipe.json").exists():
                 await asyncio.to_thread(shutil.rmtree, app_dir, True)
-        raise
-    finally:
         if task is None and payload.get("update_upload"):
             await asyncio.to_thread(shutil.rmtree, _update_upload_dir(payload["update_upload"]), ignore_errors=True)
-    if upload_id:
-        await asyncio.to_thread(upload_sessions.consume, _upload_sessions_root(), upload_id)
+    for session_id in (upload_id, asset_id):
+        if session_id:
+            await asyncio.to_thread(upload_sessions.consume, _upload_sessions_root(), session_id)
     log_event(
         "distill_html_submitted",
         task_id=task.get("task_id"),

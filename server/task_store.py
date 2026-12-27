@@ -39,6 +39,60 @@ class TaskStore:
             )
             self._conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status)")
             self._conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_finished_at ON tasks(finished_at)")
+            self._conn.execute("""
+                CREATE TABLE IF NOT EXISTS submissions (
+                    scope TEXT PRIMARY KEY, digest TEXT NOT NULL, owner TEXT NOT NULL,
+                    expires REAL NOT NULL, response TEXT
+                )
+            """)
+            self._conn.execute("CREATE INDEX IF NOT EXISTS idx_submissions_expiry ON submissions(expires)")
+
+    def reserve(self, scope, digest, owner):
+        with self._lock:
+            now = time.time()
+            self._conn.execute("DELETE FROM submissions WHERE expires <= ?", (now,))
+            inserted = self._conn.execute(
+                "INSERT OR IGNORE INTO submissions(scope,digest,owner,expires) VALUES(?,?,?,?)",
+                (scope, digest, owner, now + 300),
+            )
+            if inserted.rowcount:
+                return "new", None
+            row = self._conn.execute("SELECT digest,response FROM submissions WHERE scope=?", (scope,)).fetchone()
+            if not row:
+                return "pending", None
+            if row["digest"] != digest:
+                return "conflict", None
+            if not row["response"]:
+                return "pending", None
+            return "accepted", json.loads(row["response"])
+
+    def lookup(self, scope):
+        with self._lock:
+            row = self._conn.execute("SELECT response FROM submissions WHERE scope=? AND expires>?",
+                                     (scope, time.time())).fetchone()
+            if not row:
+                return None
+            return json.loads(row["response"]) if row["response"] else {"status": "pending"}
+
+    def release(self, scope, owner):
+        with self._lock:
+            self._conn.execute("DELETE FROM submissions WHERE scope=? AND owner=? AND response IS NULL",
+                               (scope, owner))
+
+    def acknowledge(self, receipt, response):
+        with self._lock:
+            result = self._conn.execute(
+                "UPDATE submissions SET response=?,expires=? WHERE scope=? AND owner=? AND response IS NULL",
+                (json.dumps(response), time.time() + 6 * 3600, *receipt),
+            )
+            return result.rowcount == 1
+
+    def admit(self, task, receipt, response):
+        with self._lock, self._conn:
+            self._conn.execute("BEGIN IMMEDIATE")
+            if not self.acknowledge(receipt, response):
+                raise RuntimeError("Submission reservation expired")
+            self.upsert(task)
 
     def upsert(self, task: dict) -> None:
         with self._lock:

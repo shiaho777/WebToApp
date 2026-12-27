@@ -25,7 +25,7 @@
 | 创建应用、编辑配置、查看进度 | `index.html`、`css/`、`js/app.v5.js`。原生 HTML、CSS 和 JavaScript，静态提供 |
 | 分析网址、获取图标 | `server/main.py`、`server/engine/analyzer.py`、`server/net.py`、`server/engine/cache.py` |
 | 上传 HTML 或 ZIP | `js/app.v5.js`、`server/upload_sessions.py`、`server/html_site.py` |
-| 提交、排队、构建、下载 | `server/transfers.py`、`server/build_queue.py`、`server/task_store.py`、`server/engine/distiller.py` |
+| 提交、排队、构建、下载 | `js/build-submit.js`、`server/transfers.py`、`server/build_queue.py`、`server/task_store.py`、`server/engine/distiller.py` |
 | Android 打包、macOS 运行时、托管桌面端 | `server/engine/apk_builder.py`、`server/engine/macos_template/`、`server/engine/managed_desktop/` |
 | 我的应用、市场、头像、反馈 | `server/history_store.py`、`server/market.py`、`server/thumbnails.py`、`server/community_store.py` 及对应的 `js/` 页面 |
 | 云管理、发布和消息 | `server/cloud*.py`、`js/cloud.js`、[云管理说明](docs/CLOUD.zh.md)、[接口约定](docs/CLOUD-API.md) |
@@ -52,7 +52,7 @@
 | 网页分析和图标 | `python -m pytest tests/test_analyzer.py tests/test_coverage_analyzer.py` |
 | HTML 上传和站点内容 | `python -m pytest tests/test_upload_sessions.py tests/test_html_site.py` |
 | 提交、构建、下载 | `python -m pytest tests/test_transfers.py tests/test_queue_limits.py tests/test_distiller.py` |
-| 前端 | `python -m pytest tests/test_frontend_static.py`，对改动的脚本运行 `node --check`，在受影响的设备尺寸和浏览器中验证实际交互 |
+| 前端 | `python -m pytest tests/test_frontend_static.py`，对改动的脚本运行 `node --check`，提交恢复逻辑运行 `node --test tests/test_build_submit.mjs`，在受影响的设备尺寸和浏览器中验证实际交互 |
 
 [CI 配置](.github/workflows/ci.yml)覆盖 Python 3.10、3.11、3.12 和 Ubuntu、Windows 原生通知测试。分支保护检查名为 `test (3.11)`。合并前核对当前提交的全部检查，不合并红色检查。
 
@@ -67,9 +67,9 @@
 ### 再用日志定位
 
 - 先确定观察窗口与部署分界，包含轮转日志。分开统计新旧版本、移动端与桌面端、缓存命中与未命中、正常访问与明显的机器人或测试流量。说明筛选条件和分母。同一 IP 和浏览器标识只能估算重复请求，不能用来认定用户身份。
-- Nginx 访问和错误日志用于检查状态码、连接中断、临时文件和重试。[性能日志配置](server/ops/performance.nginx.conf)写入 `/var/log/nginx/webtoapp-performance.log`，当前覆盖网址分析、网址提交和五个平台的常规下载。HTML 分片与独立图标请求需另查访问日志和客户端计时。
+- Nginx 访问和错误日志用于检查状态码、连接中断、临时文件和重试。[性能日志配置](server/ops/performance.nginx.conf)写入 `/var/log/nginx/webtoapp-performance.log`，当前覆盖网址分析、网址和 HTML 提交、HTML 分析、分片上传、验证请求、提交状态查询和五个平台的常规下载。先核对实际启用的配置。独立图标请求需另查访问日志和客户端计时。
 - `request_bytes` 含请求行与请求头，`content_length` 是客户端声明的正文长度，`body_sent` 是响应正文大小。`seconds` 是 Nginx 处理请求的总秒数，`upstream_s` 是上游响应耗时。零字节响应、请求体落盘或两段耗时的差值都不能单独证明根因。
-- 从 systemd 日志核对 `analyze_done`、`analyze_failed`、`distill_submitted` 和 `distill_html_submitted`。按 `task_id` 关联 `distill_timing` 和任务终态。构建耗时不含客户端上传与排队，缺少成功计时的失败任务也要单独统计。若 Nginx 出现 400 或 408，先看 `upstream_status` 和应用是否收到请求，再判断要查客户端、代理还是后端。
+- 从 systemd 日志核对 `analyze_done`、`analyze_failed`、`distill_submitted` 和 `distill_html_submitted`。客户端通过 `build_client_timing` 上报准备、上传、验证和提交耗时，单列的 `staged_ms` 是生成前分析文件时的上传耗时。离线或中途离开的请求可能缺失。按 `task_id` 关联 `distill_started` 的 `queue_ms`、`distill_timing` 和任务终态。构建耗时不含客户端上传与排队，缺少成功计时的失败任务也要单独统计。若 Nginx 出现 400 或 408，先看 `upstream_status` 和应用是否收到请求，再判断要查客户端、代理还是后端。
 - 只提取必要的聚合数据。外发报告、日志样本和截图应去掉完整网址、IP、文件名、Cookie、临时凭证和用户内容。缺少计时或字节数时先补最少的观测字段。
 - 结合 CPU、可用内存、磁盘、网络、队列和限流判断资源瓶颈。长周期平均值会掩盖瞬时峰值。按影响人数、失败比例、等待时间、流量成本及修复风险排序，区分已证实事实、待验证假设和下一步实验。
 
@@ -79,7 +79,7 @@
 | --- | --- |
 | 大网页、慢网站 | 在读取上限内提取页面开头的元数据，明确标出部分分析。图标慢时可以先编辑，迟到的结果不能覆盖手动修改。保留公网地址校验、重定向检查、响应大小和超时限制。 |
 | HTML 上传 | 固定一份混合文本和内嵌资源的 HTML 样本，记录原始与压缩字节、并发度和总耗时。模拟分片乱序、已写入但确认丢失、进度查询中断和会话过期。核对最终文件内容，只补传未确认部分，分析与生成复用同一上传。 |
-| 网址提交 | 自动图标优先用 `iconRef`，自定义图标与引用过期回退都要验证。模拟响应丢失，用同一身份、`Idempotency-Key` 和请求体重试，检查任务只入队一次、构建额度不重复扣减、不同内容不会错误复用。进程内缓存无法保证跨重启或多进程去重。 |
+| 网址和 HTML 提交 | 自动图标优先用 `iconRef`，自定义图标与引用过期回退都要验证。模拟响应丢失，用同一身份、`Idempotency-Key` 和请求体重试，检查任务只入队一次、构建额度不重复扣减、不同内容不会错误复用。用 `/api/build-receipt` 核对同设备凭据。确认进程重启、分片已消费后仍能在六小时内取回同一任务编号。 |
 | 安装包下载 | 分别验证快速连点、完整下载、条件请求 304、单段 Range 206、越界 416、更新后旧验证标记失效。比对返回字节与原包，核对统计次数。直接下载、CDN 跳转、托管发布分开测试。减少计数本身不会节省流量。 |
 | 图片与列表 | 核对实际加载的缩略图、原图回退、响应大小与缓存更新。比较相同页面和版本，避免用历史原图流量评估新版本。 |
 

@@ -1,16 +1,16 @@
 import asyncio
 import hashlib
+import json
 import re
 import secrets
 
 from fastapi import HTTPException
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 
 from server.engine.cache import TTLCache
 
 
 _icons = TTLCache(max_size=256, ttl_seconds=900, max_bytes=16 * 1024 * 1024)
-_submissions = TTLCache(max_size=1024, ttl_seconds=180)
 _locks = tuple(asyncio.Lock() for _ in range(64))
 _downloads = TTLCache(max_size=4096, ttl_seconds=30)
 
@@ -24,38 +24,47 @@ def preview(data):
     return {**data, "iconRef": token}
 
 
-async def submit_url(req, request, identity, submit):
+def submission_scope(request, identity):
     key = request.headers.get("Idempotency-Key", "")
+    if re.fullmatch(r"[a-zA-Z0-9_-]{16,80}", key):
+        return hashlib.sha256(json.dumps([identity, key]).encode()).hexdigest()
+    return None
 
-    async def accept():
-        token = req.options.pop("analysis-icon-ref", None)
-        if token is not None and not req.options.get("custom-icon-data-url"):
-            icon = _icons.get(token) if isinstance(token, str) else None
-            if not icon:
-                raise HTTPException(409, detail={"code": "icon.expired"})
-            req.options["custom-icon-data-url"] = icon
-            source = "reference"
-        else:
-            source = "inline" if req.options.get("custom-icon-data-url") else "none"
-        response = await submit(req, request)
-        response.headers["X-WTA-Icon"] = source
-        return response
 
-    if not re.fullmatch(r"[a-zA-Z0-9_-]{16,80}", key):
+async def submit_once(store, request, identity, fields, accept):
+    scope = submission_scope(request, identity)
+    if not scope:
         return await accept()
-    scope = (identity, key)
-    digest = hashlib.sha256(await request.body()).digest()
+    inputs = {k: v for k, v in fields.items() if k not in ("pow_solution", "pow_challenge")}
+    encoded = json.dumps([request.url.path, inputs], sort_keys=True, separators=(",", ":"))
+    digest = hashlib.sha256(encoded.encode()).hexdigest()
+    owner = secrets.token_hex(16)
     async with _locks[hash(scope) % len(_locks)]:
-        cached = _submissions.get(scope)
-        if cached:
-            if cached[0] != digest:
-                raise HTTPException(409, detail={"code": "submission.conflict"})
-            return Response(cached[1], status_code=202, media_type="application/json",
-                            headers={"X-WTA-Replayed": "1"})
-        response = await accept()
-        if response.status_code == 202:
-            _submissions.set(scope, (digest, response.body))
-        return response
+        status, response = await asyncio.to_thread(store.reserve, scope, digest, owner)
+        if status == "accepted":
+            return JSONResponse(response, status_code=202, headers={"X-WTA-Replayed": "1"})
+        if status != "new":
+            raise HTTPException(409, detail={"code": "submission." + status})
+        request.state.receipt = (scope, owner)
+        operation = asyncio.create_task(accept())
+        try:
+            return await asyncio.shield(operation)
+        except asyncio.CancelledError:
+            await operation
+            raise
+        finally:
+            await asyncio.to_thread(store.release, scope, owner)
+
+
+def resolve_icon(options):
+    token = options.pop("analysis-icon-ref", None)
+    if token is not None and not options.get("custom-icon-data-url"):
+        icon = _icons.get(token) if isinstance(token, str) else None
+        if not icon:
+            raise HTTPException(409, detail={"code": "icon.expired"})
+        options["custom-icon-data-url"] = icon
+        return "reference"
+    return "inline" if options.get("custom-icon-data-url") else "none"
 
 
 def first_download(request, identity, app_id, platform, version):

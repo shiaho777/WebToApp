@@ -712,8 +712,8 @@ class BrandAndComponentSystemTests(unittest.TestCase):
         self.assertIn("webtoapp-market-view", _read("js/market.js"))
         for path in ("js/i18n.js", "js/i18n.en.js"):
             for source in (html, _read("server/runtime.html")):
-                self.assertIn(path + "?v=20261226-android-appearance", source)
-        self.assertIn("var LANG_VERSION = '20261226-android-appearance'", _read("js/i18n.js"))
+                self.assertIn(path + "?v=20261227-build-recovery", source)
+        self.assertIn("var LANG_VERSION = '20261227-build-recovery'", _read("js/i18n.js"))
         for lang in LANGS:
             src = _read(f"js/i18n.{lang}.js")
             for key in ("market.layout", "market.grid", "market.list", "search.clear"):
@@ -761,6 +761,21 @@ class FrontendBuildFlowTests(unittest.TestCase):
         "build.packing",
         "build.checking",
         "build.stopped",
+        "build.step.preparing",
+        "build.step.uploading",
+        "build.step.assets",
+        "build.step.verifying",
+        "build.step.submitting",
+        "build.failed.preparing",
+        "build.failed.uploading",
+        "build.failed.verifying",
+        "build.failed.submitting",
+        "build.resumeUpload",
+        "build.verifyAgain",
+        "build.checkSubmission",
+        "build.verifyTimeout",
+        "build.unconfirmed",
+        "submission.conflict",
         "build.step.queued",
         "build.step.icon",
         "build.step.shell",
@@ -772,6 +787,18 @@ class FrontendBuildFlowTests(unittest.TestCase):
         self.html = _read("index.html")
         self.js = _read("js/app.v5.js")
         self.css = _read("css/style.css") + _read("css/library.css") + _read("css/workspace.css")
+
+    def test_queue_label_requires_an_acknowledged_task(self):
+        self.assertLess(self.html.index('js/build-submit.js?v='), self.html.index('js/app.v5.js?v='))
+        start = self.js.split('function startBuildProgress()')[1].split('function finishBuildProgress()')[0]
+        self.assertIn("updateBuildProgress('preparing'", start)
+        self.assertNotIn("updateBuildProgress('queued'", start)
+        build = self.js.split('async function runBuildRequest()')[1].split('await trackBuild(')[0]
+        self.assertLess(build.index('await submitBuild('), build.index("updateBuildProgress('queued'"))
+        submit = self.js.split('async function submitBuild(')[1].split('async function runBuildRequest()')[0]
+        self.assertNotIn("updateBuildProgress('queued'", submit)
+        for stage in ('uploading', 'verifying', 'submitting'):
+            self.assertIn(f"stage('{stage}')", submit)
 
     def test_progress_panel_lists_every_step_and_platform(self):
         for step in ("queued", "fetching_icon", "writing_shell", "building_platforms", "uploading_cdn"):
@@ -1051,10 +1078,10 @@ class ChunkedHtmlUploadTests(unittest.TestCase):
     def setUp(self):
         self.js = _read("js/app.v5.js")
 
-    def test_large_files_chunk_and_small_files_do_not(self):
+    def test_small_files_are_staged_and_large_files_use_parallel_chunks(self):
         self.assertIn("const HTML_CHUNK_BYTES = 128 * 1024;", self.js)
-        self.assertIn("const HTML_CHUNK_THRESHOLD = 256 * 1024;", self.js)
-        self.assertIn("gzip ? 64 * 1024 : HTML_CHUNK_THRESHOLD", self.js)
+        self.assertIn("const HTML_CHUNK_THRESHOLD = 32 * 1024;", self.js)
+        self.assertIn("if (file.size <= HTML_CHUNK_THRESHOLD) return 0;", self.js)
         self.assertIn("gzip && start.gzip_chunks === true", self.js)
         self.assertIn("session.pendingSizes.add(rawBytes)", self.js)
         self.assertIn("ack.received !== received + rawBytes", self.js)
@@ -1063,17 +1090,17 @@ class ChunkedHtmlUploadTests(unittest.TestCase):
     def test_analysis_and_build_share_one_upload(self):
         self.assertIn("const uploadId = await prepareHtmlUpload(file);", self.js)
         self.assertIn(
-            "const stagedUploadId = formFile ? await prepareHtmlUpload(formFile) : '';", self.js
+            "if (file) uploadId = await prepareHtmlUpload(file);", self.js
         )
-        self.assertIn("if (stagedUploadId) form.append('upload_id', stagedUploadId);", self.js)
-        self.assertIn("if (uploadId) form.append('upload_id', uploadId);", self.js)
+        self.assertIn("if (inputs.uploadId) body.append('upload_id', inputs.uploadId);", self.js)
+        self.assertIn("form.append('upload_id', uploadId);", self.js)
 
     def test_sessions_are_dropped_when_the_file_changes(self):
         reset = self.js[self.js.index("function resetHtmlFile() {"):self.js.index("async function attachHistoryItem")]
         self.assertIn("discardHtmlUpload();", reset)
         pick = self.js[self.js.index("function selectHtmlFile(file) {"):self.js.index("async function startHtmlAnalyze")]
         self.assertIn("discardHtmlUpload();", pick)
-        self.assertIn("htmlUploadSession = null;", self.js.split("function discardHtmlUpload() {")[1].split("function htmlRequest")[0])
+        self.assertIn("uploads[kind] = null;", self.js.split("function discardHtmlUpload() {")[1].split("function htmlRequest")[0])
 
     def test_interrupted_upload_retries_the_last_unconfirmed_chunk(self):
         self.assertIn("xhr.upload.onprogress", self.js)
@@ -1097,7 +1124,7 @@ class ChunkedHtmlUploadTests(unittest.TestCase):
 
     def test_expired_sessions_are_forgotten(self):
         self.assertIn(
-            "if (err && err.detail && err.detail.code === 'upload.expired') htmlUploadSession = null;", self.js
+            "uploads[detail.asset ? 'assets' : 'html'] = null;", self.js
         )
 
     def test_upload_strings_exist_in_every_language(self):
@@ -1562,7 +1589,7 @@ class StreamingFirstLoadTests(unittest.TestCase):
     def test_streaming_assets_are_cache_busted(self):
         self.assertIn("css/style.css?v=20261213-build1", self.html)
         self.assertIn("js/cloud.js?v=20261226-layout", self.html)
-        self.assertIn("js/app.v5.js?v=20261227-local-icons", self.html)
+        self.assertIn("js/app.v5.js?v=20261227-build-recovery", self.html)
         self.assertIn("css/motion.css?v=20261201-workspace", self.html)
         self.assertLess(self.html.index("/js/motion.js?v=20261130-motion1"), self.html.index("/js/ui.js?v="))
 

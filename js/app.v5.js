@@ -208,10 +208,11 @@
   let currentUrl = '';
   let inputMode = 'url';
   let htmlFile = null;
-  let htmlUploadSession = null;
+  const uploads = { html: null, assets: null };
+  const uploadKeys = new WeakMap();
   let activeHtmlRequest = null;
   const HTML_CHUNK_BYTES = 128 * 1024;
-  const HTML_CHUNK_THRESHOLD = 256 * 1024;
+  const HTML_CHUNK_THRESHOLD = 32 * 1024;
   let editingApp = null;
   let pendingAutoScrollTimer = null;
   let revealAfterAnalysis = false;
@@ -1345,9 +1346,11 @@
   }
 
   const BUILD_STEP_ORDER = ['queued', 'fetching_icon', 'writing_shell', 'building_platforms', 'uploading_cdn'];
+  const submissionStages = ['preparing', 'uploading', 'verifying', 'submitting'];
   const BUILD_STAGE_STEP = {
+    preparing: 'preparing', uploading: 'uploading', verifying: 'verifying', submitting: 'submitting',
     queued: 'queued',
-    starting: 'queued',
+    starting: 'fetching_icon',
     running: 'fetching_icon',
     fetching_icon: 'fetching_icon',
     writing_shell: 'writing_shell',
@@ -1413,9 +1416,15 @@
 
   function setBuildStep(stepKey, failed) {
     if (!buildSteps) return;
-    const activeIndex = BUILD_STEP_ORDER.indexOf(stepKey);
+    const first = buildSteps.querySelector('li');
+    const label = first.querySelector('[data-i18n]');
+    const preflight = submissionStages.includes(stepKey);
+    first.dataset.step = preflight ? stepKey : 'queued';
+    label.dataset.i18n = 'build.step.' + first.dataset.step;
+    label.textContent = t(label.dataset.i18n);
+    const activeIndex = preflight ? 0 : BUILD_STEP_ORDER.indexOf(stepKey);
     buildSteps.querySelectorAll('li[data-step]').forEach((li) => {
-      const i = BUILD_STEP_ORDER.indexOf(li.dataset.step);
+      const i = li === first ? 0 : BUILD_STEP_ORDER.indexOf(li.dataset.step);
       let state = 'pending';
       if (i < activeIndex) state = 'done';
       else if (i === activeIndex) state = failed ? 'error' : 'active';
@@ -1471,13 +1480,20 @@
     if (success) {
       buildProgressLive.textContent = [outputName.textContent, resultTitle.textContent, platformCount.parentElement.textContent].join(' · ');
     } else {
-      buildProgressTitle.dataset.i18n = state === 'failed' ? 'build.failedTitle' : 'build.title';
+      const step = buildProgress.dataset.step;
+      const failure = submissionStages.includes(step) ? 'build.failed.' + step : 'build.failedTitle';
+      buildProgressTitle.dataset.i18n = state === 'failed' ? failure : 'build.title';
       buildProgressTitle.textContent = t(buildProgressTitle.dataset.i18n);
     }
     revealBuildOutput();
   }
 
   function buildPercent(stepKey, progress) {
+    if (stepKey === 'preparing') return 1;
+    if (stepKey === 'uploading') return 2;
+    if (stepKey === 'verifying') return 7;
+    if (stepKey === 'submitting') return 9;
+    if (stepKey === 'queued') return 10;
     if (stepKey === 'fetching_icon') return 12;
     if (stepKey === 'writing_shell') return 22;
     if (stepKey === 'uploading_cdn') return 94;
@@ -1496,6 +1512,8 @@
     if (statusMap && Object.keys(statusMap).length) lastPlatformStatus = { ...statusMap };
     setBuildStep(stepKey, false);
     buildReconnect.classList.add('hidden');
+    buildReconnect.dataset.i18n = stepKey === 'submitting' ? 'build.checkSubmission' : 'build.reconnecting';
+    buildReconnect.textContent = t(buildReconnect.dataset.i18n);
     const fallback = stepKey === 'building_platforms' ? 'active'
       : stepKey === 'uploading_cdn' ? 'checking' : 'pending';
     renderPlatformStates(lastPlatformStatus, fallback);
@@ -1524,7 +1542,7 @@
     tickBuildClock();
     window.clearInterval(buildClock);
     buildClock = window.setInterval(tickBuildClock, 1000);
-    updateBuildProgress('queued', null);
+    updateBuildProgress('preparing', null);
   }
 
   function finishBuildProgress() {
@@ -1534,7 +1552,7 @@
     showBuildState('success');
   }
 
-  function failBuildProgress(message) {
+  function failBuildProgress(error) {
     stopBuildClock();
     setBuildLocked(false);
     if (!buildProgress) return;
@@ -1542,7 +1560,13 @@
     buildProgress.classList.add('is-failed');
     setBuildStep(buildProgress.dataset.step || 'queued', true);
     renderPlatformStates(lastPlatformStatus, 'stopped');
-    if (buildErrorText) buildErrorText.textContent = message || t('err.generateFailed');
+    if (buildErrorText) {
+      if (error?.i18nKey) buildErrorText.dataset.i18n = error.i18nKey;
+      else delete buildErrorText.dataset.i18n;
+      buildErrorText.textContent = error?.message || t('err.generateFailed');
+    }
+    buildRetryBtn.dataset.i18n = error?.action || 'build.retry';
+    buildRetryBtn.textContent = t(buildRetryBtn.dataset.i18n);
     if (buildError) buildError.classList.remove('hidden');
     showBuildState('failed');
   }
@@ -1563,7 +1587,7 @@
       loadHistory();
       return data;
     } catch (err) {
-      failBuildProgress(err && err.message);
+      failBuildProgress(err);
       throw err;
     }
   }
@@ -1574,7 +1598,8 @@
       const status = build.error || (build.reconnecting ? t('build.reconnecting') : t('build.title'));
       const step = BUILD_STAGE_STEP[build.stage] || 'queued';
       const detail = buildSteps.querySelector(`[data-step="${step}"] [data-i18n]`);
-      const stage = !build.error && !build.reconnecting && detail ? t(detail.dataset.i18n) : '';
+      const stage = !build.error && !build.reconnecting
+        ? t(step === 'queued' ? 'build.step.queued' : detail?.dataset.i18n || 'build.title') : '';
       const message = stage ? `${status} · ${stage}` : status;
       const dismiss = build.error ? `<button type="button" class="btn-secondary" data-dismiss-build="${escapeHtml(build.id)}">${escapeHtml(t('build.dismiss'))}</button>` : '';
       return `<article class="pending-build"><div><strong>${escapeHtml(build.name || t('build.title'))}</strong><p>${escapeHtml(message)}</p></div>${dismiss}</article>`;
@@ -1616,7 +1641,7 @@
         delay = Math.min(5000, delay * 2);
       } else {
         const { status, data } = result;
-        if (status === 404) throw new Error(t('err.taskMissing'));
+        if (status === 404) throw submissionError('err.taskMissing');
         if (status !== 200) throw new Error(apiErrorMessage(data.detail, 'err.generateFailed'));
         if (!data.task_id && data.app_id && data.url) return data;
         if (data.task_id !== build.id) throw new Error(t('err.generateFailed'));
@@ -1680,14 +1705,6 @@
     renderPendingBuilds();
   });
 
-  async function postBuild(url, init) {
-    try {
-      return await fetch(url, init);
-    } catch (_error) {
-      throw new Error(t('err.network'));
-    }
-  }
-
   let lastUpdateOutcome = null;
 
   function renderUpdateOutcome() {
@@ -1707,42 +1724,150 @@
     note.classList.remove('hidden');
   }
 
-  async function submitUrlBuild(payload) {
-    const headers = apiHeaders();
-    if (window.crypto?.randomUUID) headers['Idempotency-Key'] = window.crypto.randomUUID();
-    const options = payload.options;
-    const icon = options['custom-icon-data-url'];
-    if (icon && icon === siteIconPreview?.dataUrl) {
-      options['analysis-icon-ref'] = siteIconPreview.iconRef;
-      delete options['custom-icon-data-url'];
+  let unconfirmedBuild = null;
+  const submit = window.WtaSubmit;
+
+  function submissionError(i18nKey, action = 'build.retry', message = '') {
+    return Object.assign(new Error(message || t(i18nKey)), { i18nKey, action });
+  }
+
+  async function verifyBuild() {
+    try {
+      const proof = await window.WtaPow.solve();
+      return proof ? { pow_challenge: proof.challenge, pow_solution: proof.solution } : {};
+    } catch (error) {
+      const key = error.message === 'challenge.timeout' ? 'build.verifyTimeout' : 'err.network';
+      throw submissionError(key, 'build.verifyAgain');
     }
-    let retried = false;
-    while (true) {
-      let response;
-      try {
-        response = await postBuild('/api/distill', {
-          method: 'POST', headers, body: JSON.stringify(payload),
-        });
-      } catch (error) {
-        if (retried || !headers['Idempotency-Key']) throw error;
+  }
+
+  async function uploadBuildInputs(file, assets) {
+    const encoded = JSON.stringify(assets);
+    if (uploads.assets && uploads.assets.content !== encoded) await discardUpload('assets');
+    let uploadId = '';
+    if (file) uploadId = await prepareHtmlUpload(file);
+    let assetId = '';
+    if (Object.keys(assets).length) {
+      const bundle = uploads.assets?.file || new File([encoded], 'build-assets.json', { type: 'application/json' });
+      assetId = await prepareHtmlUpload(bundle, 'assets', encoded);
+    }
+    return { uploadId, assetId };
+  }
+
+  async function submitBuild(html, file, fields, started) {
+    let accepted = false;
+    const signature = JSON.stringify([html, fields]);
+    const current = unconfirmedBuild;
+    const retry = current && current.signature === signature && current.file === file;
+    const id = retry ? current.id : submit.key();
+    const stagedMs = file && uploads.html?.file === file ? uploads.html.analysisUploadMs : 0;
+    const timing = submit.timings(html, id, started, stagedMs);
+    const stage = name => {
+      timing.change(name);
+      updateBuildProgress(name);
+    };
+    const unknown = () => submissionError('build.unconfirmed', 'build.checkSubmission');
+    try {
+      if (retry) {
+        stage('submitting');
+        const previous = await submit.lookup(id, apiUploadHeaders());
+        if (submit.validTask(previous)) {
+          accepted = true;
+          return { task: previous, id };
+        }
+        if (previous?.status !== 'unknown' || Date.now() - current.time > 6 * 3600000) throw unknown();
       }
-      if (response?.status === 409 && options['analysis-icon-ref']) {
-        const detail = await response.clone().json().catch(() => null);
-        if (detail?.detail?.code === 'icon.expired') {
-          delete options['analysis-icon-ref'];
-          options['custom-icon-data-url'] = icon;
+      const original = fields.options;
+      let reference = !html && original['custom-icon-data-url'] === siteIconPreview?.dataUrl
+        ? siteIconPreview?.iconRef : '';
+      let renewed = false;
+      let restaged = false;
+      while (true) {
+        const options = { ...original };
+        const assets = {};
+        const icon = options['custom-icon-data-url'];
+        if (icon) {
+          if (reference) options['analysis-icon-ref'] = reference;
+          else assets['custom-icon-data-url'] = icon;
+          delete options['custom-icon-data-url'];
+        }
+        if (options['about-images']?.length) {
+          assets['about-images'] = options['about-images'];
+          delete options['about-images'];
+        }
+        if (file || Object.keys(assets).length) stage('uploading');
+        let inputs;
+        try {
+          inputs = await uploadBuildInputs(file, assets);
+        } catch (error) {
+          if (error.uploadExpired && !restaged) {
+            restaged = true;
+            continue;
+          }
+          if (error.uploadExpired) throw submissionError('upload.expired', 'build.resumeUpload');
+          if (error.transient || !error.htmlUploadFailure) throw submissionError('err.network', 'build.resumeUpload');
+          throw submissionError(null, 'build.resumeUpload', error.message);
+        }
+        if (inputs.assetId) options['asset-upload-id'] = inputs.assetId;
+        stage('verifying');
+        const proof = await verifyBuild();
+        stage('submitting');
+        let body;
+        if (html) {
+          body = new FormData();
+          if (inputs.uploadId) body.append('upload_id', inputs.uploadId);
+          const form = { ...fields, options: JSON.stringify(options), ...proof };
+          for (const [name, value] of Object.entries(form)) body.append(name, value);
+        } else {
+          body = JSON.stringify({ ...fields, options, ...proof });
+        }
+        unconfirmedBuild = { id, signature, file, time: retry ? current.time : Date.now() };
+        const response = await submit.send(id, html ? '/api/distill/html' : '/api/distill',
+          html ? apiUploadHeaders() : apiHeaders(), body, () => buildReconnect.classList.remove('hidden'));
+        if (response.uncertain) throw unknown();
+        if (response.task) {
+          accepted = true;
+          return { task: response.task, id };
+        }
+        unconfirmedBuild = null;
+        const { status, detail } = response;
+        if (status === 428) {
+          if (!renewed) {
+            renewed = true;
+            continue;
+          }
+          stage('verifying');
+          throw submissionError('build.verifyTimeout', 'build.verifyAgain');
+        }
+        if (status === 409 && detail?.code === 'icon.expired' && reference) {
+          reference = '';
           continue;
         }
+        if (detail?.code === 'upload.expired') {
+          uploads[detail.asset ? 'assets' : 'html'] = null;
+          if (!restaged) {
+            restaged = true;
+            continue;
+          }
+          stage('uploading');
+          throw submissionError('upload.expired', 'build.resumeUpload');
+        }
+        if (!detail) throw submissionError('err.taskSubmitFailed');
+        if (detail.code === 'submission.conflict') throw submissionError(detail.code);
+        throw new Error(apiErrorMessage(detail, 'err.taskSubmitFailed'));
       }
-      if (response && (retried || !headers['Idempotency-Key'] || ![408, 502, 503, 504].includes(response.status))) {
-        return response;
+    } finally {
+      if (accepted) {
+        unconfirmedBuild = null;
+        if (file) uploads.html = null;
+        uploads.assets = null;
       }
-      retried = true;
-      await new Promise(resolve => setTimeout(resolve, 500));
+      timing.finish(accepted);
     }
   }
 
   async function runBuildRequest() {
+    const started = performance.now();
     const options = {};
     const versionName = sanitizeAndroidVersionName(androidVersionNameInput.value);
     const versionCode = sanitizeAndroidVersionCode(androidVersionCodeInput.value);
@@ -1768,7 +1893,6 @@
     const formName = appNameInput.value;
     const formColor = appColorInput.value;
     const formFile = sourceType === 'html' ? (update ? updateHtml.files[0] : htmlFile) : null;
-    const stagedUploadId = formFile ? await prepareHtmlUpload(formFile) : '';
     const formUrl = update && sourceType === 'url' ? normalizedUpdateUrl() : currentUrl;
     if (update && sourceType === 'url' && !formUrl) throw new Error(t('update.invalidUrl'));
     if (sourceType === 'html' && !formFile && !update) throw new Error(t('err.htmlNoFile'));
@@ -1776,52 +1900,19 @@
     const buildDefaults = update ? {} : { display: 'fullscreen', orientation: 'any' };
     if (!update && enableCloud.checked && !enableCloud.disabled) buildDefaults.enable_cloud = true;
 
-    let pow = null;
-    if (window.WtaPow) {
-      updateBuildProgress('queued', null);
-      pow = await window.WtaPow.solve();
-    }
-    const powFields = pow ? { pow_challenge: pow.challenge, pow_solution: pow.solution } : {};
-
-    let submitRes;
-    if (sourceType === 'html') {
-      const form = new FormData();
-      if (stagedUploadId) form.append('upload_id', stagedUploadId);
-      else if (formFile) form.append('file', formFile, formFile.name);
-      const fields = { name: formName, color: formColor, options: JSON.stringify(options), ...buildDefaults, ...updateCredentials, ...powFields };
-      for (const [name, value] of Object.entries(fields)) form.append(name, value);
-      submitRes = await postBuild('/api/distill/html', {
-        method: 'POST',
-        headers: apiUploadHeaders(),
-        body: form,
-      });
-    } else {
-      submitRes = await submitUrlBuild({
-        url: formUrl,
-        name: formName,
-        color: formColor,
-        options,
-        ...buildDefaults,
-        ...updateCredentials,
-        ...powFields,
-      });
-    }
-    if (!submitRes.ok) {
-      const err = await submitRes.json().catch(() => null);
-      if (err && err.detail && err.detail.code === 'upload.expired') htmlUploadSession = null;
-      throw new Error(apiErrorMessage(err && err.detail, 'err.generateFailed'));
-    }
-    const task = await submitRes.json();
-    if (!task.task_id) throw new Error(t('err.taskSubmitFailed'));
-
+    const { task, id } = await submitBuild(sourceType === 'html', formFile, {
+      ...(sourceType === 'html' ? {} : { url: formUrl }),
+      name: formName, color: formColor, options, ...buildDefaults, ...updateCredentials,
+    }, started);
+    updateBuildProgress('queued', null);
     const record = {
       id: task.task_id,
       name: formName || formUrl || formFile?.name || '',
       startedAt: Date.now(),
     };
     try { localStorage.setItem(pendingBuildPrefix + record.id, JSON.stringify(record)); } catch (_err) {}
+    submit.clear(id);
     const data = await trackBuild(record, updateBuildProgress);
-    if (stagedUploadId) htmlUploadSession = null;
     const resultLabel = update ? 'update.done' : 'result.title';
     resultTitle.dataset.i18n = resultLabel;
     resultTitle.textContent = t(resultLabel);
@@ -2179,22 +2270,57 @@
 
   function stopHtmlRequest() {
     activeHtmlRequest?.abort();
-    htmlUploadSession?.controller?.abort();
+    uploads.html?.controller?.abort();
     htmlDropzone.removeAttribute('aria-busy');
     htmlUploadProgress.classList.add('hidden');
   }
 
+  window.addEventListener('pagehide', event => {
+    if (!event.persisted && !buildInFlight && !unconfirmedBuild) discardHtmlUpload();
+  });
+
   function discardHtmlUpload() {
     stopHtmlRequest();
-    if (!htmlUploadSession) return;
-    const { uploadId } = htmlUploadSession;
-    htmlUploadSession = null;
-    fetch(`/api/upload/html/${uploadId}`, {
-      method: 'DELETE', headers: apiUploadHeaders(), keepalive: true,
-    }).catch(() => {});
+    discardUpload('html');
+    discardUpload('assets');
   }
 
-  function htmlRequest(path, body, { method = 'POST', json = false, timeout, onProgress }) {
+  async function discardUpload(kind) {
+    const session = uploads[kind];
+    if (!session) return;
+    uploads[kind] = null;
+    session.controller?.abort();
+    uploadKeys.delete(session.file);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      await fetch(`/api/upload/html/${session.uploadId}`, {
+        method: 'DELETE', headers: apiUploadHeaders(), signal: controller.signal, keepalive: true,
+      });
+    } catch (error) {
+      console.warn('upload.discard', error.name);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function reportUpload(session, percent, status, attempt) {
+    if (session.kind === 'html') setHtmlUploadProgress(percent, status, attempt);
+    if (!buildInFlight || buildProgress.dataset.step !== 'uploading') return;
+    const label = buildSteps.querySelector('[data-step="uploading"] [data-i18n]');
+    const text = session.kind === 'assets' ? 'build.step.assets' : 'build.step.uploading';
+    label.dataset.i18n = text;
+    label.textContent = t(text) + ' · ' + percent + '%';
+    buildPercentShown = Math.max(buildPercentShown, 2 + percent * 0.04);
+    buildProgressFill.style.width = buildPercentShown + '%';
+    if (attempt) {
+      buildReconnect.removeAttribute('data-i18n');
+      buildReconnect.textContent = t('upload.retrying', { percent, attempt });
+    }
+    buildReconnect.classList.toggle('hidden', !attempt);
+  }
+
+  function htmlRequest(path, body, { method = 'POST', json = false, timeout, onProgress, key }) {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       activeHtmlRequest = xhr;
@@ -2202,6 +2328,7 @@
       xhr.responseType = 'json';
       xhr.timeout = timeout;
       const headers = json ? apiHeaders() : apiUploadHeaders();
+      if (key) headers['Idempotency-Key'] = key;
       for (const [key, value] of Object.entries(headers)) xhr.setRequestHeader(key, value);
       if (onProgress) {
         xhr.upload.onprogress = (event) => {
@@ -2225,7 +2352,10 @@
           interrupted();
           return;
         }
-        if (activeHtmlRequest === xhr && detail?.code === 'upload.expired') htmlUploadSession = null;
+        if (detail?.code === 'upload.expired') {
+          reject(Object.assign(new Error(t('upload.expired')), { uploadExpired: true }));
+          return;
+        }
         const failure = htmlUploadFailure(detail, status);
         if (status === 429 || status >= 500 || detail?.code?.startsWith('upload.')) {
           failure.hint = false;
@@ -2306,7 +2436,9 @@
     if (response.ok && ack?.index === index && ack.size === session.file.size) return ack;
     const detail = ack?.detail;
     if (!origin && (detail || response.status === 429) && response.status < 500) {
-      if (detail?.code === 'upload.expired' && session === htmlUploadSession) htmlUploadSession = null;
+      if (detail?.code === 'upload.expired') {
+        throw Object.assign(new Error(t('upload.expired')), { uploadExpired: true });
+      }
       const failure = htmlUploadFailure(detail, response.status);
       throw Object.assign(new Error(failure.message), { htmlUploadFailure: { ...failure, retry: true } });
     }
@@ -2318,14 +2450,14 @@
     const controller = new AbortController();
     session.controller = controller;
     const { signal } = controller;
-    const alternate = location.origin === 'https://shiaho.sbs' && !!session.writeToken;
+    const alternate = session.kind === 'html' && location.origin === 'https://shiaho.sbs' && !!session.writeToken;
     const total = Math.ceil(file.size / partBytes);
     const indices = Array.from({ length: total }, (_, i) => i);
     const concurrency = partBytes <= 32768 ? 12 : 5;
     function report(attempt) {
       session.received = 0;
       for (const i of confirmed) session.received += Math.min(partBytes, file.size - i * partBytes);
-      setHtmlUploadProgress(Math.min(99, Math.floor(session.received * 100 / file.size)),
+      reportUpload(session, Math.min(99, Math.floor(session.received * 100 / file.size)),
         attempt ? 'upload.retrying' : 'mode.htmlUploading', attempt);
     }
     async function sync(attempt) {
@@ -2367,7 +2499,7 @@
         ack = await sendHtmlPart(session, index, blob, origin, part.signal);
       } catch (error) {
         if (signal.aborted) return;
-        if (error.htmlUploadFailure) throw error;
+        if (error.htmlUploadFailure || error.uploadExpired) throw error;
         if (direct) {
           session.directOrigin = '';
           session.directFailed = true;
@@ -2409,36 +2541,61 @@
     }
   }
 
-  async function prepareHtmlUpload(file) {
-    if (htmlUploadSession && htmlUploadSession.file !== file) discardHtmlUpload();
-    if (!file) return '';
-    const gzip = /\.html?$/i.test(file.name) && typeof CompressionStream === 'function';
-    if (file.size <= (gzip ? 64 * 1024 : HTML_CHUNK_THRESHOLD)) return '';
+  async function prepareHtmlUpload(file, kind = 'html', content = '') {
+    if (uploads[kind] && uploads[kind].file !== file) await discardUpload(kind);
     const sequence = analysisSequence;
-    if (!htmlUploadSession) {
+    try {
+      return await resumeUpload(file, kind, content, sequence);
+    } catch (error) {
+      if (error.uploadExpired && uploads[kind]?.file === file) {
+        uploads[kind] = null;
+        uploadKeys.delete(file);
+      }
+      throw error;
+    }
+  }
+
+  async function resumeUpload(file, kind, content, sequence) {
+    const gzip = (kind === 'assets' || /\.html?$/i.test(file.name)) && typeof CompressionStream === 'function';
+    if (!uploads[kind]) {
       const partBytes = await parallelPartSize(file, gzip);
+      if (!uploadKeys.has(file)) uploadKeys.set(file, submit.key());
+      let start;
+      for (let attempt = 0; ; attempt++) {
+        if (sequence !== analysisSequence) throw new DOMException('Cancelled', 'AbortError');
+        try {
+          start = await htmlRequest('/api/upload/html', { filename: file.name, size: file.size, part_bytes: partBytes }, {
+            json: true, timeout: 15000, key: uploadKeys.get(file),
+          });
+          break;
+        } catch (error) {
+          if (!error.transient || attempt >= 2) throw error;
+          await sleep(600 * (attempt + 1));
+        }
+      }
       if (sequence !== analysisSequence) throw new DOMException('Cancelled', 'AbortError');
-      const start = await htmlRequest('/api/upload/html', { filename: file.name, size: file.size, part_bytes: partBytes }, {
-        json: true, timeout: 20000,
-      });
-      if (sequence !== analysisSequence) throw new DOMException('Cancelled', 'AbortError');
-      if (!start.upload_id) throw new Error(t('err.network'));
+      if (!start.upload_id || (start.received && (!Number.isInteger(start.received)
+          || start.received < 0 || start.received > file.size || !Number.isInteger(start.next_index)))) {
+        throw new Error(t('err.network'));
+      }
       const maxBytes = Math.min(Number(start.chunk_max_bytes) || HTML_CHUNK_BYTES, 1024 * 1024);
       const canCompress = gzip && start.gzip_chunks === true;
       const chunkBytes = Math.min(maxBytes, canCompress ? 64 * 1024 : HTML_CHUNK_BYTES);
-      htmlUploadSession = {
-        file, uploadId: start.upload_id, received: 0, index: 0, maxBytes,
+      uploads[kind] = {
+        kind, content, file, uploadId: start.upload_id, maxBytes,
+        received: start.received || 0, index: start.next_index || 0,
+        syncParts: !!start.received,
         gzip: canCompress, expansion: maxBytes / chunkBytes,
         partBytes: start.part_bytes === partBytes ? partBytes : 0,
         confirmed: new Set(), writeToken: start.write_token,
-        directOrigin: htmlUploadOrigin(start), directFailed: false,
+        directOrigin: kind === 'html' ? htmlUploadOrigin(start) : '', directFailed: false,
         chunkBytes, pendingSizes: new Set(),
       };
     }
-    const session = htmlUploadSession;
+    const session = uploads[kind];
     const percent = (bytes) => Math.min(99, Math.floor(bytes * 100 / file.size));
     const checkActive = () => {
-      if (sequence !== analysisSequence || session !== htmlUploadSession) throw new DOMException('Cancelled', 'AbortError');
+      if (sequence !== analysisSequence || session !== uploads[kind]) throw new DOMException('Cancelled', 'AbortError');
     };
     if (session.partBytes && session.received < file.size) {
       await uploadParallelParts(session, checkActive);
@@ -2465,7 +2622,7 @@
           }
           const { blob, rawBytes } = await htmlUploadChunk(session);
           checkActive();
-          const progress = ratio => setHtmlUploadProgress(percent(received + ratio * rawBytes),
+          const progress = ratio => reportUpload(session, percent(received + ratio * rawBytes),
             attempt ? 'upload.retrying' : 'mode.htmlUploading', attempt);
           progress(0);
           session.pendingSizes.add(rawBytes);
@@ -2486,7 +2643,7 @@
           break;
         } catch (err) {
           if (sequence !== analysisSequence || !err.transient || attempt >= 2) throw err;
-          setHtmlUploadProgress(percent(received), 'upload.retrying', attempt + 1);
+          reportUpload(session, percent(received), 'upload.retrying', attempt + 1);
           await sleep(700 * (attempt + 1));
         }
       }
@@ -2512,19 +2669,19 @@
     let data = null;
     let uploadFailure = null;
     try {
+      const started = performance.now();
       const uploadId = await prepareHtmlUpload(file);
       if (sequence !== analysisSequence) return;
+      uploads.html.analysisUploadMs = (uploads.html.analysisUploadMs || 0) + Math.round(performance.now() - started);
       const form = new FormData();
-      if (uploadId) form.append('upload_id', uploadId);
-      else form.append('file', file, file.name);
-      const analyzing = () => setHtmlUploadProgress(100, 'analysis.statusAnalyzing');
-      if (uploadId) analyzing();
-      data = await htmlRequest('/api/analyze/html', form, {
-        timeout: uploadId ? 30000 : 90000,
-        onProgress: ratio => ratio >= 1 ? analyzing() : setHtmlUploadProgress(Math.floor(ratio * 100)),
-      });
+      form.append('upload_id', uploadId);
+      setHtmlUploadProgress(100, 'analysis.statusAnalyzing');
+      data = await htmlRequest('/api/analyze/html', form, { timeout: 30000 });
     } catch (err) {
-      uploadFailure = err.htmlUploadFailure || { message: t('err.network'), hint: false, retry: true };
+      if (sequence !== analysisSequence) return;
+      if (err.uploadExpired) uploads.html = null;
+      uploadFailure = err.htmlUploadFailure || { message: err.message || t('err.network'), hint: false, retry: true };
+      if (!uploadFailure.retry) await discardUpload('html');
     }
     if (sequence !== analysisSequence) return;
     stopHtmlRequest();
@@ -2533,8 +2690,8 @@
     if (uploadFailure) {
       setHtmlFileError(uploadFailure.message, { hint: uploadFailure.hint });
       htmlUploadRetry.classList.toggle('hidden', !uploadFailure.retry);
-      if (uploadFailure.retry && htmlUploadSession) {
-        const confirmed = Math.floor(htmlUploadSession.received * 100 / file.size);
+      if (uploadFailure.retry && uploads.html) {
+        const confirmed = Math.floor(uploads.html.received * 100 / file.size);
         setHtmlUploadProgress(confirmed, 'upload.saved');
         htmlUploadProgress.classList.remove('hidden');
       } else {
@@ -3559,6 +3716,12 @@
     if (page === 'profile') loadProfile(user);
   });
   restoreBuilds();
+  submit.restore(apiUploadHeaders(), (id, startedAt) => {
+    if (pendingBuilds.has(id)) return;
+    const record = { id, startedAt, name: '' };
+    try { localStorage.setItem(pendingBuildPrefix + id, JSON.stringify(record)); } catch {}
+    trackBuild(record).then(() => loadHistory()).catch(() => {});
+  });
 
   function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 

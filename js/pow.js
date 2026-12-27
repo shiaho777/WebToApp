@@ -1,18 +1,6 @@
-/* ============================================================
-   WebToApp — invisible proof-of-work solver (#244).
-   Fetches an adaptive-difficulty challenge from /api/pow/challenge
-   and finds a nonce whose sha256(challenge:nonce) has the required
-   leading zero bits. Runs in a dedicated Web Worker so the UI never
-   janks; falls back to the main thread when Workers are unavailable.
-   No captcha, no account, no interaction — at most a brief wait.
-   Exposes window.WtaPow.solve() -> {challenge, solution} or null.
-   ============================================================ */
 (function () {
   'use strict';
 
-  // Worker body: sha256 + leading-zero-bit counter + nonce loop. Kept as a
-  // string so it can be loaded from a Blob URL (no extra network request,
-  // works under the site CSP).
   var WORKER_SRC = [
     'function lzbits(bytes){var n=0;for(var i=0;i<bytes.length;i++){var b=bytes[i];',
     'if(b===0){n+=8;continue;}for(var s=7;s>=0;s--){if(b&(1<<s))return n;n++;}return n;}return n;}',
@@ -38,12 +26,12 @@
     return n;
   }
 
-  function solveOnMainThread(challenge, bits, maxAttempts) {
-    // Fallback for environments without Workers. Yields to the event loop
-    // every 256 attempts so the page stays responsive.
+  function solveOnMainThread(challenge, bits, maxAttempts, deadline) {
+
     return new Promise(function (resolve) {
       var i = 0;
       function step() {
+        if (performance.now() > deadline) { resolve(null); return; }
         var end = Math.min(i + 256, maxAttempts);
         for (; i < end; i++) {
           var sol = String(i);
@@ -57,7 +45,6 @@
     });
   }
 
-  // Minimal synchronous SHA-256 (fallback only; Workers use crypto.subtle).
   function sha256Sync(ascii) {
     function rr(v, n) { return (v >>> n) | (v << (32 - n)); }
     var mathPow = Math.pow, maxWord = mathPow(2, 32);
@@ -74,7 +61,7 @@
     while (ascii.length % 64 - 56) ascii += '\x00';
     for (i = 0; i < ascii.length; i++) {
       var j = ascii.charCodeAt(i);
-      if (j >> 8) return new Uint8Array(32); // non-ASCII: give up (challenge is ASCII)
+      if (j >> 8) return new Uint8Array(32);
       words[i >> 2] |= j << ((3 - i) % 4) * 8;
     }
     words[words.length] = (asciiBitLength / maxWord) | 0;
@@ -113,13 +100,16 @@
 
   function solveInWorker(challenge, bits, maxAttempts) {
     return new Promise(function (resolve) {
-      var worker;
+      var worker, url;
       try {
         var blob = new Blob([WORKER_SRC], { type: 'application/javascript' });
-        worker = new Worker(URL.createObjectURL(blob));
+        url = URL.createObjectURL(blob);
+        worker = new Worker(url);
       } catch (_e) {
-        resolve(undefined); // signal: fall back to main thread
+        resolve(undefined);
         return;
+      } finally {
+        if (url) URL.revokeObjectURL(url);
       }
       var timer = setTimeout(function () {
         try { worker.terminate(); } catch (_e) {}
@@ -146,14 +136,17 @@
       if (attempt > 1) {
         await new Promise(function (resolve) { setTimeout(resolve, 400 * (attempt - 1)); });
       }
+      var controller = new AbortController();
+      var timer = setTimeout(function () { controller.abort(); }, 10000);
       try {
-        var res = await fetch('/api/pow/challenge');
+        var res = await fetch('/api/pow/challenge', { signal: controller.signal, cache: 'no-store' });
         if (!res.ok) continue;
         var data = await res.json().catch(function () { return null; });
         if (data && data.challenge && data.bits) return data;
-      } catch (_e) {
-        // A dropped challenge fetch must not silently become "no PoW", or the
-        // build goes out without proof-of-work and earns a confusing 428.
+      } catch (error) {
+        if (attempt === CHALLENGE_ATTEMPTS) throw error;
+      } finally {
+        clearTimeout(timer);
       }
     }
     return null;
@@ -161,13 +154,15 @@
 
   async function solve() {
     var data = await fetchChallenge();
-    if (!data) return null;
+    if (!data) throw new Error('challenge.unavailable');
+    if (data.enabled === false) return null;
+    var deadline = performance.now() + 60000;
     var maxAttempts = Math.min(1 << Math.min(data.bits + 4, 26), 8000000);
     var solution = await solveInWorker(data.challenge, data.bits, maxAttempts);
     if (solution === undefined) {
-      solution = await solveOnMainThread(data.challenge, data.bits, maxAttempts);
+      solution = await solveOnMainThread(data.challenge, data.bits, maxAttempts, deadline);
     }
-    if (solution == null) return null;
+    if (solution == null) throw new Error('challenge.timeout');
     return { challenge: data.challenge, solution: solution };
   }
 
