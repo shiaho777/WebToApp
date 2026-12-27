@@ -33,3 +33,29 @@ def test_android_appearance_uses_day_night_resources(monkeypatch):
     revision = ApkBuilder._template_revision()
     monkeypatch.setitem(THEME_RESOURCES, "values-night", THEME_RESOURCES["values"])
     assert ApkBuilder._template_revision() != revision
+
+
+def test_immersive_layout_passes_cutout_and_transient_bars_to_webview():
+    layout = ACTIVITY_JAVA.split("setDecorFitsSystemWindows(false);", 1)[1]
+    listener = layout.split("else if (config.immersiveFullscreen)", 1)[0]
+    assert (
+        "int handled = WindowInsets.Type.ime(); "
+        "if (!config.immersiveFullscreen) { "
+        "handled |= WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout(); } "
+        "android.graphics.Insets edges = insets.getInsets(handled);"
+    ) in " ".join(listener.split())
+    assert "new WindowInsets.Builder(insets)" in listener
+    assert listener.count(".setInsets(") == 1
+    assert ".setDisplayCutout(" not in listener
+
+
+def test_immersive_cutout_mode_matches_android_version():
+    immersive = ACTIVITY_JAVA.split("private void applyImmersiveMode()", 1)[1].split("private boolean handleNavigation", 1)[0]
+    guarded = immersive.split("if (config == null || !config.immersiveFullscreen) return;", 1)[1]
+    cutout = guarded.split("if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)", 1)[1]
+    assert (
+        "Build.VERSION.SDK_INT >= Build.VERSION_CODES.R "
+        "? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS "
+        ": WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES"
+    ) in " ".join(cutout.split())
+    assert cutout.index("attrs.layoutInDisplayCutoutMode = mode;") < cutout.index("window.setAttributes(attrs);")

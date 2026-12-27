@@ -221,6 +221,7 @@ import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.GeolocationPermissions;
@@ -414,8 +415,10 @@ public class M extends Activity {
             getWindow().setDecorFitsSystemWindows(false);
             content.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
                 @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
-                    int handled = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
-                        | WindowInsets.Type.ime();
+                    int handled = WindowInsets.Type.ime();
+                    if (!config.immersiveFullscreen) {
+                        handled |= WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout();
+                    }
                     android.graphics.Insets edges = insets.getInsets(handled);
                     v.setPadding(edges.left, edges.top, edges.right, edges.bottom);
                     return new WindowInsets.Builder(insets)
@@ -534,6 +537,16 @@ public class M extends Activity {
     private void applyImmersiveMode() {
         if (config == null || !config.immersiveFullscreen) return;
         android.view.Window window = getWindow();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams attrs = window.getAttributes();
+            int mode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            if (attrs.layoutInDisplayCutoutMode != mode) {
+                attrs.layoutInDisplayCutoutMode = mode;
+                window.setAttributes(attrs);
+            }
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             WindowInsetsController controller = window.getInsetsController();
             if (controller != null) {
@@ -550,10 +563,6 @@ public class M extends Activity {
                     | View.SYSTEM_UI_FLAG_FULLSCREEN
                     | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
             );
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.getAttributes().layoutInDisplayCutoutMode =
-                android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             window.setStatusBarColor(android.graphics.Color.TRANSPARENT);
