@@ -1,106 +1,153 @@
+<h1 align="center">
+  <a name="webtoapp" href="https://shiaho.sbs/WebToApp/"><img src="assets/readme/webtoapp.svg" alt="WebToApp" width="100%"></a>
+</h1>
+
 <div align="center">
 
-<img src="../assets/site-logo.jpg" alt="WebToApp" width="120" height="120" style="border-radius: 24px;">
+### حوّل موقعك إلى تطبيقات لخمس منصات
 
-# WebToApp
+أدخل رابطًا أو ارفع ملف HTML أو ZIP، ثم شارك رابط تنزيل واحدًا لجميع المنصات.
 
-**حوّل أي موقع ويب إلى تطبيق قابل للتثبيت — في ثوانٍ.**
+<p align="center">
+  <a href="../README.md"><img src="assets/readme/languages.svg" alt="English" width="22" align="absmiddle"></a>&nbsp;<a href="../README.md">English</a>&nbsp;·&nbsp;<a href="README.zh.md">简体中文</a>&nbsp;·&nbsp;<a href="README.ja.md">日本語</a> &nbsp;
+  <b>العربية</b>&nbsp;·&nbsp;<a href="README.ru.md">Русский</a>&nbsp;·&nbsp;<a href="README.es.md">Español</a> &nbsp;
+  <a href="README.pt.md">Português</a>&nbsp;·&nbsp;<a href="README.fr.md">Français</a>&nbsp;·&nbsp;<a href="README.de.md">Deutsch</a>
+</p>
 
-رابط واحد يدخل، وتخرج منتجات جاهزة لـ **iPhone / iPad · Android · Windows · macOS · Linux** — بالإضافة إلى سوق تطبيقات عام وملفات شخصية للمنشئين وتعليقات وتقييمات، وكل ذلك دون تسجيل.
+<p align="center">
+  <a href="https://github.com/shiaho777/WebToApp/stargazers"><img src="https://img.shields.io/github/stars/shiaho777/WebToApp?style=flat&amp;logo=github" alt="Stars" width="98" height="23"></a>
+  <a href="https://github.com/shiaho777/WebToApp/network/members"><img src="https://img.shields.io/github/forks/shiaho777/WebToApp?style=flat" alt="Forks" width="69" height="23"></a>
+  <a href="https://github.com/shiaho777/WebToApp/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/shiaho777/WebToApp/ci.yml?branch=main&amp;style=flat&amp;label=CI" alt="CI" width="85" height="23"></a>
+  <a href="#developer"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat&amp;logo=python&amp;logoColor=white" alt="Python 3.10+" width="125" height="23"></a>
+  <a href="../LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat" alt="MIT" width="94" height="23"></a>
+</p>
 
-[![عرض مباشر](https://img.shields.io/badge/عرض_مباشر-shiaho.sbs-c97953?style=for-the-badge)](https://shiaho.sbs/WebToApp/)
-[![CI](https://img.shields.io/github/actions/workflow/status/shiaho777/WebToApp/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/shiaho777/WebToApp/actions)
-[![الرخصة: MIT](https://img.shields.io/badge/License-MIT-1e1914?style=for-the-badge)](../LICENSE)
-[![المنصات](https://img.shields.io/badge/المنصات-5-736357?style=for-the-badge)](#ما-الذي-تحصل-عليه)
+<p align="center">
+  <a href="https://shiaho.sbs/WebToApp/"><img src="assets/readme/create-ar.svg" alt="أنشئ تطبيقًا" width="304"></a>
+  <a href="examples/daybreak.zip?raw=1"><img src="assets/readme/example-ar.svg" alt="نزّل المثال · Daybreak.zip" width="304"></a>
+</p>
 
-[English](../README.md) · [简体中文](README.zh.md) · [日本語](README.ja.md) · **العربية** · [Русский](README.ru.md) · [Español](README.es.md) · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md)
-
-مجموعة QQ **947508787**
+<p align="center">
+  <a href="#guide"><img src="assets/readme/guide.svg" alt="" width="23" align="absmiddle">&nbsp;<b>الدليل</b></a> &nbsp;
+  <a href="CLOUD-API.md"><img src="assets/readme/cloud.svg" alt="" width="23" align="absmiddle">&nbsp;<b>واجهة&nbsp;API</b></a> &nbsp;
+  <a href="DEPLOY.ar.md"><img src="assets/readme/code.svg" alt="" width="23" align="absmiddle">&nbsp;<b>الاستضافة</b></a>
+</p>
 
 </div>
 
 ---
 
-## ما الذي تحصل عليه
+<p align="center">
+  <a href="#android"><img src="assets/readme/android.svg" alt="Android" width="104"></a>
+  <a href="#ios"><img src="assets/readme/ios.svg" alt="iOS" width="71"></a>
+  <a href="#macos"><img src="assets/readme/macos.svg" alt="macOS" width="97"></a>
+  <a href="#windows"><img src="assets/readme/windows.svg" alt="Windows" width="120"></a>
+  <a href="#linux"><img src="assets/readme/linux.svg" alt="Linux" width="89"></a>
+</p>
 
-أدخل رابطاً — أو ارفع ملف `.html` / `.zip` الخاص بك — وبعد ثوانٍ تحصل على نتيجة قابلة للتثبيت تغطي كل المنصات. كل حزمة هي غلاف أصلي رقيق يشير إلى موقعك، لذا تُقاس أحجامها **بالكيلوبايت لا بالميجابايت** وتُحمَّل شبه فورياً.
+<a name="ما-الذي-تحصل-عليه"></a><a name="لقطات-الشاشة"></a><a name="guide"></a>
 
-كل تطبيق مُنشأ يعيش في صفحة تحميل خاصة به `/a/<id>`: خيارات تثبيت لكل منصة، وقسم قابل للطي بعنوان «عن هذه الصفحة» يمكن للمنشئ ملؤه بمحتوى حقيقي، وطبقة مجتمعية فيها تعليقات وتقييمات بالنجوم. انشره كرابط عام فيظهر أيضاً في **سوق التطبيقات** ليكتشفه الجميع.
-
-مفتوح المصدر · مجاني · بلا تسجيل. جرّبه مباشرة على **[shiaho.sbs](https://shiaho.sbs/WebToApp/)**.
-
----
-
-## لقطات الشاشة
+## أنشئ تطبيقك الأول
 
 [Daybreak](examples/daybreak) مؤقّت للتركيز مدته 25 دقيقة. نزّل [daybreak.zip](examples/daybreak.zip) لتجربة الخطوات، أو أنشئ ملف ZIP وضع `index.html` و`icon.png` في جذره. الروابط والإحصاءات في الصور من موقع اختبار محلي.
+
+<p align="center">
+  <a href="#share"><b>المشاركة&nbsp;والتثبيت</b></a> &nbsp;
+  <a href="#manage"><b>إدارة&nbsp;التطبيقات</b></a> &nbsp;
+  <a href="#packages"><b>الحزم</b></a>
+</p>
 
 ### 1. ابدأ برابط أو ملف
 
 ألصق الرابط في **رابط موقع** ثم اضغط على **ابدأ الإنشاء**. لتجربة Daybreak، اختر **ملف HTML** وارفع ملف ZIP. يمكنك أيضًا رفع ملف HTML واحد.
 
-<p align="center"><img src="assets/shots/landing.png" alt="خيارا رابط الموقع وملف HTML في الصفحة الرئيسية" width="820"></p>
+<p align="center"><a href="assets/shots/landing.png"><img src="assets/shots/landing.png" alt="خيارا رابط الموقع وملف HTML في الصفحة الرئيسية" width="820"></a></p>
 
 ### 2. راجع إعدادات التطبيق
 
 راجع الاسم واللون والأيقونة واختر من وسم واحد إلى 5 وسوم. يعرض كل تبويب إعدادات منصة مختلفة. على Android يمكنك تفعيل **ملء الشاشة الغامر** وترك المظهر على **اتباع إعدادات النظام**. إذا كان خيار **تفعيل الإدارة السحابية** متاحًا، فعّله قبل الإنشاء لإدارة التطبيق من الإصدار الأول.
 
-<p align="center"><img src="assets/shots/config-platforms.png" alt="أيقونة Daybreak والوسوم والإدارة السحابية وإعدادات Android" width="820"></p>
+<p align="center"><a href="assets/shots/config-platforms.png"><img src="assets/shots/config-platforms.png" alt="أيقونة Daybreak والوسوم والإدارة السحابية وإعدادات Android" width="820"></a></p>
 
 ### 3. أضف وصفًا وصورًا
 
 افتح **الوصف والصور (اختياري)** واكتب نبذة قصيرة للسوق ومقدمة لصفحة التنزيل. يمكنك إضافة 3 صور كحد أقصى. يتيح لك قسم **إعدادات متقدمة** تحديد إصدار Android وبادئة اسم الحزمة. [صورة المثال](examples/daybreak-preview.png)
 
-<p align="center"><img src="assets/shots/config-about.png" alt="وصف التطبيق ومعاينة الصورة وإصدار Android" width="820"></p>
+<p align="center"><a href="assets/shots/config-about.png"><img src="assets/shots/config-about.png" alt="وصف التطبيق ومعاينة الصورة وإصدار Android" width="820"></a></p>
 
 ### 4. اختر من يمكنه العثور على التطبيق
 
 الخيار الافتراضي **عام** يُظهر التطبيق في السوق. اختر **خاص** لإخفائه من السوق. يبقى بإمكان أي شخص لديه الرابط فتح الصفحة. راجع اختيارك ثم اضغط على **إنشاء التطبيق**.
 
-<p align="center"><img src="assets/shots/config-publish.png" alt="تحديد الخيار العام بجوار زر الإنشاء" width="820"></p>
+<p align="center"><a href="assets/shots/config-publish.png"><img src="assets/shots/config-publish.png" alt="تحديد الخيار العام بجوار زر الإنشاء" width="820"></a></p>
+
+<a name="share"></a>
+
+## المشاركة والتثبيت
 
 ### 5. شارك صفحة التنزيل
 
 راجع حالة كل منصة. في المثال، أصبحت الملفات الخمسة جاهزة. اختر **فتح صفحة التنزيل** لمعاينة النتيجة أو **نسخ الرابط** لمشاركة رابط واحد لجميع المنصات.
 
-<p align="center"><img src="assets/shots/generated.png" alt="اكتمال المنصات الخمس وظهور رابط التنزيل المشترك" width="820"></p>
+<p align="center"><a href="assets/shots/generated.png"><img src="assets/shots/generated.png" alt="اكتمال المنصات الخمس وظهور رابط التنزيل المشترك" width="820"></a></p>
 
 ### 6. اختر الجهاز
 
 تظهر أولًا خيارات التنزيل للجهاز الحالي. افتح **الأجهزة الأخرى** لعرض بقية المنصات. على iPhone أو iPad، افتح الصفحة في Safari واتبع تعليمات تثبيت ملف التعريف.
 
-<p align="center"><img src="assets/shots/download-page.png" alt="تنزيل macOS وقائمة الأجهزة الأربعة الأخرى" width="820"></p>
+<p align="center"><a href="assets/shots/download-page.png"><img src="assets/shots/download-page.png" alt="تنزيل macOS وقائمة الأجهزة الأربعة الأخرى" width="820"></a></p>
 
 ### 7. راجع المقدمة
 
 افتح **حول هذه الصفحة** لرؤية النص والصور التي أضفتها. في الأسفل يمكن للزوار الاطّلاع على معلومات المنشئ وكتابة تعليق وإضافة تقييم بالنجوم إذا رغبوا في ذلك.
 
-<p align="center"><img src="assets/shots/about-fold.png" alt="صورة المؤقت ومعلومات المنشئ وتعليق تجريبي" width="820"></p>
+<p align="center"><a href="assets/shots/about-fold.png"><img src="assets/shots/about-fold.png" alt="صورة المؤقت ومعلومات المنشئ وتعليق تجريبي" width="820"></a></p>
+
+<a name="manage"></a>
+
+## إدارة التطبيقات
 
 ### 8. ابحث عن تطبيق عام
 
 مرّر للأسفل في صفحة الإنشاء حتى تصل إلى **سوق التطبيقات**. ابحث بالاسم أو رشّح النتائج حسب الوسم أو اللغة، ثم رتّبها حسب التقييم أو التنزيلات أو الزيارات.
 
-<p align="center"><img src="assets/shots/market.png" alt="بطاقة Daybreak وفلاتر الوسوم واللغة في السوق" width="820"></p>
+<p align="center"><a href="assets/shots/market.png"><img src="assets/shots/market.png" alt="بطاقة Daybreak وفلاتر الوسوم واللغة في السوق" width="820"></a></p>
 
 ### 9. حدّث تطبيقًا موجودًا
 
 في **تطبيقاتي**، اختر التطبيق لعرض إحصاءاته. لتعديل إعداداته افتح قائمة **…** في صف التطبيق واختر **تحديث هذا التطبيق**. تحتوي قائمة **…** بجوار خيارات الترتيب على **تصدير السجل** و**استيراد السجل**.
 
-<p align="center"><img src="assets/shots/history.png" alt="إحصاءات Daybreak وقائمة التحديث" width="820"></p>
+<p align="center"><a href="assets/shots/history.png"><img src="assets/shots/history.png" alt="إحصاءات Daybreak وقائمة التحديث" width="820"></a></p>
 
----
+<a name="packages"></a>
+
+## حجم التطبيق
+
+هذه أحجام الملفات التي نزّلناها بعد إنشاء Daybreak محليًا في 27 ديسمبر 2026 مع تعطيل الإدارة السحابية. تختلف الأحجام باختلاف الأيقونة والتوقيع وإعدادات الإنشاء.
+
+<p align="center"><img src="assets/fig-sizes.svg" alt="أحجام ملفات تنزيل Daybreak" width="820"></p>
+
+| المنصة | الحزمة | Daybreak (KiB) | المحتوى |
+| --- | --- | --- | --- |
+| <a name="android"></a>Android | `Daybreak-android.apk` | **89.5** | WebView APK حقيقي قابل للتثبيت (موقَّع v1+v2+v3) |
+| <a name="ios"></a>iOS / iPadOS | `Daybreak-ios.mobileconfig` | **15.4** | ملف تعريف Web Clip |
+| <a name="macos"></a>macOS | `Daybreak-macos.zip` | **161.6** | حزمة `.app` (نافذة WKWebView أصلية + أيقونة) |
+| <a name="windows"></a>Windows | `Daybreak-windows.zip` | **20.6** | مشغّل `.bat` + مساعد اختصار + أيقونة |
+| <a name="linux"></a>Linux | `Daybreak-linux.tar.gz` | **10.5** | إدخال `.desktop` + سكربت تثبيت + أيقونة |
 
 ## كيف يعمل
 
-<p align="center"><img src="assets/fig-pipeline.svg" alt="خط المعالجة: إدخال رابط أو HTML → تحليل + recipe → خمس عمليات بناء متوازية → صفحة تطبيق مع مجتمع" width="800"></p>
+<p align="center"><img src="assets/fig-pipeline.svg" alt="خط المعالجة: إدخال رابط أو HTML → تحليل + recipe → خمس عمليات بناء متوازية → صفحة تطبيق مع مجتمع" width="820"></p>
 
 1. **الإدخال** — الصق رابط موقع، أو ارفع ملف `.html` مفرداً / ملف `.zip` يحوي `index.html`. يُستضاف HTML المرفوع على الخادم تحت `/a/<id>/site/...` ويُغلَّف تماماً كتطبيق رابط.
 2. **التحليل + recipe** — يجلب المُحلِّل الصفحة ويستخرج الاسم ولون السمة والأيقونة (متعدد المرشحين، تفوز أفضل دقة)؛ كل ما تحتاجه عملية البناء يُثبَّت في `recipe.json`.
 3. **بنات متوازية** — تُبنى الحزم الخمس معاً؛ فشل إحداها (مثلاً غياب أدوات Android) يُخفِّض تلك المنصة وحدها.
 4. **صفحة التطبيق** — تعرض صفحة التحميل مدخلات التثبيت لكل منصة ومحتوى «عن هذه الصفحة» من المنشئ وكتلة المجتمع.
 
-## الميزات
+<a name="الميزات"></a>
+
+<details>
+<summary><b>الميزات</b></summary>
 
 - **وضعا إدخال**: رابط موقع، أو HTML خاص بك (ملف `.html` أو `.zip` يحوي `index.html`) — يُستضاف ويُغلَّف كأي تطبيق رابط.
 - **تحليل الموقع**: الاسم ولون السمة وأيقونة بأفضل دقة وعدّ الإعلانات/المتعقّبات/النوافذ المنبثقة (تقديرات للعرض فقط).
@@ -119,34 +166,56 @@
 - **تفريغ اختياري إلى Cloudflare R2**: تُعاد توجيه التحميلات إلى CDN موفِّرةً عرض نطاق المصدر.
 - **واجهة متعددة اللغات**: 10 لغات — English، 简体中文، 日本語، العربية (RTL)، Русский، Español، Português، Français، Deutsch, 한국어 — وصفحات التحميل المُنشأة مترجمة هي الأخرى.
 
-## مجتمع بلا تسجيل
+</details>
 
-<p align="center"><img src="assets/fig-community.svg" alt="بصمة الجهاز تصبح معرّفاً عاماً متسلسلاً يفتح إسناد المنشئ والملفات والتعليقات والتقييمات" width="800"></p>
+<a name="مجتمع-بلا-تسجيل"></a>
+
+<details>
+<summary><b>مجتمع بلا تسجيل</b></summary>
+
+<p align="center"><img src="assets/fig-community.svg" alt="بصمة الجهاز تصبح معرّفاً عاماً متسلسلاً يفتح إسناد المنشئ والملفات والتعليقات والتقييمات" width="820"></p>
 
 لا يوجد تسجيل: عند أول ظهور لجهاز ما، تحصل بصمته على رقم عام متسلسل. يصبح هذا `#N` ملفاً شخصياً حقيقياً — عيّن اسماً معروضاً ونبذة Markdown وصورة رمزية، وكل تطبيق تنشره يحمل بطاقة المنشئ الخاصة بك. يفتح الآخرون `?u=N` لرؤية ملفك العام والتطبيقات التي نشرتها. تقبل التعليقات تقييمات نجوم اختيارية تنعكس على كل بطاقة في السوق.
 
-## حجم التطبيق
+</details>
 
-هذه أحجام الملفات التي نزّلناها بعد إنشاء Daybreak محليًا في 27 ديسمبر 2026 مع تعطيل الإدارة السحابية. تختلف الأحجام باختلاف الأيقونة والتوقيع وإعدادات الإنشاء.
+<a name="developer"></a>
 
-<p align="center"><img src="assets/fig-sizes.svg" alt="أحجام ملفات تنزيل Daybreak" width="760"></p>
+## دليل المطوّرين
 
-| المنصة | الحزمة | Daybreak (KiB) | المحتوى |
-| --- | --- | --- | --- |
-| Android | `Daybreak-android.apk` | **89.5** | WebView APK حقيقي قابل للتثبيت (موقَّع v1+v2+v3) |
-| iOS / iPadOS | `Daybreak-ios.mobileconfig` | **15.4** | ملف تعريف Web Clip |
-| macOS | `Daybreak-macos.zip` | **161.6** | حزمة `.app` (نافذة WKWebView أصلية + أيقونة) |
-| Windows | `Daybreak-windows.zip` | **20.6** | مشغّل `.bat` + مساعد اختصار + أيقونة |
-| Linux | `Daybreak-linux.tar.gz` | **10.5** | إدخال `.desktop` + سكربت تثبيت + أيقونة |
+### البدء السريع
 
-## الحزمة التقنية
+يلزم Python 3.10 أو أحدث. لإنشاء ملفات APK موقّعة محليًا، ثبّت Android SDK وJDK وOpenSSL. راجع [دليل النشر](DEPLOY.ar.md).
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r server/requirements.txt
+cp -n .env.example .env
+uvicorn server.main:app --host 127.0.0.1 --port 8000
+```
+
+افتح http://127.0.0.1:8000.
+
+> لا حاجة لمتغيرات بيئة للتطوير المحلي. عند النشر العام عيّن `PUBLIC_BASE_URL`،
+> وإلا لن تستطيع أجهزة iPhone فتح `localhost`. القائمة الكاملة في [`.env.example`](../.env.example).
+
+<a name="الحزمة-التقنية"></a>
+
+<details>
+<summary><b>الحزمة التقنية</b></summary>
 
 - الخلفية: Python + FastAPI + Uvicorn · مخازن SQLite (السجل، المهام، المجتمع)
 - الواجهة: HTML / CSS / JS خام — بلا خطوة بناء، يقدّمها الخادم مباشرة
 - التغليف: Android SDK (aapt2 / d8 / apksigner / zipalign)، JDK، Pillow، OpenSSL
 - CI: `pytest tests/` على Python 3.10 / 3.11 / 3.12
 
-## بنية المشروع
+</details>
+
+<a name="بنية-المشروع"></a>
+
+<details>
+<summary><b>بنية المشروع</b></summary>
 
 ```
 .
@@ -157,7 +226,7 @@
 │   ├── js/community.js        التعليقات / التقييمات / كتلة المنشئ في صفحات التطبيقات
 │   └── js/mdmini.js           مُصيِّر Markdown مصغّر للنبذات
 ├── server/
-│   ├── main.py                تطبيق FastAPI والمسارات (35 نقطة نهاية)
+│   ├── main.py                تطبيق FastAPI والمسارات
 │   ├── config.py              الإعداد عبر متغيرات البيئة
 │   ├── html_site.py           تجهيز / تحقق / تقديم ملفات HTML المرفوعة
 │   ├── history_store.py       سجل لكل جهاز + إحصاءات التطبيقات/الزيارات (SQLite)
@@ -174,37 +243,18 @@
 └── generated/                 التطبيقات والبيانات المولّدة أثناء التشغيل (لا تُرفَع)
 ```
 
-## البدء السريع
+</details>
 
-يلزم Python 3.10 أو أحدث. لإنشاء ملفات APK موقّعة محليًا، ثبّت Android SDK وJDK وOpenSSL. راجع [دليل النشر](DEPLOY.ar.md).
+### النشر
 
-```bash
-# 1. أنشئ بيئة افتراضية وثبّت الاعتماديات
-python3 -m venv venv
-source venv/bin/activate
-pip install -r server/requirements.txt
-
-# 2. الإعداد (اختياري، لكل شيء قيم افتراضية)
-cp .env.example .env
-# عدّل .env حسب الحاجة
-
-# 3. التشغيل
-uvicorn server.main:app --host 127.0.0.1 --port 8000
-```
-
-افتح http://127.0.0.1:8000.
-
-> لا حاجة لمتغيرات بيئة للتطوير المحلي. عند النشر العام عيّن `PUBLIC_BASE_URL`،
-> وإلا لن تستطيع أجهزة iPhone فتح `localhost`. القائمة الكاملة في [`.env.example`](../.env.example).
-
-## النشر
-
-> لدليل إنتاج كامل خطوة بخطوة (systemd، Nginx، HTTPS، Android/iOS، R2) راجع **[DEPLOY.md](DEPLOY.md)**.
+> لدليل إنتاج كامل خطوة بخطوة (systemd، Nginx، HTTPS، Android/iOS، R2) راجع **[DEPLOY.ar.md](DEPLOY.ar.md)**.
 
 في الإنتاج يُشغَّل عادةً تحت systemd خلف بروكسي عكسي Nginx:
 
+<details>
+<summary><b>/etc/systemd/system/webtoapp.service</b></summary>
+
 ```ini
-# /etc/systemd/system/webtoapp.service
 [Unit]
 Description=WebToApp
 After=network.target
@@ -219,9 +269,14 @@ Restart=always
 WantedBy=multi-user.target
 ```
 
+</details>
+
 لتوقيع ملفات iOS (تثبيت «بلا توقيع») راجع إعداد الشهادات في [`certs/README.md`](../certs/README.md).
 
-## كيف يعمل التفريغ إلى Cloudflare R2
+<a name="كيف-يعمل-التفريغ-إلى-cloudflare-r2"></a>
+
+<details>
+<summary><b>كيف يعمل التفريغ إلى Cloudflare R2</b></summary>
 
 المثبّتات المولّدة قد تكون كبيرة، وتقديم كل تحميل من المصدر يستهلك عرض نطاقه. مع ضبط R2:
 
@@ -229,15 +284,26 @@ WantedBy=multi-user.target
 2. **عند التحميل**، يفضّل `GET /a/<id>/download/<platform>` رابط CDN في `downloads_cdn` ويعيد **إعادة توجيه 302** إلى R2؛ وعند غيابه يتراجع إلى تدفق الملف المحلي. يستهلك المصدر المعالج في البناء، لا عرض النطاق في كل مشاركة أو مسح QR.
 3. **عند التنظيف**، تُحذَف كائنات التطبيق تحت `<app_id>/` من R2 مع بياناته المحلية.
 
-إن غاب أي متغير `R2_*` تصبح الميزة عديمة الأثر وتُقدَّم التحميلات محلياً — لا شيء ينكسر. يمكن ترحيل التطبيقات المُنشأة قبل تفعيل R2 عبر `python -m server.scripts.backfill_r2`. الخطوات الكاملة (الحاوية، رمز API، الوصول العام، النطاق المخصص، الملء الرجعي) في [DEPLOY.md §11](DEPLOY.md#11-cloudflare-r2-offload-optional).
+إن غاب أي متغير `R2_*` تصبح الميزة عديمة الأثر وتُقدَّم التحميلات محلياً — لا شيء ينكسر. يمكن ترحيل التطبيقات المُنشأة قبل تفعيل R2 عبر `python -m server.scripts.backfill_r2`. الخطوات الكاملة (الحاوية، رمز API، الوصول العام، النطاق المخصص، الملء الرجعي) في [DEPLOY.ar.md §11](DEPLOY.ar.md#11-تفريغ-cloudflare-r2-اختياري).
 
-## ملاحظات أمنية
+</details>
+
+<a name="ملاحظات-أمنية"></a>
+
+<details>
+<summary><b>ملاحظات أمنية</b></summary>
 
 - تُقرأ كل الأسرار (R2، Cloudflare، كلمات مرور التوقيع) من متغيرات البيئة؛ لا يحوي المستودع أي بيانات اعتماد حقيقية.
 - **مفاتيح التوقيع الخاصة (`certs/*.keystore`، `certs/app-keys/`) وبيانات التشغيل (`generated/`) مستبعدة افتراضياً عبر `.gitignore` — لا ترفعها أبداً.**
 - يستخدم كل تطبيق Android مولَّد شهادة توقيع مستقلة خاصة به، ما يمنع تمييز بصمة الشهادة جماعياً ويضمن إمكانية تحديث التطبيق نفسه في مكانه.
 - صور «عن هذه الصفحة» التي يرفعها المنشئون تُتحقَّق بفك الترميز عبر Pillow، وتُقيَّد بأسقف الحجم الخام / البكسلات / العدد، وتُجرَّد من البيانات الوصفية وتُعاد ترميزتها إلى WebP — لا تُقدَّم أبداً كما رُفعت.
 - النص الذي ينتجه المستخدمون يُهرَّب HTML عند العرض؛ ومسارات وسائط التطبيقات لا تسمح إلا بأسماء ملفات يولّدها الخادم.
+
+</details>
+
+## التواصل
+
+مجموعة QQ **947508787**
 
 ## الرخصة
 

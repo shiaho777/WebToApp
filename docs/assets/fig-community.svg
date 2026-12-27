@@ -1,1 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 336" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"><rect width="880" height="336" fill="#fff" rx="12"/><text x="440" y="40" font-size="20" fill="#0F172A" font-weight="700" text-anchor="middle" >Community without sign-up</text><text x="440" y="62" font-size="12" fill="#475569" font-weight="400" text-anchor="middle" >a device fingerprint becomes a persistent public identity</text><rect x="40" y="92" width="210" height="86" rx="12" fill="#FBE9DD" stroke="#C97953" stroke-width="1.2"/><text x="145" y="120" font-size="13.5" fill="#0F172A" font-weight="700" text-anchor="middle" >Device fingerprint</text><text x="145" y="144" font-size="10.5" fill="#475569" font-weight="400" text-anchor="middle" >no account, no password</text><rect x="290" y="92" width="210" height="86" rx="12" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.2"/><text x="395" y="120" font-size="13.5" fill="#0F172A" font-weight="700" text-anchor="middle" >User #N</text><text x="395" y="144" font-size="10.5" fill="#475569" font-weight="400" text-anchor="middle" >sequential public ID</text><text x="395" y="161" font-size="10.5" fill="#475569" font-weight="400" text-anchor="middle" >name · bio · avatar</text><path d="M 250 135 H 282" stroke="#94A3B8" stroke-width="2"/><polygon points="282,130 282,140 292,135" fill="#94A3B8"/><rect x="560" y="92" width="280" height="186" rx="12" fill="#F8FAFC" stroke="#E2E8F0"/><text x="576" y="120" font-size="13.5" fill="#0F172A" font-weight="700" text-anchor="start" >What your #N unlocks</text><circle cx="584" cy="146" r="3.2" fill="#059669"/><text x="596" y="150" font-size="11.5" fill="#475569" font-weight="400" text-anchor="start" >Creator card on every app you publish</text><circle cx="584" cy="172" r="3.2" fill="#059669"/><text x="596" y="176" font-size="11.5" fill="#475569" font-weight="400" text-anchor="start" >Public profile at ?u=N — shareable</text><circle cx="584" cy="198" r="3.2" fill="#059669"/><text x="596" y="202" font-size="11.5" fill="#475569" font-weight="400" text-anchor="start" >Comments + 1–5 star ratings</text><circle cx="584" cy="224" r="3.2" fill="#059669"/><text x="596" y="228" font-size="11.5" fill="#475569" font-weight="400" text-anchor="start" >Apps listed on your profile page</text><circle cx="584" cy="250" r="3.2" fill="#059669"/><text x="596" y="254" font-size="11.5" fill="#475569" font-weight="400" text-anchor="start" >Delete = author or site admin</text><path d="M 500 135 H 540" stroke="#94A3B8" stroke-width="2"/><polygon points="540,130 540,140 550,135" fill="#94A3B8"/><text x="440" y="312" font-size="11" fill="#475569" font-weight="400" text-anchor="middle" >identities persist across sessions; deleting your history entry removes the app, its comments and its market listing</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 204" role="img" aria-labelledby="title">
+  <title id="title">Your profile connects your public apps, comments and ratings</title>
+  <style>
+    text { font: 600 19px system-ui, sans-serif; fill: #10141e }
+    .meta text { font: 15px system-ui, sans-serif; fill: #424953 }
+    .panel { fill: #eaebe5 }
+    .link { stroke: #a1a5ad }
+    @media (prefers-color-scheme: dark) {
+      .panel { fill: #1c1c1e }
+      text { fill: #fafaf9 }
+      .meta text { fill: #c8ced6 }
+      .link { stroke: #777d85 }
+    }
+  </style>
+  <rect class="panel" width="820" height="204" rx="22"/>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.6" stroke="#18232f">
+    <path class="link" d="M192 66H628" stroke-dasharray="4 7"/>
+    <g transform="translate(142 66)">
+      <rect width="70" height="70" x="-35" y="-35" rx="20" fill="#d4f5e7" stroke="none"/>
+      <circle cy="-8" r="9"/><path d="M-17 17a17 12 0 0 1 34 0Z"/>
+    </g>
+    <g transform="translate(410 66)">
+      <rect width="70" height="70" x="-35" y="-35" rx="20" fill="#dbe8fa" stroke="none"/>
+      <rect x="-17" y="-17" width="13" height="13" rx="4"/><rect x="4" y="-17" width="13" height="13" rx="4"/>
+      <rect x="-17" y="4" width="13" height="13" rx="4"/><rect x="4" y="4" width="13" height="13" rx="4"/>
+    </g>
+    <g transform="translate(678 66)">
+      <rect width="70" height="70" x="-35" y="-35" rx="20" fill="#ffdde1" stroke="none"/>
+      <path d="M-19-10q0-7 7-7h24q7 0 7 7V5q0 7-7 7H-4l-10 8v-9q-5-1-5-6Z"/>
+      <path d="m0-12 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z" fill="#18232f" stroke="none"/>
+    </g>
+  </g>
+  <g text-anchor="middle">
+    <text x="142" y="135">Creator profile</text><text x="410" y="135">App market</text><text x="678" y="135">Reviews</text>
+    <g class="meta">
+      <text x="142" y="164">Name, avatar, bio</text><text x="410" y="164">Public apps and tags</text>
+      <text x="678" y="164">Comments and ratings</text>
+    </g>
+  </g>
+</svg>

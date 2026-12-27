@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="278" height="64" viewBox="0 0 278 64">
+  <rect x=".75" y=".75" width="276.5" height="62.5" rx="13" fill="#11151c" stroke="#777d85" stroke-width="1.5"/>
+  <g fill="none" stroke="#91e5c8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="32" cy="32" r="20"/>
+    <ellipse cx="32" cy="32" rx="8.6" ry="20"/>
+    <path d="M12 32h40M16 20q16 6 32 0M16 44q16-6 32 0"/>
+  </g>
+  <g font-family="system-ui, sans-serif">
+    <text x="65" y="24" fill="#e1e5e9" font-size="14" font-weight="500">Créer une application</text>
+    <text x="64" y="49" fill="#fff" font-size="23" font-weight="700">WebToApp</text>
+  </g>
+  <path d="M248 37l12-12m-11 0h11v11" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

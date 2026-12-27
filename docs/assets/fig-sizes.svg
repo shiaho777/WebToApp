@@ -3,14 +3,14 @@
   <style>
     text { font: 500 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1c1c1e; font-variant-numeric: tabular-nums }
     .heading { font-size: 19px; font-weight: 650 }
-    .panel { fill: #f2f2f7 }
-    .track { stroke: #e4e4ea }
-    .bar { stroke: #cc512a }
+    .panel { fill: #eaebe5 }
+    .track { stroke: #d6d8d2 }
+    .bar { stroke: #36457b }
     @media (prefers-color-scheme: dark) {
       text { fill: #fff }
       .panel { fill: #1c1c1e }
       .track { stroke: #38383a }
-      .bar { stroke: #ff936c }
+      .bar { stroke: #b8caff }
     }
   </style>
   <rect class="panel" width="820" height="306" rx="22"/>

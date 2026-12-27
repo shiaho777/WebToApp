@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="278" height="64" viewBox="0 0 278 64">
+  <rect x=".75" y=".75" width="276.5" height="62.5" rx="13" fill="#11151c" stroke="#777d85" stroke-width="1.5"/>
+  <circle cx="32" cy="32" r="21" fill="#ffab6f"/>
+  <circle cx="32" cy="32" r="12" fill="#fff2c1"/>
+  <path d="M11 32q8-3 19 5 9-7 15-7l8 2a21 21 0 0 1-42 0" fill="#df5860"/>
+  <path d="M11 32q7-1 15 5t15 1l12-6a21 21 0 0 1-42 0" fill="#6b4679"/>
+  <path d="M12 38q7-5 19 2t20 1a21 21 0 0 1-39-3" fill="#36457b"/>
+  <g font-family="system-ui, sans-serif">
+    <text x="65" y="24" fill="#e1e5e9" font-size="14" font-weight="500">Скачать пример</text>
+    <text x="64" y="49" fill="#fff" font-size="23" font-weight="700">Daybreak.zip</text>
+  </g>
+  <path d="M254 23v13m-5-5 5 5 5-5m-12 6v3h14v-3" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
