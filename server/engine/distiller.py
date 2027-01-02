@@ -201,7 +201,7 @@ def _homepage_ui_assets() -> tuple[str, ...]:
 
 
 class Distiller:
-    DOWNLOAD_PAGE_VERSION = "v26-local-icons"
+    DOWNLOAD_PAGE_VERSION = "v27-gray-brand"
 
     @classmethod
     def download_page_marker(cls, assets: Optional[tuple[str, ...]] = None) -> str:
@@ -1194,7 +1194,7 @@ class Distiller:
 <meta name="theme-color" content="{color_safe}">
 <script src="{theme_script}"></script>
 <link rel="stylesheet" href="{theme_stylesheet}">
-<link rel="icon" href="/assets/site-logo-96.png?v=20261226-android">
+<link rel="icon" href="/assets/site-logo-96.png?v=20270102-gray">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:wght@400;500&display=swap" rel="stylesheet">
@@ -1205,7 +1205,7 @@ class Distiller:
 <div class="page">
   <div class="nav">
     <a class="brand" href="/WebToApp/">
-      <img src="/assets/site-logo-96.png?v=20261226-android" alt="WebToApp" width="28" height="28">
+      <img src="/assets/site-logo-96.png?v=20270102-gray" alt="WebToApp" width="28" height="28">
       <span>WebToApp</span>
     </a>
     <div class="nav-right">

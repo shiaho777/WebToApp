@@ -563,12 +563,25 @@ class FrontendPerformanceTests(unittest.TestCase):
             self.assertNotIn('src="assets/site-logo.jpg"', src, rel)
             self.assertNotIn('src="/assets/site-logo.jpg"', src, rel)
 
-    def test_android_brand_assets_keep_their_original_colors(self):
+    def test_web_brand_icons_use_the_gray_palette(self):
+        from PIL import Image
+
         css = _read("css/theme.css")
         for rule in re.finditer(r"[^{}]*\.(?:logo|brand)[^{}]*> img\s*\{([^}]*)\}", css):
             self.assertNotRegex(rule.group(1), r"(?:filter|mix-blend-mode):")
+        for name in ("site-logo-96", "apple-touch-icon", "icon-192", "icon-512"):
+            with self.subTest(icon=name), Image.open(ROOT / f"assets/{name}.png") as icon:
+                colors = sorted(icon.convert("RGB").getcolors(icon.width * icon.height), reverse=True)
+                self.assertEqual([rgb for _, rgb in colors[:2]], [(44, 44, 46), (199, 199, 204)])
+
+    def test_web_brand_icon_versions_match(self):
+        version = "?v=20270102-gray"
         for source in ("index.html", "server/engine/distiller.py"):
-            self.assertEqual(_read(source).count("/assets/site-logo-96.png?v=20261226-android"), 2)
+            self.assertEqual(_read(source).count("/assets/site-logo-96.png" + version), 2)
+        self.assertIn("/assets/apple-touch-icon.png" + version, _read("index.html"))
+        self.assertIn("/manifest.webmanifest" + version, _read("index.html"))
+        for icon in json.loads(_read("manifest.webmanifest"))["icons"]:
+            self.assertTrue(icon["src"].endswith(version), icon["src"])
 
     def test_ios_browser_and_install_colors(self):
         manifest = json.loads(_read("manifest.webmanifest"))
