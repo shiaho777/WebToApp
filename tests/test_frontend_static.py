@@ -563,7 +563,7 @@ class FrontendPerformanceTests(unittest.TestCase):
             self.assertNotIn('src="assets/site-logo.jpg"', src, rel)
             self.assertNotIn('src="/assets/site-logo.jpg"', src, rel)
 
-    def test_web_brand_icons_use_the_gray_palette(self):
+    def test_web_brand_icons_have_white_backgrounds_and_dark_gray_marks(self):
         from PIL import Image
 
         css = _read("css/theme.css")
@@ -572,10 +572,10 @@ class FrontendPerformanceTests(unittest.TestCase):
         for name in ("site-logo-96", "apple-touch-icon", "icon-192", "icon-512"):
             with self.subTest(icon=name), Image.open(ROOT / f"assets/{name}.png") as icon:
                 colors = sorted(icon.convert("RGB").getcolors(icon.width * icon.height), reverse=True)
-                self.assertEqual([rgb for _, rgb in colors[:2]], [(44, 44, 46), (199, 199, 204)])
+                self.assertEqual([rgb for _, rgb in colors[:2]], [(255, 255, 255), (44, 44, 46)])
 
     def test_web_brand_icon_versions_match(self):
-        version = "?v=20270102-gray"
+        version = "?v=20270102-white"
         for source in ("index.html", "server/engine/distiller.py"):
             self.assertEqual(_read(source).count("/assets/site-logo-96.png" + version), 2)
         self.assertIn("/assets/apple-touch-icon.png" + version, _read("index.html"))
